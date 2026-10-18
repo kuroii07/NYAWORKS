@@ -62,7 +62,7 @@
   }
 
   function getHostRevision() {
-    return "layer-acceptance-host-20261016-1";
+    return "precompose-copy-host-20261018-4";
   }
 
   function openDataDirectory() {
@@ -1385,6 +1385,12 @@
     return candidate;
   }
 
+  function creationPropertyValueAtTime(property, time) {
+    if (!property) return null;
+    return typeof property.valueAtTime === "function" && isFinite(time)
+      ? property.valueAtTime(time, false) : property.value;
+  }
+
   function readCreationCompBounds(layer, time, local2dOnly) {
     var rect;
     var source;
@@ -1453,10 +1459,10 @@
       positionProperty = transform && transform.property("ADBE Position");
       scaleProperty = transform && transform.property("ADBE Scale");
       rotationProperty = transform && (transform.property("ADBE Rotate Z") || transform.property("ADBE Rotation"));
-      anchor = anchorProperty && anchorProperty.value;
-      position = positionProperty && (positionProperty.dimensionsSeparated ? readNullAnchorPosition(layer) : positionProperty.value);
-      scale = scaleProperty && scaleProperty.value || [100, 100];
-      rotation = Number(rotationProperty && rotationProperty.value || 0);
+      anchor = creationPropertyValueAtTime(anchorProperty, time);
+      position = positionProperty && (positionProperty.dimensionsSeparated ? readNullAnchorPosition(layer, time) : creationPropertyValueAtTime(positionProperty, time));
+      scale = creationPropertyValueAtTime(scaleProperty, time) || [100, 100];
+      rotation = Number(creationPropertyValueAtTime(rotationProperty, time) || 0);
       if (!anchor || !position || anchor.length < 2 || position.length < 2) return null;
       radians = rotation * Math.PI / 180;
       cos = Math.cos(radians);
@@ -1499,6 +1505,48 @@
       result.right = Math.max(result.right, current.right);
       result.bottom = Math.max(result.bottom, current.bottom);
     }
+    return result;
+  }
+
+  function selectionAnimationBounds(context) {
+    var result = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    var frameDuration = Number(context.comp.frameDuration) || 1 / 30;
+    var frameOrigin = Number(context.comp.displayStartTime) || 0;
+    var index;
+    var frame;
+    var time;
+    var start;
+    var end;
+    var layer;
+    var current;
+    var samples = 0;
+    function includeAt(sampleTime) {
+      // Bound work on the CEP/AE UI thread; never silently under-sample a long
+      // animation and claim a crop that will clip unexamined frames.
+      samples += 1;
+      if (samples > 24000) return false;
+      current = readCreationCompBounds(layer, sampleTime, true);
+      if (!current) return false;
+      result.left = Math.min(result.left, current.left);
+      result.top = Math.min(result.top, current.top);
+      result.right = Math.max(result.right, current.right);
+      result.bottom = Math.max(result.bottom, current.bottom);
+      return true;
+    }
+    for (index = 0; index < context.selection.length; index += 1) {
+      layer = context.selection[index];
+      start = Math.max(Number(context.start), Number(layer.inPoint));
+      end = Math.min(Number(context.end), Number(layer.outPoint));
+      if (!isFinite(start) || !isFinite(end) || end <= start) return null;
+      if (!includeAt(start) || !includeAt(Math.max(start, end - 0.000001))) return null;
+      frame = Math.ceil((start - frameOrigin) / frameDuration);
+      for (time = frameOrigin + frame * frameDuration; time < end; frame += 1, time = frameOrigin + frame * frameDuration) {
+        if (!includeAt(time)) return null;
+      }
+    }
+    if (!isFinite(result.left) || !isFinite(result.top) || !isFinite(result.right) || !isFinite(result.bottom) ||
+        Math.ceil(result.right) - Math.floor(result.left) > 30000 ||
+        Math.ceil(result.bottom) - Math.floor(result.top) > 30000) return null;
     return result;
   }
 
@@ -2587,7 +2635,7 @@
     return { layer: layer, parent: layer.parent, values: values };
   }
 
-  function readNullAnchorPosition(layer) {
+  function readNullAnchorPosition(layer, time) {
     var property = layerTransformProperty(layer, "ADBE Position");
     var value;
     var axis;
@@ -2599,10 +2647,10 @@
       for (index = 0; index < dimensions; index += 1) {
         axis = layerTransformProperty(layer, "ADBE Position_" + index);
         if (!axis) return null;
-        value.push(axis.value);
+        value.push(creationPropertyValueAtTime(axis, time));
       }
     } else {
-      value = property.value;
+      value = creationPropertyValueAtTime(property, time);
     }
     if (!value || value.length < dimensions) return null;
     for (index = 0; index < dimensions; index += 1) {
@@ -3034,24 +3082,46 @@
       if (Number(property.numKeys || 0) > 0) {
         for (index = 1; index <= property.numKeys; index += 1) {
           value = property.keyValue(index);
-          if (!value || value.length < 2) return false;
-          value = value.slice(0);
-          value[0] = Number(value[0]) - offsetX;
-          value[1] = Number(value[1]) - offsetY;
+          if (typeof offsetY === "undefined") {
+            value = Number(value) - offsetX;
+          } else {
+            if (!value || value.length < 2) return false;
+            value = value.slice(0);
+            value[0] = Number(value[0]) - offsetX;
+            value[1] = Number(value[1]) - offsetY;
+          }
           property.setValueAtKey(index, value);
         }
         return true;
       }
       value = property.value;
-      if (!value || value.length < 2) return false;
-      value = value.slice(0);
-      value[0] = Number(value[0]) - offsetX;
-      value[1] = Number(value[1]) - offsetY;
+      if (typeof offsetY === "undefined") {
+        value = Number(value) - offsetX;
+      } else {
+        if (!value || value.length < 2) return false;
+        value = value.slice(0);
+        value[0] = Number(value[0]) - offsetX;
+        value[1] = Number(value[1]) - offsetY;
+      }
       property.setValue(value);
       return true;
     } catch (ignoreCropPosition) {
       return false;
     }
+  }
+
+  function positionChannelsForCrop(layer) {
+    var position = layerTransformProperty(layer, "ADBE Position");
+    return position && position.dimensionsSeparated
+      ? [layerTransformProperty(layer, "ADBE Position_0"), layerTransformProperty(layer, "ADBE Position_1")]
+      : [position];
+  }
+
+  function shiftLayerPositionForCrop(layer, offsetX, offsetY) {
+    var channels = positionChannelsForCrop(layer);
+    return channels.length === 2
+      ? shiftPropertyForCrop(channels[0], offsetX) && shiftPropertyForCrop(channels[1], offsetY)
+      : shiftPropertyForCrop(channels[0], offsetX, offsetY);
   }
 
   function selectionContainsLayer(selection, target) {
@@ -3067,24 +3137,33 @@
     var layer;
     var position;
     var value;
+    var channels;
+    var channelIndex;
+    var keyIndex;
     for (index = 0; index < selection.length; index += 1) {
       layer = selection[index];
       if (layer.parent && selectionContainsLayer(selection, layer.parent)) continue;
       if (layer.parent) return false;
-      position = layerTransformProperty(layer, "ADBE Position");
-      if (!position || position.expressionEnabled || position.expression) return false;
-      try {
-        if (Number(position.numKeys || 0) > 0) {
-          if (typeof position.keyValue !== "function" || typeof position.setValueAtKey !== "function") return false;
-          value = position.keyValue(1);
-        } else {
-          if (typeof position.setValue !== "function") return false;
-          value = position.value;
+      channels = positionChannelsForCrop(layer);
+      for (channelIndex = 0; channelIndex < channels.length; channelIndex += 1) {
+        position = channels[channelIndex];
+        if (!position || position.expressionEnabled || position.expression) return false;
+        try {
+          if (Number(position.numKeys || 0) > 0) {
+            if (typeof position.keyValue !== "function" || typeof position.setValueAtKey !== "function") return false;
+            for (keyIndex = 1; keyIndex <= position.numKeys; keyIndex += 1) {
+              value = position.keyValue(keyIndex);
+              if (channels.length === 2 ? !isFinite(Number(value)) : !value || value.length < 2) return false;
+            }
+          } else {
+            if (typeof position.setValue !== "function") return false;
+            value = position.value;
+          }
+        } catch (ignoreCropPreflight) {
+          return false;
         }
-      } catch (ignoreCropPreflight) {
-        return false;
+        if (channels.length === 2 ? !isFinite(Number(value)) : !value || value.length < 2) return false;
       }
-      if (!value || value.length < 2) return false;
     }
     return true;
   }
@@ -3119,20 +3198,18 @@
   }
 
   function cropPrecompToBounds(source, layer, bounds) {
-    var left = Math.floor(Number(bounds.left));
-    var top = Math.floor(Number(bounds.top));
-    var right = Math.ceil(Number(bounds.right));
-    var bottom = Math.ceil(Number(bounds.bottom));
-    var width = Math.max(1, right - left);
-    var height = Math.max(1, bottom - top);
+    var left = Math.floor(Number(bounds.left) + 0.000001);
+    var top = Math.floor(Number(bounds.top) + 0.000001);
+    var right = Math.ceil(Number(bounds.right) - 0.000001);
+    var bottom = Math.ceil(Number(bounds.bottom) - 0.000001);
+    var width = Math.max(4, right - left);
+    var height = Math.max(4, bottom - top);
     var index;
     var child;
-    var position;
     for (index = 1; index <= Number(source.numLayers || 0); index += 1) {
       child = source.layer(index);
       if (!child || child.parent) continue;
-      position = layerTransformProperty(child, "ADBE Position");
-      if (!shiftPropertyForCrop(position, left, top)) return false;
+      if (!shiftLayerPositionForCrop(child, left, top)) return false;
     }
     source.width = width;
     source.height = height;
@@ -3166,10 +3243,13 @@
           return { ok: false, reason: "invalid-selection", detail: "precomp-bounds-unavailable" };
         }
       }
-      // Crop in the 2D layer's composition coordinates, never projected 3D
-      // screen coordinates or sourcePointToComp's text-specific conversion.
-      bounds = selectionCompBounds(context, true);
-      if (!bounds || !canCropSelection(selection)) {
+      if (!canCropSelection(selection)) {
+        return { ok: false, reason: "invalid-selection", detail: "precomp-bounds-unavailable" };
+      }
+      // Union visible-frame 2D geometry before native precompose shifts times.
+      // A single current-frame rectangle would clip the remaining animation.
+      bounds = selectionAnimationBounds(context);
+      if (!bounds) {
         return { ok: false, reason: "invalid-selection", detail: "precomp-bounds-unavailable" };
       }
     }
@@ -3335,7 +3415,7 @@
     var index;
     if (!source || !target) return false;
     for (index = 1; index <= Number(source.numLayers || 0); index += 1) {
-      if (source.layer(index) === target) return true;
+      if (source.layer(index) === target || (typeof target.id === "number" && source.layer(index).id === target.id)) return true;
     }
     return false;
   }
@@ -3464,6 +3544,49 @@
     return { ok: true };
   }
 
+  function captureLayerReference(layer) {
+    // Layer.id is stable in AE 2022+, unlike a retained collection wrapper.
+    // Keep a reference fallback for older hosts and isolated test adapters.
+    return typeof layer.id === "number" ? { id: layer.id } : { layer: layer };
+  }
+
+  function matchesLayerReference(layer, reference) {
+    return typeof reference.id === "number" ? layer.id === reference.id : layer === reference.layer;
+  }
+
+  function resolveLayerReference(comp, reference) {
+    var index;
+    var layer;
+    for (index = 1; index <= comp.numLayers; index += 1) {
+      layer = comp.layer(index);
+      if (matchesLayerReference(layer, reference)) return layer;
+    }
+    return null;
+  }
+
+  function findAddedLayer(comp, previousReferences) {
+    var index;
+    var previousIndex;
+    var candidate;
+    var wasPresent;
+    var added = null;
+    for (index = 1; index <= comp.numLayers; index += 1) {
+      candidate = comp.layer(index);
+      wasPresent = false;
+      for (previousIndex = 0; previousIndex < previousReferences.length; previousIndex += 1) {
+        if (matchesLayerReference(candidate, previousReferences[previousIndex])) {
+          wasPresent = true;
+          break;
+        }
+      }
+      if (!wasPresent) {
+        if (added) return null;
+        added = candidate;
+      }
+    }
+    return added;
+  }
+
   function unprecomposeSelected(context) {
     var outer = context.selection[0];
     var outerValidation;
@@ -3472,20 +3595,23 @@
     var copies = [];
     var pairs = [];
     var copy;
-    var beforeCopy;
+    var beforeCopyCount;
     var index;
     var pairIndex;
-    var parentSource;
+    var parentIndex;
     var parentCopy;
     var delta;
     var offsetX;
     var offsetY;
-    var anchor;
+    var anchorReference;
+    var outerReference;
+    var resolvedCopies = [];
     var timings = [];
     var originals = [];
     var stage = "preflight";
     var rollbackFailed = false;
     var candidate;
+    var temporarySourceCopy = null;
     var originalIndex;
     var isOriginal;
     if (context.selection.length !== 1) {
@@ -3502,68 +3628,101 @@
     sourceValidation = validateUnprecomposeSource(source);
     if (!sourceValidation.ok) return sourceValidation;
     delta = Number(outer.startTime) - Number(source.displayStartTime || 0);
-    for (index = 1; index <= context.comp.numLayers; index += 1) originals.push(context.comp.layer(index));
+    outerReference = captureLayerReference(outer);
+    for (index = 1; index <= context.comp.numLayers; index += 1) originals.push(captureLayerReference(context.comp.layer(index)));
     for (index = 1; index <= source.numLayers; index += 1) {
       candidate = source.layer(index);
-      timings.push({ start: Number(candidate.startTime), input: Number(candidate.inPoint), output: Number(candidate.outPoint) });
+      timings.push({ name: String(candidate.name), start: Number(candidate.startTime), input: Number(candidate.inPoint), output: Number(candidate.outPoint),
+        parentIndex: candidate.parent ? Number(candidate.parent.index) : 0 });
     }
 
     try {
       for (index = source.numLayers; index >= 1; index -= 1) {
         stage = "copy-" + index;
-        beforeCopy = context.comp.layer(1);
-        try {
-          source.layer(index).copyToComp(context.comp);
-        } catch (copyError) {
-          copy = context.comp.layer(1);
-          if (copy && copy !== beforeCopy) copies.push(copy);
-          throw copyError;
+        beforeCopyCount = Number(context.comp.numLayers);
+        candidate = source.layer(index);
+        if (candidate.parent) {
+          // AE rejects copying a parented layer inside an Undo group. Detach
+          // a temporary duplicate so the shared source is never reparented.
+          temporarySourceCopy = candidate.duplicate();
+          temporarySourceCopy.setParentWithJump(null);
+          temporarySourceCopy.copyToComp(context.comp);
+          temporarySourceCopy.remove();
+          temporarySourceCopy = null;
+        } else {
+          candidate.copyToComp(context.comp);
         }
-        copy = context.comp.layer(1);
-        if (!copy || copy === beforeCopy) throw new Error("copy-not-found");
-        copies.push(copy);
-        pairs.push({ sourceLayer: source.layer(index), copy: copy });
+        if (Number(context.comp.numLayers) !== beforeCopyCount + 1) {
+          throw new Error("copy-count-mismatch: " + beforeCopyCount + " -> " + context.comp.numLayers);
+        }
+        // AE 25.6 can insert a later copy below earlier copies. Identify the
+        // sole new layer by identity, before applying any timing or position.
+        copy = findAddedLayer(context.comp, originals.concat(copies));
+        if (!copy) throw new Error("copy-identity-not-found-or-ambiguous");
+        copies.push(captureLayerReference(copy));
+        pairs.push({ sourceIndex: index, copy: copies[copies.length - 1], parentIndex: timings[index - 1].parentIndex });
+        // Native copy may uniquify duplicate names; extraction keeps the
+        // source layer's name even when several restored layers share it.
+        if (String(copy.name) !== timings[index - 1].name) copy.name = timings[index - 1].name;
         stage = "timing-" + index;
         copy.startTime = timings[index - 1].start + delta;
         copy.inPoint = timings[index - 1].input + delta;
         copy.outPoint = timings[index - 1].output + delta;
         stage = "position-" + index;
-        if (!source.layer(index).parent && (offsetX !== 0 || offsetY !== 0) && !shiftPropertyForCrop(
-          layerTransformProperty(copy, "ADBE Position"),
-          -offsetX,
-          -offsetY
-        )) {
+        if (!timings[index - 1].parentIndex && (offsetX !== 0 || offsetY !== 0) && !shiftLayerPositionForCrop(copy, -offsetX, -offsetY)) {
           throw new Error("position-restore-failed");
         }
       }
       for (pairIndex = 0; pairIndex < pairs.length; pairIndex += 1) {
         stage = "parent-" + pairIndex;
-        parentSource = pairs[pairIndex].sourceLayer && pairs[pairIndex].sourceLayer.parent;
-        if (!parentSource) continue;
+        parentIndex = pairs[pairIndex].parentIndex;
+        if (!parentIndex) continue;
         parentCopy = null;
         for (index = 0; index < pairs.length; index += 1) {
-          if (pairs[index].sourceLayer === parentSource) {
-            parentCopy = pairs[index].copy;
+          if (pairs[index].sourceIndex === parentIndex) {
+            parentCopy = resolveLayerReference(context.comp, pairs[index].copy);
             break;
           }
         }
         if (!parentCopy) throw new Error("parent-restore-failed");
         // Source children already store local transforms. Native .parent
         // compensates them again; setParentWithJump keeps those local values.
-        pairs[pairIndex].copy.setParentWithJump(parentCopy);
+        copy = resolveLayerReference(context.comp, pairs[pairIndex].copy);
+        if (!copy) throw new Error("copy-reference-lost");
+        copy.setParentWithJump(parentCopy);
       }
-      anchor = outer;
+      anchorReference = outerReference;
       stage = "order";
       for (index = 0; index < copies.length; index += 1) {
-        copies[index].moveBefore(anchor);
-        anchor = copies[index];
+        copy = resolveLayerReference(context.comp, copies[index]);
+        outer = resolveLayerReference(context.comp, anchorReference);
+        if (!copy || !outer) throw new Error("order-reference-lost");
+        if (Number(copy.index) === Number(outer.index)) throw new Error("order-self-reference");
+        // A copied block may already be directly above the outer layer.
+        // Only ask AE to move a layer when its order needs to change.
+        if (Number(copy.index) !== Number(outer.index) - 1) {
+          try { copy.moveBefore(outer); } catch (orderError) {
+            throw new Error("order-move-failed: " + copy.index + " -> " + outer.index + "; " + String(orderError));
+          }
+        }
+        anchorReference = copies[index];
       }
       stage = "selection";
-      selectOnlyLayers(copies, context.comp);
+      for (index = 0; index < copies.length; index += 1) {
+        copy = resolveLayerReference(context.comp, copies[index]);
+        if (!copy) throw new Error("selection-reference-lost");
+        resolvedCopies.push(copy);
+      }
+      selectOnlyLayers(resolvedCopies, context.comp);
       stage = "remove-outer";
+      outer = resolveLayerReference(context.comp, outerReference);
+      if (!outer) throw new Error("outer-reference-lost");
       outer.remove();
       return { ok: true, createdLayers: copies.length, updatedLayers: 0, createdItems: 0 };
     } catch (error) {
+      if (temporarySourceCopy) {
+        try { temporarySourceCopy.remove(); } catch (sourceCopyRemovalError) { rollbackFailed = true; }
+      }
       // Re-read the live collection. copyToComp may insert a layer and throw
       // before returning; stale handles must not leave untracked partials.
       for (index = context.comp.numLayers; index >= 1; index -= 1) {
@@ -3571,8 +3730,7 @@
           candidate = context.comp.layer(index);
           isOriginal = false;
           for (originalIndex = 0; originalIndex < originals.length; originalIndex += 1) {
-            if (candidate === originals[originalIndex] ||
-                (typeof candidate.id === "number" && candidate.id === originals[originalIndex].id)) {
+            if (matchesLayerReference(candidate, originals[originalIndex])) {
               isOriginal = true;
               break;
             }
@@ -3580,7 +3738,11 @@
           if (!isOriginal) candidate.remove();
         } catch (copyRemovalError) { rollbackFailed = true; }
       }
-      try { selectOnlyLayers(context.selection, context.comp); } catch (restoreError) { rollbackFailed = true; }
+      try {
+        outer = resolveLayerReference(context.comp, outerReference);
+        if (!outer) rollbackFailed = true;
+        else selectOnlyLayers([outer], context.comp);
+      } catch (restoreError) { rollbackFailed = true; }
       return {
         ok: false,
         reason: "host-error",
@@ -3638,7 +3800,7 @@
         action: action, detail: result.detail || result.reason,
         nativeError: String(result.diagnostic || "").substring(0, 1000),
         aeVersion: String(app.version || ""),
-        hostRevision: "layer-acceptance-host-20261016-1",
+        hostRevision: "precompose-copy-host-20261018-4",
         layersAfter: Number(context.comp.numLayers),
         selectionCount: context.selection.length
       };

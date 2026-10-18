@@ -14,7 +14,7 @@ type ReloadableCepEnvironment = {
   };
 };
 
-const EXPECTED_HOST_REVISION = "layer-acceptance-host-20261016-1";
+const EXPECTED_HOST_REVISION = "precompose-copy-host-20261018-4";
 
 export function reloadCepHostScript(
   environment: ReloadableCepEnvironment =

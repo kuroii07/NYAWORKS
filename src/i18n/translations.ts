@@ -97,7 +97,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         nullObject: "点击：选区中心（含 3D 时取平均位置）\nAlt：逐层控制\nCtrl：平均位置\nShift：3D 控制",
         camera: "点击：摄像机+控制器\nCtrl：摄像机设置",
         light: "点击：点光\nAlt：聚光\nCtrl：平行光\nShift：环境光",
-        precompose: "点击：匹配时长\nAlt：裁切 2D 边界\nCtrl：每层单独预合成\nShift：移动全部属性，保留完整时长",
+        precompose: "点击：预合成并匹配选层时长\nAlt：按 2D 动画范围裁切\nCtrl：每层单独预合成\nShift：预合成并保留完整合成时长",
         unprecompose: "点击：解预合成"
       },
       textLayerDialog: {
@@ -131,7 +131,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
          solidLayer: { none: "全合成纯色" },
         camera: { none: "摄像机与控制器", ctrl: "摄像机设置" },
         light: { none: "点光源", alt: "聚光灯", ctrl: "平行光", shift: "环境光" },
-        precompose: { none: "匹配选层时长", alt: "裁切 2D 图层边界", ctrl: "每层单独预合成", shift: "移动全部属性，保留完整时长" }
+        precompose: { none: "匹配选层时长", alt: "裁切 2D 动画范围", ctrl: "每层单独预合成", shift: "保留完整合成时长" }
       },
       layerFeedback: {
         pseudoTemplateLocaleUnavailable: "当前语言的形状模板尚未就绪，请切换到简体中文或 English 后再创建",
@@ -151,7 +151,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsupportedPrecomp: "请选择一个预合成图层",
         unsafeUnprecompose: "该预合成包含无法安全保留的属性，已停止操作",
         precompCropUnsupported: "裁切暂不支持 3D 图层，未作修改；可先用普通预合成",
-        precompCropUnavailable: "当前图层的父级或位置属性无法安全裁切，未作修改",
+        precompCropUnavailable: "无法安全计算完整的 2D 动画边界或补偿位置，未作修改",
         precompIndividualDependency: "逐层预合成不支持已有父级、锁定或轨道遮罩依赖，未作修改",
         precompPartialFailure: "预合成未完整完成，请立即撤销一次以恢复整批图层",
         unprecomposeFailed: "解预合成未完成，已清理本次新增图层并保留原预合成",
@@ -655,7 +655,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         nullObject: "點擊：選區中心（含 3D 時取平均位置）\nAlt：逐層控制\nCtrl：平均位置\nShift：3D 控制",
         camera: "點擊：攝影機+控制器\nCtrl：攝影機設定",
         light: "點擊：點光\nAlt：聚光\nCtrl：平行光\nShift：環境光",
-        precompose: "點擊：符合時長\nAlt：裁切 2D 邊界\nCtrl：每層單獨預合成\nShift：移動全部屬性，保留完整時長",
+        precompose: "點擊：預合成並符合選層時長\nAlt：按 2D 動畫範圍裁切\nCtrl：每層單獨預合成\nShift：預合成並保留完整合成時長",
         unprecompose: "點擊：解預合成"
       },
       textLayerDialog: {
@@ -689,7 +689,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
          solidLayer: { none: "完整合成純色" },
         camera: { none: "攝影機與控制器", ctrl: "攝影機設定" },
         light: { none: "點光源", alt: "聚光燈", ctrl: "平行光", shift: "環境光" },
-        precompose: { none: "符合選層時長", alt: "裁切 2D 圖層邊界", ctrl: "每層單獨預合成", shift: "移動全部屬性，保留完整時長" }
+        precompose: { none: "符合選層時長", alt: "裁切 2D 動畫範圍", ctrl: "每層單獨預合成", shift: "保留完整合成時長" }
       },
       layerFeedback: {
         pseudoTemplateLocaleUnavailable: "目前語言的形狀範本尚未就緒，請切換至簡體中文或 English 後再建立",
@@ -709,7 +709,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsupportedPrecomp: "請選取一個預合成圖層",
         unsafeUnprecompose: "此預合成包含無法安全保留的屬性，操作已停止",
         precompCropUnsupported: "裁切暫不支援 3D 圖層，未作修改；可先用一般預合成",
-        precompCropUnavailable: "目前圖層的父級或位置屬性無法安全裁切，未作修改",
+        precompCropUnavailable: "無法安全計算完整的 2D 動畫邊界或補償位置，未作修改",
         precompIndividualDependency: "逐層預合成不支援既有父級、鎖定或軌道遮罩相依，未作修改",
         precompPartialFailure: "預合成未完整完成，請立即復原一次以恢復整批圖層",
         unprecomposeFailed: "解預合成未完成，已清理本次新增圖層並保留原預合成",
@@ -1207,7 +1207,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         nullObject: "Click: Selection center (anchor average with 3D)\nAlt: Per-layer control\nCtrl: Average position\nShift: 3D control",
         camera: "Click: Camera + control\nCtrl: Camera settings",
         light: "Click: Point light\nAlt: Spot\nCtrl: Parallel\nShift: Ambient",
-        precompose: "Click: Match duration\nAlt: Crop 2D bounds\nCtrl: Pre-compose each layer\nShift: Move all attributes, keep full duration",
+        precompose: "Click: Pre-compose, fit selected duration\nAlt: Crop 2D animation bounds\nCtrl: Pre-compose each layer\nShift: Pre-compose, keep full comp duration",
         unprecompose: "Click: Unprecompose"
       },
       textLayerDialog: {
@@ -1241,7 +1241,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
          solidLayer: { none: "Comp-size solid" },
         camera: { none: "Camera with controller", ctrl: "Camera settings" },
         light: { none: "Point light", alt: "Spot light", ctrl: "Parallel light", shift: "Ambient light" },
-        precompose: { none: "Fit selected duration", alt: "Crop 2D layer bounds", ctrl: "Pre-compose each layer", shift: "Move all attributes, keep full duration" }
+        precompose: { none: "Fit selected duration", alt: "Crop 2D animation bounds", ctrl: "Pre-compose each layer", shift: "Keep full comp duration" }
       },
       layerFeedback: {
         pseudoTemplateLocaleUnavailable: "Shape templates are not ready for this language. Switch to Simplified Chinese or English to create a shape.",
@@ -1261,7 +1261,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsupportedPrecomp: "Select one precomp layer",
         unsafeUnprecompose: "This precomp cannot be extracted safely, so no changes were made",
         precompCropUnsupported: "Cropping does not yet support 3D layers. No changes made; use normal pre-compose",
-        precompCropUnavailable: "Parenting or position properties prevent safe cropping. No changes made",
+        precompCropUnavailable: "Unable to safely measure the full 2D animation bounds or compensate positions. No changes made",
         precompIndividualDependency: "Individual pre-compose cannot preserve parenting, locked layers or track mattes. No changes made",
         precompPartialFailure: "Pre-compose did not finish. Undo once now to restore the whole batch",
         unprecomposeFailed: "Extraction did not finish. New layers were removed and the original precomp was kept",
@@ -1760,7 +1760,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         nullObject: "クリック：選択範囲の中心（3D を含む場合は平均位置）\nAlt：レイヤー別\nCtrl：平均位置\nShift：3D 制御",
         camera: "クリック：カメラ+制御\nCtrl：カメラ設定",
         light: "クリック：ポイント\nAlt：スポット\nCtrl：平行\nShift：環境光",
-        precompose: "クリック：尺を合わせる\nAlt：2D 境界で切り抜く\nCtrl：レイヤーごとにプリコンポーズ\nShift：全属性を移動し、全体の尺を保持",
+        precompose: "クリック：選択レイヤーの尺でプリコンポーズ\nAlt：2D アニメーション範囲で切り抜く\nCtrl：レイヤーごとにプリコンポーズ\nShift：コンポ全体の尺でプリコンポーズ",
         unprecompose: "クリック：プリコンポーズ解除"
       },
       textLayerDialog: {
@@ -1794,7 +1794,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
          solidLayer: { none: "コンポサイズ平面" },
         camera: { none: "カメラとコントローラー", ctrl: "カメラ設定" },
         light: { none: "ポイントライト", alt: "スポットライト", ctrl: "平行ライト", shift: "アンビエントライト" },
-        precompose: { none: "選択範囲の尺", alt: "2D 境界で切り抜く", ctrl: "レイヤーごとにプリコンポーズ", shift: "全属性を移動し、全体の尺を保持" }
+        precompose: { none: "選択範囲の尺", alt: "2D アニメーション範囲で切り抜く", ctrl: "レイヤーごとにプリコンポーズ", shift: "コンポ全体の尺を保持" }
       },
       layerFeedback: {
         pseudoTemplateLocaleUnavailable: "この言語のシェイプテンプレートは準備中です。簡体字中国語または English に切り替えて作成してください。",
@@ -1814,7 +1814,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsupportedPrecomp: "プリコンポーズレイヤーを1つ選択してください",
         unsafeUnprecompose: "安全に展開できない属性があるため、変更せず停止しました",
         precompCropUnsupported: "3D レイヤーの切り抜きは未対応です。変更していません。通常のプリコンポーズを使用してください",
-        precompCropUnavailable: "親子関係または位置プロパティを安全に切り抜けないため、変更していません",
+        precompCropUnavailable: "2D アニメーション全体の境界または位置補正を安全に計算できないため、変更していません",
         precompIndividualDependency: "個別プリコンポーズでは親子関係、ロック、トラックマットを保持できません。変更していません",
         precompPartialFailure: "プリコンポーズが完了していません。直ちに一度取り消して全体を復元してください",
         unprecomposeFailed: "展開が完了しませんでした。追加レイヤーを削除し、元のプリコンポーズを保持しました",
@@ -2312,7 +2312,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         nullObject: "클릭: 선택 영역 중심 (3D 포함 시 평균 위치)\nAlt: 레이어별\nCtrl: 평균 위치\nShift: 3D 제어",
         camera: "클릭: 카메라+컨트롤\nCtrl: 카메라 설정",
         light: "클릭: 포인트\nAlt: 스포트\nCtrl: 평행\nShift: 앰비언트",
-        precompose: "클릭: 길이 맞춤\nAlt: 2D 경계 자르기\nCtrl: 레이어별 프리컴포즈\nShift: 모든 속성 이동, 전체 길이 유지",
+        precompose: "클릭: 선택 레이어 길이로 프리컴포즈\nAlt: 2D 애니메이션 범위 자르기\nCtrl: 레이어별 프리컴포즈\nShift: 전체 컴포지션 길이로 프리컴포즈",
         unprecompose: "클릭: 프리컴프 해제"
       },
       textLayerDialog: {
@@ -2346,7 +2346,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
          solidLayer: { none: "컴포지션 크기 단색" },
         camera: { none: "카메라와 컨트롤러", ctrl: "카메라 설정" },
         light: { none: "포인트 라이트", alt: "스포트 라이트", ctrl: "평행 라이트", shift: "앰비언트 라이트" },
-        precompose: { none: "선택 구간 길이", alt: "2D 경계 자르기", ctrl: "레이어별 프리컴포즈", shift: "모든 속성 이동, 전체 길이 유지" }
+        precompose: { none: "선택 구간 길이", alt: "2D 애니메이션 범위 자르기", ctrl: "레이어별 프리컴포즈", shift: "전체 컴포지션 길이 유지" }
       },
       layerFeedback: {
         pseudoTemplateLocaleUnavailable: "이 언어의 모양 템플릿은 아직 준비되지 않았습니다. 중국어 간체 또는 English로 전환한 후 만드세요.",
@@ -2366,7 +2366,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsupportedPrecomp: "프리컴프 레이어 하나를 선택하세요",
         unsafeUnprecompose: "안전하게 유지할 수 없는 속성이 있어 변경 없이 중지했습니다",
         precompCropUnsupported: "3D 레이어 자르기는 아직 지원하지 않습니다. 변경되지 않았습니다. 일반 프리컴포즈를 사용하세요",
-        precompCropUnavailable: "부모 관계 또는 위치 속성으로 인해 안전하게 자를 수 없어 변경하지 않았습니다",
+        precompCropUnavailable: "전체 2D 애니메이션 경계 또는 위치 보정을 안전하게 계산할 수 없어 변경하지 않았습니다",
         precompIndividualDependency: "개별 프리컴포즈는 부모 관계, 잠긴 레이어, 트랙 매트를 유지할 수 없어 변경하지 않았습니다",
         precompPartialFailure: "프리컴포즈가 완료되지 않았습니다. 즉시 한 번 실행 취소하여 전체 레이어를 복원하세요",
         unprecomposeFailed: "추출이 완료되지 않았습니다. 새 레이어를 제거하고 원본 프리컴프를 유지했습니다",

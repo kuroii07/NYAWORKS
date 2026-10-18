@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import hostSource from "../public/host/index.jsx?raw";
 import {
   isCepDevBuild,
   reloadCepHostScript,
@@ -42,6 +43,11 @@ describe("CEP development tools", () => {
       } })
     ).resolves.toBe(true);
     expect(evalScript.mock.calls[0][0]).toContain("getHostRevision");
+    const source = hostSource;
+    const revision = source.match(/function getHostRevision\(\)\s*\{\s*return "([^"]+)"/u)?.[1];
+    expect(revision).toBeTruthy();
+    expect(evalScript.mock.calls[0][0]).toContain(revision);
+    expect(source.match(/hostRevision:\s*"([^"]+)"/u)?.[1]).toBe(revision);
   });
 
   it("does not pretend to refresh when the installed Host cannot be verified", async () => {

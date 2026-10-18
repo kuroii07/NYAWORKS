@@ -1,0 +1,407 @@
+{
+  "date": "2026-10-18",
+  "scope": "Windows Chinese AE 25.6; native layer/property regression; no mouse or keyboard automation",
+  "baseline": {
+    "nonce": "precompose-native-collection-20261017-r3",
+    "aeVersion": "25.6x101",
+    "tests": [
+      {
+        "name": "Native copy wrapper identity",
+        "ok": true
+      },
+      {
+        "name": "Native layer move constraints",
+        "ok": true
+      },
+      {
+        "name": "Single text with effect and keyframes",
+        "ok": true
+      },
+      {
+        "name": "Two animated layers crop and extraction",
+        "ok": false,
+        "error": "Error: unprecompose-selected: {\"ok\":false,\"reason\":\"host-error\",\"detail\":\"unprecompose-failed:order\",\"diagnostic\":\"Error: order-self-reference\"}",
+        "line": 23
+      },
+      {
+        "name": "Shift keeps full duration",
+        "ok": true
+      }
+    ],
+    "assertions": 27,
+    "trace": [
+      {
+        "phase": "initial",
+        "ref": {
+          "id": 986
+        },
+        "id": 986,
+        "index": 1
+      },
+      {
+        "phase": "copy",
+        "sourceIndex": 1,
+        "ref": {
+          "id": 988
+        },
+        "id": 988,
+        "index": 1,
+        "layers": [
+          {
+            "at": 1,
+            "index": 1,
+            "id": 988,
+            "name": "NYA Single Text",
+            "collectionId": 988,
+            "collectionName": "NYA Single Text"
+          },
+          {
+            "at": 2,
+            "index": 2,
+            "id": 986,
+            "name": "NYA Single Text Precomp",
+            "collectionId": 986,
+            "collectionName": "NYA Single Text Precomp"
+          }
+        ]
+      },
+      {
+        "phase": "order",
+        "step": 0,
+        "refs": [
+          {
+            "id": 988
+          }
+        ],
+        "anchor": {
+          "id": 986
+        },
+        "copyId": 988,
+        "copyIndex": 1,
+        "outerId": 986,
+        "outerIndex": 2
+      },
+      {
+        "phase": "initial",
+        "ref": {
+          "id": 1019
+        },
+        "id": 1019,
+        "index": 1
+      },
+      {
+        "phase": "copy",
+        "sourceIndex": 2,
+        "ref": {
+          "id": 1021
+        },
+        "id": 1021,
+        "index": 1,
+        "layers": [
+          {
+            "at": 1,
+            "index": 1,
+            "id": 1021,
+            "name": "NYA Animated A",
+            "collectionId": 1021,
+            "collectionName": "NYA Animated A"
+          },
+          {
+            "at": 2,
+            "index": 2,
+            "id": 1019,
+            "name": "NYA Animated B Precomp",
+            "collectionId": 1019,
+            "collectionName": "NYA Animated B Precomp"
+          }
+        ]
+      },
+      {
+        "phase": "copy",
+        "sourceIndex": 1,
+        "ref": {
+          "id": 1021
+        },
+        "id": 1021,
+        "index": 1,
+        "layers": [
+          {
+            "at": 1,
+            "index": 1,
+            "id": 1021,
+            "name": "NYA Animated A",
+            "collectionId": 1021,
+            "collectionName": "NYA Animated A"
+          },
+          {
+            "at": 2,
+            "index": 2,
+            "id": 1023,
+            "name": "NYA Animated B",
+            "collectionId": 1023,
+            "collectionName": "NYA Animated B"
+          },
+          {
+            "at": 3,
+            "index": 3,
+            "id": 1019,
+            "name": "NYA Animated B Precomp",
+            "collectionId": 1019,
+            "collectionName": "NYA Animated B Precomp"
+          }
+        ]
+      },
+      {
+        "phase": "order",
+        "step": 0,
+        "refs": [
+          {
+            "id": 1021
+          },
+          {
+            "id": 1021
+          }
+        ],
+        "anchor": {
+          "id": 1019
+        },
+        "copyId": 1021,
+        "copyIndex": 1,
+        "outerId": 1019,
+        "outerIndex": 3
+      },
+      {
+        "phase": "order",
+        "step": 1,
+        "refs": [
+          {
+            "id": 1021
+          },
+          {
+            "id": 1021
+          }
+        ],
+        "anchor": {
+          "id": 1021
+        },
+        "copyId": 1021,
+        "copyIndex": 2,
+        "outerId": 1021,
+        "outerIndex": 2
+      },
+      {
+        "phase": "initial",
+        "ref": {
+          "id": 1050
+        },
+        "id": 1050,
+        "index": 1
+      },
+      {
+        "phase": "copy",
+        "sourceIndex": 1,
+        "ref": {
+          "id": 1052
+        },
+        "id": 1052,
+        "index": 1,
+        "layers": [
+          {
+            "at": 1,
+            "index": 1,
+            "id": 1052,
+            "name": "Shift sample",
+            "collectionId": 1052,
+            "collectionName": "Shift sample"
+          },
+          {
+            "at": 2,
+            "index": 2,
+            "id": 1050,
+            "name": "Shift sample Precomp",
+            "collectionId": 1050,
+            "collectionName": "Shift sample Precomp"
+          }
+        ]
+      },
+      {
+        "phase": "order",
+        "step": 0,
+        "refs": [
+          {
+            "id": 1052
+          }
+        ],
+        "anchor": {
+          "id": 1050
+        },
+        "copyId": 1052,
+        "copyIndex": 1,
+        "outerId": 1050,
+        "outerIndex": 2
+      }
+    ],
+    "copyIdentity": {
+      "sameWrapper": false,
+      "originalId": 943,
+      "copiedId": 945,
+      "countBefore": 1,
+      "countAfter": 2
+    },
+    "nativeMove": [
+      {
+        "label": "already adjacent",
+        "from": 1,
+        "to": 2,
+        "ok": true
+      },
+      {
+        "label": "actual reordering",
+        "from": 2,
+        "to": 1,
+        "ok": true
+      },
+      {
+        "label": "locked layer",
+        "from": 1,
+        "to": 2,
+        "ok": false,
+        "error": "Error: After Effects错误: 无法在图层“Move A”上调用方法“moveBefore”，因为图层已锁定。"
+      }
+    ],
+    "animatedCrop": {
+      "width": 800,
+      "height": 350,
+      "duration": 6
+    },
+    "itemsBefore": 6,
+    "itemsAfter": 6,
+    "ok": false
+  },
+  "fixed": {
+    "nonce": "precompose-native-expanded-20261018-r4",
+    "aeVersion": "25.6x101",
+    "tests": [
+      {
+        "name": "Native copy wrapper identity",
+        "ok": true
+      },
+      {
+        "name": "Native layer move constraints",
+        "ok": true
+      },
+      {
+        "name": "Single text with effect and keyframes",
+        "ok": true
+      },
+      {
+        "name": "Two animated layers crop and extraction",
+        "ok": true
+      },
+      {
+        "name": "Normal extraction 1 same-name animated layers between neighbors",
+        "ok": true
+      },
+      {
+        "name": "Normal extraction 2 same-name animated layers between neighbors",
+        "ok": true
+      },
+      {
+        "name": "Normal extraction 4 same-name animated layers between neighbors",
+        "ok": true
+      },
+      {
+        "name": "Nested single precomp is restored without flattening its own contents",
+        "ok": true
+      },
+      {
+        "name": "Internal parent links and local transforms are preserved",
+        "ok": true
+      },
+      {
+        "name": "Shift keeps full duration",
+        "ok": true
+      }
+    ],
+    "assertions": 141,
+    "copyIdentity": {
+      "sameWrapper": false,
+      "originalId": 1863,
+      "copiedId": 1865,
+      "countBefore": 1,
+      "countAfter": 2
+    },
+    "nativeMove": [
+      {
+        "label": "already adjacent",
+        "from": 1,
+        "to": 2,
+        "ok": true
+      },
+      {
+        "label": "actual reordering",
+        "from": 2,
+        "to": 1,
+        "ok": true
+      },
+      {
+        "label": "locked layer",
+        "from": 1,
+        "to": 2,
+        "ok": false,
+        "error": "Error: After Effects错误: 无法在图层“Move A”上调用方法“moveBefore”，因为图层已锁定。"
+      }
+    ],
+    "animatedCrop": {
+      "width": 800,
+      "height": 350,
+      "duration": 6
+    },
+    "itemsBefore": 6,
+    "itemsAfter": 6,
+    "ok": true
+  },
+  "runtimeReload": {
+    "nonce": "host-load-r4-20261018",
+    "before": "precompose-order-host-20261017-3",
+    "phase": "complete",
+    "after": "precompose-copy-host-20261018-4",
+    "ok": true
+  },
+  "projectHealthBeforeReload": {
+    "nonce": "r4-health-20261018",
+    "hostRevision": "precompose-order-host-20261017-3",
+    "items": 6,
+    "temporaryTestItems": 0
+  },
+  "automation": {
+    "focusedPassed": 196,
+    "fullPassed": 1129,
+    "fullFailed": 3,
+    "failures": [
+      "tests/nyaLauncherBuildContract.test.js: missing NyaLauncher.exe",
+      "tests/pseudoEffectAssetContract.test.js: missing old FFX and schema"
+    ]
+  },
+  "delivery": {
+    "revision": "precompose-copy-host-20261018-4",
+    "matchingFileCount": 18,
+    "roots": [
+      "public",
+      "dist",
+      "dev-extension",
+      "%APPDATA%/Adobe/CEP/extensions/com.kuroii.nyaworks.panel"
+    ]
+  },
+  "unverified": [
+    "Undo/Redo",
+    "Save/reopen",
+    "Rendered pixels",
+    "Other AE versions and macOS"
+  ],
+  "userAcceptance": {
+    "date": "2026-10-18",
+    "reported": "预合成和解预合成都正常了",
+    "scope": "User confirmed both tools; detailed Undo/Redo, save/reopen and cross-version checks remain separate."
+  }
+}
