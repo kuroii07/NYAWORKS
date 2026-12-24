@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { selectionCopy, selectionLocale } from "../i18n/selection";
+import { ImageSquare, SelectionAll } from "@phosphor-icons/react";
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Check, CaretDown, MagicWand, SlidersHorizontal, Sparkle } from "@phosphor-icons/react";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { HOME_TOOL_CATALOG } from "../homeLayouts/catalog";
 import type { ToolId } from "../i18n/types";
 
 const BANNER_TOOL_IDS = ["adjust", "effects", "quickPreset"] as const satisfies readonly ToolId[];
-type BannerToolId = (typeof BANNER_TOOL_IDS)[number];
+type BannerToolId = (typeof BANNER_TOOL_IDS)[number] | "selection";
 
 const BANNER_TOOL_ICONS = {
   adjust: SlidersHorizontal,
@@ -14,17 +16,18 @@ const BANNER_TOOL_ICONS = {
 } as const;
 
 interface BannerWorkspaceProps {
+  selection?: React.ReactNode;
   toolId?: BannerToolId | null;
   onToolChange?: (toolId: BannerToolId | null) => void;
 }
 
-export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) {
-  const { copy } = useLanguage();
+export function BannerWorkspace({ toolId, onToolChange, selection }: BannerWorkspaceProps) {
+  const { copy, languageId } = useLanguage();
+  const label = selectionCopy.assistant[selectionLocale(languageId)];
   const home = copy.home;
   const [internalToolId, setInternalToolId] = useState<BannerToolId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ left: 16, top: 16 });
-  const shellRef = useRef<HTMLDivElement>(null);
   const activeToolId = toolId === undefined ? internalToolId : toolId;
 
   function changeTool(nextToolId: BannerToolId | null) {
@@ -37,7 +40,7 @@ export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) 
     if (!menuOpen) return;
 
     function closeMenu(event: MouseEvent) {
-      if (!shellRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      if (!(event.target as Element).closest(".banner-tool-menu")) setMenuOpen(false);
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -56,7 +59,7 @@ export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) 
     event.preventDefault();
     const rect = event.currentTarget.getBoundingClientRect();
     const width = 190;
-    const height = 180;
+    const height = 190;
     setMenuPosition({
       left: Math.max(8, Math.min(event.clientX - rect.left, rect.width - width - 8)),
       top: Math.max(8, Math.min(event.clientY - rect.top, rect.height - height - 8))
@@ -64,12 +67,15 @@ export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) 
     setMenuOpen(true);
   }
 
-  const activeTool = activeToolId ? HOME_TOOL_CATALOG[activeToolId] : null;
-  const ActiveIcon = activeToolId ? BANNER_TOOL_ICONS[activeToolId] : null;
+  const isSelection = activeToolId === "selection";
+  const activeTool = activeToolId && activeToolId !== "selection" ? HOME_TOOL_CATALOG[activeToolId] : null;
+  const ActiveIcon = activeToolId && activeToolId !== "selection" ? BANNER_TOOL_ICONS[activeToolId] : null;
 
   return (
-    <div className="banner-workspace-shell" ref={shellRef}>
-      {activeToolId && activeTool && ActiveIcon ? (
+    <div className="banner-workspace-shell">
+      {isSelection && selection ? (
+        <section className="selection-banner" aria-label={label} onContextMenu={openMenu}>{selection}</section>
+      ) : activeToolId && activeToolId !== "selection" && activeTool && ActiveIcon ? (
         <section
           className="banner-tool-workspace"
           aria-label={home.toolLabels[activeToolId]}
@@ -110,7 +116,7 @@ export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) 
         <div
           className="banner-tool-menu"
           role="menu"
-          aria-label={home.bannerLead}
+          aria-label={home.brandBanner}
           style={{ left: menuPosition.left, top: menuPosition.top }}
         >
           <button
@@ -121,10 +127,15 @@ export function BannerWorkspace({ toolId, onToolChange }: BannerWorkspaceProps) 
             data-banner-tool-id="default"
             onClick={() => changeTool(null)}
           >
-            <span className="banner-tool-menu__icon" aria-hidden="true" />
-            <span>{home.bannerLead}</span>
+            <span className="banner-tool-menu__icon"><ImageSquare aria-hidden="true" /></span>
+            <span>{home.brandBanner}</span>
             {activeToolId === null ? <Check aria-hidden="true" /> : null}
           </button>
+          {selection && <button className="banner-tool-menu__item" type="button" role="menuitemradio"
+            aria-checked={isSelection} data-banner-tool-id="selection" onClick={() => changeTool("selection")}>
+            <span className="banner-tool-menu__icon"><SelectionAll aria-hidden="true" /></span>
+            <span>{label}</span>{isSelection && <Check aria-hidden="true"/>}
+          </button>}
           {BANNER_TOOL_IDS.map((id) => {
             const Icon = BANNER_TOOL_ICONS[id];
             return (

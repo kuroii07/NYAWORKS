@@ -1221,8 +1221,8 @@ input:focus-visible {
 }
 
 .mode-switch svg {
-  width: 27px;
-  height: 27px;
+  width: var(--nw-glyph-mode);
+  height: var(--nw-glyph-mode);
 }
 
 .mode-switch__active,
@@ -1383,10 +1383,8 @@ input:focus-visible {
 }
 
 .tool-button svg {
-  width: 34%;
-  height: 34%;
-  min-width: 24px;
-  min-height: 24px;
+  width: var(--nw-glyph-grid);
+  height: var(--nw-glyph-grid);
 }
 
 .tool-groups {
@@ -1418,15 +1416,15 @@ input:focus-visible {
 }
 
 .spatial-icon > svg {
-  width: 34px;
-  height: 34px;
+  width: var(--nw-glyph-space);
+  height: var(--nw-glyph-space);
 }
 
 .spatial-svg__frame,
 .spatial-svg__guide {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1439,7 +1437,7 @@ input:focus-visible {
 .spatial-svg__align-object {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1447,7 +1445,7 @@ input:focus-visible {
 .spatial-svg__paragraph-line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.15;
+  stroke-width: 1.95;
   stroke-linecap: round;
 }
 
@@ -1508,8 +1506,8 @@ input:focus-visible {
 }
 
 .tool-group .tool-button svg {
-  width: 31%;
-  height: 31%;
+  width: var(--nw-glyph-tool);
+  height: var(--nw-glyph-tool);
 }
 
 .placeholder-workspace {
@@ -4132,9 +4130,13 @@ html[data-reordering="true"] * {
 
 .global-tooltip {
   position: fixed;
-  z-index: 1000;
+  z-index: 2000;
+  filter: brightness(var(--nw-interface-brightness));
   box-sizing: border-box;
-  max-width: 192px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-wrap: anywhere;
   padding: 6px 9px;
   border: 1px solid var(--nw-border-strong);
   border-radius: 6px;
@@ -4151,6 +4153,12 @@ html[data-reordering="true"] * {
 
 .global-tooltip[data-single-line="true"] {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 208px) {
+  .global-tooltip:not([data-single-line]) { max-width: 192px }
 }
 
 .global-tooltip[data-placement="right"] {
@@ -5154,6 +5162,79 @@ html[data-reordering="true"] * {
   white-space: nowrap;
 }
 
+.release-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.release-dialog .app-dialog__header,
+.release-dialog .app-dialog__actions {
+  flex: none;
+}
+
+.release-dialog .app-dialog__content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.release-history {
+  margin-top: 14px;
+  border-top: 1px solid var(--nw-border);
+}
+
+.release-history h3 {
+  margin: 12px 0 4px;
+  font-size: 11px;
+}
+
+.release-history summary {
+  padding: 7px 0;
+  color: var(--nw-text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.release-history summary:hover, .release-history summary:focus {
+  color: var(--nw-accent-bright);
+}
+
+.release-history__toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 0;
+  background: transparent;
+  border: 0;
+  color: var(--nw-accent-bright);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.release-history__toggle::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.release-history__toggle[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.release-history__toggle:hover, .release-history__toggle:focus-visible {
+  text-decoration: underline;
+}
+
+.whats-new-dialog li + li {
+  margin-top: 5px;
+}
+
 .whats-new-dialog {
   display: grid;
   gap: 12px;
@@ -5176,7 +5257,7 @@ html[data-reordering="true"] * {
   margin: 0;
   padding-left: 17px;
   color: var(--nw-text-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.55;
 }
 
@@ -6216,8 +6297,8 @@ html[data-reordering="true"] * {
 }
 
 [data-density="medium"] .global-search-result-row__icon svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-density="medium"] .home-banner {
@@ -6353,11 +6434,6 @@ html[data-reordering="true"] * {
   margin: 8px auto 7px;
 }
 
-[data-density="medium"] .mode-switch svg {
-  width: 17px;
-  height: 17px;
-}
-
 [data-density="medium"] .create-grid,
 [data-density="medium"] .anchor-grid {
   width: min(100%, 166px);
@@ -6369,16 +6445,6 @@ html[data-reordering="true"] * {
   height: auto;
   aspect-ratio: 1;
   border-radius: 5px;
-}
-
-[data-density="medium"] .tool-button svg {
-  min-width: 17px;
-  min-height: 17px;
-}
-
-[data-density="medium"] .spatial-icon > svg {
-  width: 24px;
-  height: 24px;
 }
 
 [data-density="medium"] .tool-groups {
@@ -6399,11 +6465,6 @@ html[data-reordering="true"] * {
 [data-density="medium"] .tool-group .tool-button {
   height: 38px;
   aspect-ratio: auto;
-}
-
-[data-density="medium"] .tool-group .tool-button svg {
-  width: 36%;
-  height: 36%;
 }
 
 [data-density="small"] {
@@ -6942,8 +7003,8 @@ html[data-reordering="true"] * {
 }
 
 [data-density="small"] .global-search-result-row__icon svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
 [data-density="small"] .home-banner {
@@ -7084,11 +7145,6 @@ html[data-reordering="true"] * {
   margin: 6px auto 5px;
 }
 
-[data-density="small"] .mode-switch svg {
-  width: 14px;
-  height: 14px;
-}
-
 [data-density="small"] .create-grid,
 [data-density="small"] .anchor-grid {
   width: min(100%, 148px);
@@ -7100,16 +7156,6 @@ html[data-reordering="true"] * {
   height: auto;
   aspect-ratio: 1;
   border-radius: 4px;
-}
-
-[data-density="small"] .tool-button svg {
-  min-width: 15px;
-  min-height: 15px;
-}
-
-[data-density="small"] .spatial-icon > svg {
-  width: 21px;
-  height: 21px;
 }
 
 [data-density="small"] .tool-groups {
@@ -7130,11 +7176,6 @@ html[data-reordering="true"] * {
 [data-density="small"] .tool-group .tool-button {
   height: 32px;
   aspect-ratio: auto;
-}
-
-[data-density="small"] .tool-group .tool-button svg {
-  width: 40%;
-  height: 40%;
 }
 
 @media (max-height: 899px) {

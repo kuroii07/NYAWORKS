@@ -1,50 +1,40 @@
 import type { ComponentType } from "react";
-import type { IconProps as PhosphorIconProps } from "@phosphor-icons/react";
+import { Lightbulb, type IconProps } from "@phosphor-icons/react";
 import {
   Adjustment,
   Anchor,
-  EditMovie,
-  Film,
+  Camera,
+  GraphicDesign,
+  Group,
   RectangleOne,
   Text,
-  Videocamera
+  Ungroup
 } from "@icon-park/react";
+import type { LayerAction } from "../actions/layerActionTypes";
 
-export type LayerCreationIcon = ComponentType<PhosphorIconProps>;
+export type LayerCreationIcon = ComponentType<IconProps>;
 
-type IconParkLayerIcon = typeof Text;
-type IconParkTheme = "outline" | "filled";
-
-function createLayerCreationIcon(
-  Icon: IconParkLayerIcon,
-  theme: IconParkTheme = "outline"
-): LayerCreationIcon {
-  return function LayerCreationIconAdapter({
-    size,
-    color,
-    className,
-    "aria-hidden": ariaHidden
-  }: PhosphorIconProps) {
-    return (
-      <Icon
-        aria-hidden={ariaHidden}
-        className={className}
-        fill={color ?? "currentColor"}
-        size={size ?? 24}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={4}
-        theme={theme}
-      />
-    );
+// Match Phosphor Regular (16 / 256) on IconPark's 48-unit canvas.
+function outline(Icon:typeof Anchor, solid=false):LayerCreationIcon {
+  return function LayerGlyph({size=24,color="currentColor",className="", "aria-hidden":hidden=true}) {
+    return <Icon aria-hidden={hidden} className={("nw-layer-icon " + className).trim()}
+      fill={color} size={size} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"
+      theme={solid ? "filled" : "outline"}/>;
   };
 }
 
-export const TextLayerIcon = createLayerCreationIcon(Text);
-export const SolidLayerIcon = createLayerCreationIcon(RectangleOne, "filled");
-export const ShapeLayerIcon = createLayerCreationIcon(RectangleOne);
-export const AdjustmentLayerIcon = createLayerCreationIcon(Adjustment);
-export const NullObjectIcon = createLayerCreationIcon(Anchor);
-export const CameraLayerIcon = createLayerCreationIcon(Videocamera);
-export const PrecomposeIcon = createLayerCreationIcon(Film);
-export const UnprecomposeIcon = createLayerCreationIcon(EditMovie);
+export const TextLayerIcon = outline(Text);
+export const SolidLayerIcon = outline(RectangleOne, true);
+export const ShapeLayerIcon = outline(GraphicDesign);
+export const AdjustmentLayerIcon = outline(Adjustment);
+export const NullObjectIcon = outline(Anchor);
+export const CameraLayerIcon = outline(Camera);
+export const PrecomposeIcon = outline(Group);
+export const UnprecomposeIcon = outline(Ungroup);
+
+export const layerIcons:Record<LayerAction,LayerCreationIcon> = {
+  "create-text":TextLayerIcon, "create-solid":SolidLayerIcon, "create-shape":ShapeLayerIcon,
+  "create-adjustment":AdjustmentLayerIcon, "create-null":NullObjectIcon,
+  "create-camera-rig":CameraLayerIcon, "create-light":Lightbulb,
+  "precompose-selected":PrecomposeIcon, "unprecompose-selected":UnprecomposeIcon
+};

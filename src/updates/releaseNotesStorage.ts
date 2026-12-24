@@ -1,3 +1,5 @@
+import { compareVersions, normalizeVersionTag } from "./version";
+
 export const LAST_SEEN_VERSION_STORAGE_KEY =
   "nyaworks.updates.lastSeenVersion.v1";
 
@@ -9,7 +11,7 @@ interface ReleaseNotesStorage {
 function isReleaseVersion(value: unknown): value is string {
   return (
     typeof value === "string" &&
-    /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/.test(value)
+    value===value.trim() && !value.startsWith("v") && normalizeVersionTag(value)!==null
   );
 }
 
@@ -37,6 +39,8 @@ export function writeLastSeenVersion(
   }
 
   try {
+    const lastSeen = readLastSeenVersion(storage);
+    if (lastSeen && compareVersions(version, lastSeen) < 0) return;
     storage.setItem(LAST_SEEN_VERSION_STORAGE_KEY, version);
   } catch {
     // CEP can run with storage disabled. Keep release notes available.
@@ -47,5 +51,5 @@ export function hasUnreadReleaseNotes(
   currentVersion: string,
   lastSeenVersion: string | null
 ): boolean {
-  return currentVersion !== lastSeenVersion;
+  return !lastSeenVersion || compareVersions(currentVersion, lastSeenVersion) > 0;
 }

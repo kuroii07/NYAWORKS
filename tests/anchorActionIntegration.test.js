@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("anchor action integration", () => {
   it("keeps HomePage behind the shared action service boundary", async () => {
-    const source = await readFile("src/pages/HomePage.tsx", "utf8");
+    const source = await readFile("src/components/LayerQuickTools.tsx", "utf8");
 
     expect(source).toContain("useActionService");
     expect(source).toContain("getAnchorActionId(position)");

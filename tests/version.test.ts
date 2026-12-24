@@ -5,6 +5,17 @@ import {
 } from "../src/updates/version";
 
 describe("release version comparison", () => {
+  it.each([
+    ["0.1.0-alpha.15", "0.1.0"],
+    ["0.1.12", "0.2.0"],
+    ["0.1.9", "0.1.9.1"],
+    ["0.1.9.9", "v0.1.9.10"],
+    ["0.1.9.10", "0.1.10"],
+    ["0.2.9", "0.2.10"]
+  ])("orders %s before %s", (previous, next) => {
+    expect(compareVersions(previous, next)).toBe(-1);
+  });
+
   it("compares prerelease increments", () => {
     expect(compareVersions("0.1.0-alpha.1", "v0.1.0-alpha.2")).toBe(-1);
   });

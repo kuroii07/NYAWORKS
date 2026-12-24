@@ -1,6 +1,7 @@
 import type { LanguageId } from "./languages";
 import type { UiCopy } from "./types";
 import { AI_SETTINGS_COPY } from "./aiSettingsCopy";
+import { layerShortcutLabels } from "../homeLayouts/layerShortcuts";
 
 export const UI_COPY: Record<LanguageId, UiCopy> = {
   "zh-CN": {
@@ -44,6 +45,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       searchEffectsUnavailable: "AE 效果暂不可用",
       searchRefreshEffects: "刷新当前 AE 效果",
       searchKindLabels: { tool: "工具", script: "脚本", preset: "预设", effect: "效果", expression: "表达式" },
+      brandBanner: "品牌Banner",
       bannerLead: "让 AE 操作",
       bannerAccent: "更快一步",
       bannerSubtitle: "更高效的创意，从这里开始。",
@@ -152,6 +154,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsafeUnprecompose: "该预合成包含无法安全保留的属性，已停止操作",
         precompCropUnsupported: "裁切暂不支持 3D 图层，未作修改；可先用普通预合成",
         precompCropUnavailable: "无法安全计算完整的 2D 动画边界或补偿位置，未作修改",
+        precompIncompleteParentGroup: "请选择完整父子组：同时选中关联的父层和子层，未作修改",
         precompIndividualDependency: "逐层预合成不支持已有父级、锁定或轨道遮罩依赖，未作修改",
         precompPartialFailure: "预合成未完整完成，请立即撤销一次以恢复整批图层",
         unprecomposeFailed: "解预合成未完成，已清理本次新增图层并保留原预合成",
@@ -182,6 +185,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       },
       toolGroupsAria: "高频工具分组",
       groupTitles: {
+        favorites: "我的常用",
         compositionProject: "合成与项目",
         layerActions: "图层操作",
         animationTime: "动画与时间",
@@ -189,6 +193,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         effectsPresets: "效果与预设"
       },
       toolLabels: {
+        ...layerShortcutLabels("zhCN"),
         textLayer: "文字图层",
         solidLayer: "纯色图层",
         shapeLayer: "形状图层",
@@ -545,6 +550,9 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
     },
     whatsNew: {
       title: "本次更新",
+      history: "历史版本",
+      showOlder: "展开更早版本",
+      hideOlder: "收起更早版本",
       version: "版本",
       releaseDate: "发布日期",
       features: "新增功能",
@@ -602,6 +610,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       searchEffectsUnavailable: "AE 效果暫不可用",
       searchRefreshEffects: "重新整理目前 AE 效果",
       searchKindLabels: { tool: "工具", script: "腳本", preset: "預設", effect: "效果", expression: "表達式" },
+      brandBanner: "品牌Banner",
       bannerLead: "讓 AE 操作",
       bannerAccent: "更快一步",
       bannerSubtitle: "更高效的創意，從這裡開始。",
@@ -710,6 +719,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsafeUnprecompose: "此預合成包含無法安全保留的屬性，操作已停止",
         precompCropUnsupported: "裁切暫不支援 3D 圖層，未作修改；可先用一般預合成",
         precompCropUnavailable: "無法安全計算完整的 2D 動畫邊界或補償位置，未作修改",
+        precompIncompleteParentGroup: "請選取完整父子群組：同時選取關聯的父圖層和子圖層，未作修改",
         precompIndividualDependency: "逐層預合成不支援既有父級、鎖定或軌道遮罩相依，未作修改",
         precompPartialFailure: "預合成未完整完成，請立即復原一次以恢復整批圖層",
         unprecomposeFailed: "解預合成未完成，已清理本次新增圖層並保留原預合成",
@@ -740,6 +750,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       },
       toolGroupsAria: "高頻工具分組",
       groupTitles: {
+        favorites: "我的常用",
         compositionProject: "合成與專案",
         layerActions: "圖層操作",
         animationTime: "動畫與時間",
@@ -747,6 +758,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         effectsPresets: "效果與預設"
       },
       toolLabels: {
+        ...layerShortcutLabels("zhTW"),
         textLayer: "文字圖層",
         solidLayer: "純色圖層",
         shapeLayer: "形狀圖層",
@@ -1097,6 +1109,9 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
     },
     whatsNew: {
       title: "本次更新",
+      history: "歷史版本",
+      showOlder: "展開更早版本",
+      hideOlder: "收合更早版本",
       version: "版本",
       releaseDate: "發布日期",
       features: "新增功能",
@@ -1154,6 +1169,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       searchEffectsUnavailable: "AE effects unavailable",
       searchRefreshEffects: "Refresh current AE effects",
       searchKindLabels: { tool: "Tools", script: "Scripts", preset: "Presets", effect: "Effects", expression: "Expressions" },
+      brandBanner: "Brand Banner",
       bannerLead: "Make AE work",
       bannerAccent: "one step faster",
       bannerSubtitle: "Create more, with less friction.",
@@ -1262,6 +1278,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsafeUnprecompose: "This precomp cannot be extracted safely, so no changes were made",
         precompCropUnsupported: "Cropping does not yet support 3D layers. No changes made; use normal pre-compose",
         precompCropUnavailable: "Unable to safely measure the full 2D animation bounds or compensate positions. No changes made",
+        precompIncompleteParentGroup: "Select the complete parent group, including all linked parents and children. No changes made",
         precompIndividualDependency: "Individual pre-compose cannot preserve parenting, locked layers or track mattes. No changes made",
         precompPartialFailure: "Pre-compose did not finish. Undo once now to restore the whole batch",
         unprecomposeFailed: "Extraction did not finish. New layers were removed and the original precomp was kept",
@@ -1292,6 +1309,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       },
       toolGroupsAria: "Frequent tool groups",
       groupTitles: {
+        favorites: "My favorites",
         compositionProject: "Comp & Project",
         layerActions: "Layer Actions",
         animationTime: "Animation & Time",
@@ -1299,6 +1317,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         effectsPresets: "Effects & Presets"
       },
       toolLabels: {
+        ...layerShortcutLabels("en"),
         textLayer: "Text Layer",
         solidLayer: "Solid Layer",
         shapeLayer: "Shape Layer",
@@ -1650,6 +1669,9 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
     },
     whatsNew: {
       title: "What's New",
+      history: "Previous releases",
+      showOlder: "Show older releases",
+      hideOlder: "Hide older releases",
       version: "Version",
       releaseDate: "Released",
       features: "Features",
@@ -1707,6 +1729,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       searchEffectsUnavailable: "AE エフェクトを利用できません",
       searchRefreshEffects: "現在の AE エフェクトを更新",
       searchKindLabels: { tool: "ツール", script: "スクリプト", preset: "プリセット", effect: "エフェクト", expression: "エクスプレッション" },
+      brandBanner: "ブランドバナー",
       bannerLead: "AE 操作を",
       bannerAccent: "もっと速く",
       bannerSubtitle: "より効率的な創作を、ここから。",
@@ -1815,6 +1838,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsafeUnprecompose: "安全に展開できない属性があるため、変更せず停止しました",
         precompCropUnsupported: "3D レイヤーの切り抜きは未対応です。変更していません。通常のプリコンポーズを使用してください",
         precompCropUnavailable: "2D アニメーション全体の境界または位置補正を安全に計算できないため、変更していません",
+        precompIncompleteParentGroup: "関連する親と子をすべて選択してください。親子グループが不完全なため変更していません",
         precompIndividualDependency: "個別プリコンポーズでは親子関係、ロック、トラックマットを保持できません。変更していません",
         precompPartialFailure: "プリコンポーズが完了していません。直ちに一度取り消して全体を復元してください",
         unprecomposeFailed: "展開が完了しませんでした。追加レイヤーを削除し、元のプリコンポーズを保持しました",
@@ -1845,6 +1869,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       },
       toolGroupsAria: "よく使うツール",
       groupTitles: {
+        favorites: "お気に入り",
         compositionProject: "コンポ・プロジェクト",
         layerActions: "レイヤー操作",
         animationTime: "アニメーション・時間",
@@ -1852,6 +1877,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         effectsPresets: "エフェクト・プリセット"
       },
       toolLabels: {
+        ...layerShortcutLabels("ja"),
         textLayer: "テキストレイヤー",
         solidLayer: "平面レイヤー",
         shapeLayer: "シェイプレイヤー",
@@ -2202,6 +2228,9 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
     },
     whatsNew: {
       title: "新機能",
+      history: "過去のバージョン",
+      showOlder: "以前のバージョンを表示",
+      hideOlder: "以前のバージョンを折りたたむ",
       version: "バージョン",
       releaseDate: "リリース日",
       features: "新機能",
@@ -2259,6 +2288,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       searchEffectsUnavailable: "AE 효과를 사용할 수 없습니다",
       searchRefreshEffects: "현재 AE 효과 새로고침",
       searchKindLabels: { tool: "도구", script: "스크립트", preset: "프리셋", effect: "효과", expression: "표현식" },
+      brandBanner: "브랜드 배너",
       bannerLead: "AE 작업을",
       bannerAccent: "한 단계 더 빠르게",
       bannerSubtitle: "더 효율적인 창작을 여기서 시작하세요.",
@@ -2367,6 +2397,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         unsafeUnprecompose: "안전하게 유지할 수 없는 속성이 있어 변경 없이 중지했습니다",
         precompCropUnsupported: "3D 레이어 자르기는 아직 지원하지 않습니다. 변경되지 않았습니다. 일반 프리컴포즈를 사용하세요",
         precompCropUnavailable: "전체 2D 애니메이션 경계 또는 위치 보정을 안전하게 계산할 수 없어 변경하지 않았습니다",
+        precompIncompleteParentGroup: "연결된 부모와 자식을 모두 선택하세요. 전체 부모-자식 그룹이 선택되지 않아 변경하지 않았습니다",
         precompIndividualDependency: "개별 프리컴포즈는 부모 관계, 잠긴 레이어, 트랙 매트를 유지할 수 없어 변경하지 않았습니다",
         precompPartialFailure: "프리컴포즈가 완료되지 않았습니다. 즉시 한 번 실행 취소하여 전체 레이어를 복원하세요",
         unprecomposeFailed: "추출이 완료되지 않았습니다. 새 레이어를 제거하고 원본 프리컴프를 유지했습니다",
@@ -2397,6 +2428,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
       },
       toolGroupsAria: "자주 쓰는 도구 그룹",
       groupTitles: {
+        favorites: "즐겨찾기",
         compositionProject: "컴프와 프로젝트",
         layerActions: "레이어 작업",
         animationTime: "애니메이션과 시간",
@@ -2404,6 +2436,7 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
         effectsPresets: "효과와 프리셋"
       },
       toolLabels: {
+        ...layerShortcutLabels("ko"),
         textLayer: "텍스트 레이어",
         solidLayer: "솔리드 레이어",
         shapeLayer: "셰이프 레이어",
@@ -2754,6 +2787,9 @@ export const UI_COPY: Record<LanguageId, UiCopy> = {
     },
     whatsNew: {
       title: "새 기능",
+      history: "이전 버전",
+      showOlder: "더 이전 버전 보기",
+      hideOlder: "더 이전 버전 접기",
       version: "버전",
       releaseDate: "출시일",
       features: "새 기능",

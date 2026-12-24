@@ -1,8 +1,17 @@
+import { layerTools } from "../src/actions/definitions/layerTools";
+import { selectionKinds } from "../src/actions/definitions/selectionActions";
 import { describe, expect, it } from "vitest";
 import { coreActionRegistry, createActionRegistry } from "../src/actions/registry";
 import { buildActionSearchItems } from "../src/search/actionSearchAdapter";
 
 describe("buildActionSearchItems", () => {
+  it("finds layer actions by familiar names as well as tile titles", () => {
+    const items = buildActionSearchItems(coreActionRegistry, "zhCN");
+    for (const [key, alias] of [["offset", "图层偏移"], ["addMarker", "图层标记"], ["linkParent", "父子级关系"]]) {
+      expect(items.find(item => item.actionId === "layer.tools." + key)?.aliases).toContain(alias);
+    }
+  });
+
   it("builds searchable action items from one registry", () => {
     const registry = createActionRegistry([{
       id: "layer.anchor.top-left",
@@ -28,9 +37,11 @@ describe("buildActionSearchItems", () => {
   it("does not expose P0 compatibility actions as product search results", () => {
     const items = buildActionSearchItems(coreActionRegistry, "zhCN");
 
-    expect(items).toHaveLength(27);
+    expect(items).toHaveLength(28 + selectionKinds.length + layerTools.length);
     expect(items.map((item) => item.actionId)).toEqual(expect.arrayContaining([
       "layer.anchor.top-left",
+      "layer.select.family",
+      "layer.select.text",
       "layer.align.left",
       "layer.align.center-x",
       "layer.align.right",

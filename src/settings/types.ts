@@ -35,6 +35,9 @@ export const HOME_SPACE_MODES = ["anchor", "align"] as const;
 export type HomeSpaceMode = (typeof HOME_SPACE_MODES)[number];
 
 export interface HomeSettings {
+  selectionGrid?: import("../i18n/selection").SelectionKind[];
+  selectionShortcuts?: import("../i18n/selection").SelectionKind[];
+  selectionBanner?: boolean;
   activeLayoutId: string;
   customLayouts: HomeLayout[];
   /** User edits to the protected built-in layout, kept under the same layout id. */

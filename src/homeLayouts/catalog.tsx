@@ -4,15 +4,14 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowsClockwise,
-  ArrowsLeftRight,
+  ArrowsDownUp,
   ArrowsOut,
   BezierCurve,
-  Camera,
   Circle,
   CopySimple,
-  DiamondsFour,
+  Diamond,
   Equalizer,
-  Eye,
+  RadioButton,
   FileImage,
   FolderSimple,
   FolderSimplePlus,
@@ -26,9 +25,9 @@ import {
   Plus,
   ProjectorScreen,
   Rectangle,
+  Scissors,
   SelectionAll,
   SelectionBackground,
-  Shapes,
   SlidersHorizontal,
   Sparkle,
   Stack,
@@ -40,6 +39,15 @@ import {
   Waveform
 } from "@phosphor-icons/react";
 import type { ToolGroupId, ToolId, UiCopy } from "../i18n/types";
+import { ANCHOR_POSITIONS } from "../actions/anchorTypes";
+import { ALIGNMENT_ACTIONS } from "../actions/alignmentTypes";
+import { getAnchorActionId } from "../actions/definitions/anchorActions";
+import { getAlignmentActionId } from "../actions/definitions/alignmentActions";
+import { layerTools } from "../actions/definitions/layerTools";
+import { RENAME_ID } from "../actions/definitions/renameAction";
+import { getActionIcon, layerToolIcons } from "../icons/actionIcons";
+import { selectionIcons } from "../icons/selectionIcons";
+import type { LayerShortcutId } from "./layerShortcuts";
 import type {
   HomeGroupIconId,
   HomeLayout,
@@ -66,7 +74,20 @@ export interface HomeToolDefinition {
 
 export const BUILT_IN_CREATIVE_LAYOUT_ID = "built-in:creative-general";
 
+function layerShortcuts() {
+  const entries = {} as Record<LayerShortcutId,HomeToolDefinition>;
+  function add(id:LayerShortcutId,icon:HomeToolIcon) { entries[id]={id,icon}; }
+  for (const key of layerTools) add(key,layerToolIcons[key]);
+  add("layerRename",getActionIcon(RENAME_ID)!);
+  add("advancedSelection",SelectionAll);
+  for (const key of ["locked","lockSelected","clear"] as const) add(key,selectionIcons[key]);
+  for (const p of ANCHOR_POSITIONS) add(`anchor.${p}`,getActionIcon(getAnchorActionId(p))!);
+  for (const a of ALIGNMENT_ACTIONS) add(`align.${a}`,getActionIcon(getAlignmentActionId(a))!);
+  return entries;
+}
+
 export const HOME_TOOL_CATALOG: Readonly<Record<ToolId, HomeToolDefinition>> = {
+  ...layerShortcuts(),
   textLayer: { id: "textLayer", icon: TextLayerIcon },
   solidLayer: { id: "solidLayer", icon: SolidLayerIcon },
   shapeLayer: { id: "shapeLayer", icon: ShapeLayerIcon },
@@ -97,9 +118,9 @@ export const HOME_TOOL_CATALOG: Readonly<Record<ToolId, HomeToolDefinition>> = {
   unlinkParent: { id: "unlinkParent", icon: LinkBreak },
   moveUp: { id: "moveUp", icon: ArrowUp },
   moveDown: { id: "moveDown", icon: ArrowDown },
-  reverseOrder: { id: "reverseOrder", icon: ArrowsLeftRight },
-  soloLayers: { id: "soloLayers", icon: Eye },
-  addKeyframe: { id: "addKeyframe", icon: DiamondsFour },
+  reverseOrder: { id: "reverseOrder", icon: ArrowsDownUp },
+  soloLayers: { id: "soloLayers", icon: RadioButton },
+  addKeyframe: { id: "addKeyframe", icon: Diamond },
   graphEditor: { id: "graphEditor", icon: BezierCurve },
   steppedAnimation: { id: "steppedAnimation", icon: Steps },
   loopAnimation: { id: "loopAnimation", icon: ArrowsClockwise },
@@ -108,7 +129,7 @@ export const HOME_TOOL_CATALOG: Readonly<Record<ToolId, HomeToolDefinition>> = {
   easingControl: { id: "easingControl", icon: Equalizer },
   newText: { id: "newText", icon: TextT },
   textLayout: { id: "textLayout", icon: TextAlignLeft },
-  splitText: { id: "splitText", icon: SelectionAll },
+  splitText: { id: "splitText", icon: Scissors },
   rectangle: { id: "rectangle", icon: Rectangle },
   circle: { id: "circle", icon: Circle },
   star: { id: "star", icon: Star },
@@ -131,8 +152,8 @@ export const HOME_GROUP_ICON_CATALOG: Readonly<
   text: TextT,
   effects: MagicWand,
   project: ProjectorScreen,
-  camera: Camera,
-  shape: Shapes,
+  camera: CameraLayerIcon,
+  shape: ShapeLayerIcon,
   media: FileImage,
   sparkle: Sparkle
 };

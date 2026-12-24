@@ -18,6 +18,7 @@ export function getLayerFailureMessage(
   const operationMessages: Record<string, string> = {
     "precomp-crop-3d-unsupported": feedback.precompCropUnsupported,
     "precomp-bounds-unavailable": feedback.precompCropUnavailable,
+    "precomp-incomplete-parent-group": feedback.precompIncompleteParentGroup,
     "precomp-individual-dependency": feedback.precompIndividualDependency,
     "precomp-partial-failure": feedback.precompPartialFailure,
     "unprecompose-rollback-failed": feedback.unprecomposeRollbackFailed,

@@ -1,10 +1,16 @@
 {
   "name": "nyaworks",
   "private": true,
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.10",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "release:revision": "node scripts/release.mjs revision",
+    "release:next": "node scripts/release.mjs next",
+    "release:page": "node scripts/release.mjs page",
+    "release:check": "node scripts/release.mjs check",
+    "release:sync": "node scripts/release.mjs refresh",
+    "prebuild": "node scripts/release.mjs build",
     "build": "tsc -b && vite build",
     "build:pseudo-effects": "node scripts/build-shape-pseudo-effects.mjs",
     "build:camera-pseudo-effects": "node scripts/build-camera-pseudo-effects.mjs",
@@ -29,6 +35,7 @@
     "@vitejs/plugin-react": "6.1.1",
     "iconv-lite": "^0.7.3",
     "jsdom": "26.1.0",
+    "rolldown": "1.2.9",
     "typescript": "5.6.3",
     "vite": "8.3.0",
     "vitest": "5.0.1"

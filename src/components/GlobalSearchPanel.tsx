@@ -1,3 +1,10 @@
+import { markerShortcut } from "../actions/layerTools";
+import { toolForId } from "../actions/definitions/layerTools";
+import type { LayerTool } from "../i18n/layerTools";
+import type { ActionResult } from "../actions/types";
+import { getActionIcon } from "../icons/actionIcons";
+import { isLockSnapshot, type LockSnapshot } from "../actions/layerLocks";
+import { selectionFeedback } from "../actions/selectionFeedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowClockwise,
@@ -39,7 +46,7 @@ function searchFailureMessage(
 }
 
 function SearchItemIcon({ item }: { item: GlobalSearchItem }) {
-  const ToolIcon = item.toolId ? HOME_TOOL_CATALOG[item.toolId]?.icon : undefined;
+  const ToolIcon = item.toolId ? HOME_TOOL_CATALOG[item.toolId]?.icon : getActionIcon(item.iconKey);
   if (ToolIcon) return <ToolIcon aria-hidden="true" weight="regular" />;
   if (item.kind === "effect") return <MagicWand aria-hidden="true" weight="regular" />;
   if (item.kind === "preset") return <SlidersHorizontal aria-hidden="true" weight="regular" />;
@@ -48,8 +55,11 @@ function SearchItemIcon({ item }: { item: GlobalSearchItem }) {
   return <Wrench aria-hidden="true" weight="regular" />;
 }
 
-export function GlobalSearchPanel({ onExecute }: { onExecute?: (item: GlobalSearchItem) => void }) {
-  const { copy } = useLanguage();
+export function GlobalSearchPanel({ onExecute, onLayerTool }: {
+  onExecute?: (item: GlobalSearchItem, locks?:LockSnapshot) => void;
+  onLayerTool?: (key:LayerTool,result:ActionResult) => void;
+}) {
+  const { copy, languageId } = useLanguage();
   const { toast } = useToast();
   const globalSearch = useOptionalGlobalSearch();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -145,11 +155,30 @@ export function GlobalSearchPanel({ onExecute }: { onExecute?: (item: GlobalSear
     }
   }, [selectedIndex, results]);
 
-  async function execute(item: GlobalSearchItem | undefined) {
+  async function execute(item: GlobalSearchItem | undefined, event: {ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;altKey:boolean}) {
     if (!item || executionRef.current) return;
     executionRef.current = true;
     try {
-      const result = globalSearch ? await globalSearch.executeItem(item) : { ok: true as const };
+      const result = globalSearch ? await globalSearch.executeItem(item, event.ctrlKey || event.metaKey, markerShortcut(event),event.shiftKey) : { ok: true as const };
+      const layerTool = toolForId(item.actionId);
+      if (layerTool && onLayerTool) {
+        if (result.ok) closeSearch();
+        onLayerTool(layerTool, result.ok ? {success:true,message:"",data:result.data}
+          : {success:false,message:"",error:{code:result.reason ?? "host-error",detail:result.detail}});
+        return;
+      }
+      if (item.action === "execute-action" && item.actionId?.startsWith("layer.select.")) {
+        if (!result.ok) {
+          toast.warning(selectionFeedback(languageId,home,undefined,{code:result.reason, detail:result.detail}));
+          return;
+        }
+        if (isLockSnapshot(result.data)) {
+          closeSearch();
+          onExecute?.(item,result.data);
+          return;
+        }
+        toast.info(selectionFeedback(languageId,home,result.data), {duration:1500});
+      }
       if (
         !result.ok &&
         item.action === "execute-action" &&
@@ -210,7 +239,7 @@ export function GlobalSearchPanel({ onExecute }: { onExecute?: (item: GlobalSear
     } else if (event.key === "Enter") {
       event.preventDefault();
       markSearchInteraction();
-      void execute(results[selectedIndex]);
+      void execute(results[selectedIndex],event);
     }
   }
 
@@ -312,7 +341,7 @@ export function GlobalSearchPanel({ onExecute }: { onExecute?: (item: GlobalSear
                           markSearchInteraction();
                           setSelectedIndex(index);
                         }}
-                        onDoubleClick={() => void execute(item)}
+                        onDoubleClick={event => void execute(item,event)}
                       >
                         <span className={`global-search-result-row__icon global-search-kind-icon global-search-kind-icon--${item.kind}`}>
                           <SearchItemIcon item={item} />

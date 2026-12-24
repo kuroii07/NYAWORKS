@@ -1,4 +1,6 @@
-export const PRODUCT_VERSION = "0.1.0-alpha.1";
+import { currentRelease } from "../updates/releaseNotes";
+
+export const PRODUCT_VERSION = currentRelease.version;
 export const EXTENSION_ID = "com.kuroii.nyaworks.panel";
 export const AFTER_EFFECTS_SUPPORT = "After Effects 2021+";
 export const CEP_RUNTIME_SUPPORT = "CEP / CSXS 11+";

@@ -25,7 +25,9 @@ export function ActionServiceProvider({
     run(actionId, options) {
       const definition = coreActionRegistry.get(actionId);
       // Host preflight resolves shape locale assets before any AE mutation.
-      if (definition?.execute.command !== "runLayerAction") {
+      if (definition?.execute.command !== "runLayerAction" && actionId !== "layer.tools.connectLayers" &&
+          actionId !== "layer.tools.mirrorLayers" && actionId !== "layer.tools.distributeLayers" &&
+          actionId !== "layer.tools.gridLayers" && actionId !== "layer.tools.radialLayers") {
         return service.run(actionId, options);
       }
       return service.run(actionId, {

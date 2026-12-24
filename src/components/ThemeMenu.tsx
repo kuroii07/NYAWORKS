@@ -1,27 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Check } from "@phosphor-icons/react";
+import { Check, CirclesThree } from "@phosphor-icons/react";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { useTheme } from "../theme/ThemeProvider";
 import { getNextThemeId, THEMES } from "../theme/themes";
-
-function ThemeTilesIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.55"
-    >
-      <rect x="3.5" y="3.5" width="6.75" height="6.75" rx="1.9" />
-      <rect x="13.75" y="3.5" width="6.75" height="6.75" rx="1.9" />
-      <rect x="3.5" y="13.75" width="6.75" height="6.75" rx="1.9" />
-      <rect x="13.75" y="13.75" width="6.75" height="6.75" rx="1.9" />
-    </svg>
-  );
-}
 
 export function ThemeMenu() {
   const { copy } = useLanguage();
@@ -77,7 +58,7 @@ export function ThemeMenu() {
           setIsOpen((open) => !open);
         }}
       >
-        <ThemeTilesIcon />
+        <CirclesThree aria-hidden="true" weight="regular" />
       </button>
 
       {isOpen ? (

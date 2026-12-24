@@ -93,6 +93,9 @@ describe("GitHub latest release service", () => {
     const errorFetcher = createDevelopmentReleaseFetcher("error");
 
     expect(newerFetcher).toBeTypeOf("function");
+    await expect(fetchLatestRelease(createDevelopmentReleaseFetcher("current"))).resolves.toMatchObject({
+      tagName: PRODUCT_VERSION
+    });
     await expect(fetchLatestRelease(newerFetcher)).resolves.toMatchObject({
       tagName: "v9.9.9"
     });

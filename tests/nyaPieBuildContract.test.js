@@ -10,6 +10,7 @@ describe("Nya Pie build contract", () => {
       expect.arrayContaining([
         "dist/index.html",
         "dist/nya-pie-runtime.html",
+        "dist/layer-rename-editor.html",
         "dist/CSXS/manifest.xml",
         "dist/host/index.jsx"
       ])
@@ -19,7 +20,8 @@ describe("Nya Pie build contract", () => {
   it("requires both extension ids in the built manifest", () => {
     expect(REQUIRED_EXTENSION_IDS).toEqual([
       "com.kuroii.nyaworks.panel",
-      "com.kuroii.nyaworks.nyapie.p0"
+      "com.kuroii.nyaworks.nyapie.p0",
+      "com.kuroii.nyaworks.layer-rename-editor"
     ]);
   });
 });

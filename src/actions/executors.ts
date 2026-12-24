@@ -1,3 +1,7 @@
+import { executeLayerTool } from "./layerTools";
+import { executeRename } from "./layerRename";
+import { executeLocks } from "./layerLocks";
+import { isLockCommand, isSelectionKind, selectionModes, directSelection } from "./definitions/selectionActions";
 import {
   isAlignmentAction,
   isAlignmentTarget,
@@ -55,6 +59,35 @@ export function createCepHostExecutor(
   layerBridge: LayerHostBridge = createLayerHostBridge(environment)
 ): ActionExecutor {
   return async (definition, context, runOptions) => {
+    if (definition.execute.command === "runLayerTool") {
+      return executeLayerTool((definition.execute.payload as {key?:unknown})?.key, runOptions?.layerTool, environment,
+        runOptions?.layerModifier === "ctrl",runOptions?.languageId);
+    }
+    if (definition.execute.command === "runLayerRename") {
+      return executeRename(runOptions?.rename, environment);
+    }
+    if (definition.execute.command === "runLayerLocks") {
+      return executeLocks((definition.execute.payload as {kind?:unknown} | undefined)?.kind, runOptions, environment);
+    }
+    if (definition.execute.command === "runLayerSelection") {
+      const key = (definition.execute.payload as {kind?:unknown} | undefined)?.kind;
+      const mode = runOptions?.selectionMode ?? "replace";
+      if (!isSelectionKind(key) || isLockCommand(key) || !selectionModes.includes(mode) || (directSelection(key) && mode !== "replace")) {
+        return {success:false, message:"Invalid selection", error:{code:"invalid-selection"}};
+      }
+      const raw = await evaluateHostScript("NYAWORKS.runLayerSelection(" + JSON.stringify(key) + "," + JSON.stringify(mode) + ")", environment);
+      if (!raw) return {success:false, message:"Host unavailable", error:{code:"host-unavailable"}};
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.ok === true && Number.isInteger(parsed.count) && parsed.count >= 0) {
+          return {success:true, message:"Selection updated", data:{count:parsed.count}};
+        }
+        return {success:false,message:"Selection failed",error:{code:parsed.reason || "host-error"}};
+      } catch {
+        return {success:false,message:"Invalid selection response",error:{code:"invalid-host-response"}};
+      }
+    }
+
     if (definition.execute.command === "setAnchorPoint") {
       const position = (definition.execute.payload as { position?: unknown } | undefined)?.position;
       if (typeof position !== "string" || !ANCHOR_POSITIONS.includes(position as never)) {

@@ -1,3 +1,4 @@
+import { PRODUCT_VERSION } from "../about/productInfo";
 import type { ReleaseInfo } from "./types";
 import { normalizeVersionTag } from "./version";
 
@@ -17,7 +18,7 @@ export function createDevelopmentReleaseFetcher(
     }) as typeof fetch;
   }
 
-  const tagName = fixture === "newer" ? "v9.9.9" : "0.1.0-alpha.1";
+  const tagName = fixture === "newer" ? "v9.9.9" : PRODUCT_VERSION;
 
   return (async () =>
     ({

@@ -1,0 +1,439 @@
+{
+  "date": "2026-10-19",
+  "recordedAt": "2026-10-19T03:03:26.332Z",
+  "baselineCommit": "6f4c0601dd4d16339877d7278c0ab46b6dfbdab4",
+  "branch": "feat/camera-controller-pseudo",
+  "hostRevision": "precompose-hierarchy-host-20261019-1",
+  "scope": "Batch 1-2: support matrix and complete 2D hierarchy precompose/crop/extraction",
+  "testRuns": [
+    {
+      "report": "work/precompose-hierarchy-20261019/regression.json",
+      "phase": "Feature implementation before final review fixes",
+      "files": 13,
+      "passed": 462,
+      "failed": 0,
+      "fileResults": [
+        {
+          "file": "tests/cepDevTools.test.ts",
+          "status": "passed",
+          "passed": 5
+        },
+        {
+          "file": "tests/globalSearchProvider.test.tsx",
+          "status": "passed",
+          "passed": 12
+        },
+        {
+          "file": "tests/homePageLayerActions.test.tsx",
+          "status": "passed",
+          "passed": 23
+        },
+        {
+          "file": "tests/hostJsonCompatibility.test.js",
+          "status": "passed",
+          "passed": 1
+        },
+        {
+          "file": "tests/hostScriptCompatibility.test.js",
+          "status": "passed",
+          "passed": 5
+        },
+        {
+          "file": "tests/layerActions.test.ts",
+          "status": "passed",
+          "passed": 3
+        },
+        {
+          "file": "tests/layerBridge.test.ts",
+          "status": "passed",
+          "passed": 25
+        },
+        {
+          "file": "tests/layerControllerHost.test.js",
+          "status": "passed",
+          "passed": 68
+        },
+        {
+          "file": "tests/layerCreationHost.test.js",
+          "status": "passed",
+          "passed": 41
+        },
+        {
+          "file": "tests/layerFeedback.test.ts",
+          "status": "passed",
+          "passed": 40
+        },
+        {
+          "file": "tests/layerNativeSemantics.test.js",
+          "status": "passed",
+          "passed": 66
+        },
+        {
+          "file": "tests/layerPrecomposeHost.test.js",
+          "status": "passed",
+          "passed": 36
+        },
+        {
+          "file": "tests/layerShapeHost.test.js",
+          "status": "passed",
+          "passed": 137
+        }
+      ]
+    },
+    {
+      "report": "work/precompose-hierarchy-20261019/review-green.json",
+      "phase": "After final review fixes",
+      "files": 4,
+      "passed": 112,
+      "failed": 0,
+      "fileResults": [
+        {
+          "file": "tests/hostJsonCompatibility.test.js",
+          "status": "passed",
+          "passed": 1
+        },
+        {
+          "file": "tests/hostScriptCompatibility.test.js",
+          "status": "passed",
+          "passed": 5
+        },
+        {
+          "file": "tests/layerNativeSemantics.test.js",
+          "status": "passed",
+          "passed": 70
+        },
+        {
+          "file": "tests/layerPrecomposeHost.test.js",
+          "status": "passed",
+          "passed": 36
+        }
+      ]
+    }
+  ],
+  "build": {
+    "production": {
+      "command": "npm.cmd run build",
+      "passed": true
+    },
+    "development": {
+      "command": "NYAWORKS_CEP_DEV=1 NYAWORKS_CEP_DEV_OUT_DIR=dev-extension npm.cmd run build",
+      "passed": true
+    },
+    "typecheck": "tsc -b in both build commands",
+    "smoke": {
+      "command": "npm.cmd run smoke:dist",
+      "passed": true,
+      "requiredChecks": 23
+    },
+    "warning": "Existing bundle size warning above 500 kB"
+  },
+  "delivery": {
+    "installedPath": "%APPDATA%\\Adobe\\CEP\\extensions\\com.kuroii.nyaworks.panel",
+    "junctionTarget": "<worktree>\\dev-extension",
+    "hostUtf8Bom": true,
+    "frontendRevisionAndFiveLanguageFeedbackPresent": true,
+    "frozenAssets": 17,
+    "files": [
+      {
+        "file": "host/index.jsx",
+        "source": "2de0817b4200bc7496ca37ccf4f651e33382bf177026a0459bb611afc7b40f95",
+        "production": "2de0817b4200bc7496ca37ccf4f651e33382bf177026a0459bb611afc7b40f95",
+        "development": "2de0817b4200bc7496ca37ccf4f651e33382bf177026a0459bb611afc7b40f95",
+        "installed": "2de0817b4200bc7496ca37ccf4f651e33382bf177026a0459bb611afc7b40f95",
+        "baseline": "3437572e84c52c383ef488d902fcf98f9f61884457df89242be3f4d81ad45bdd",
+        "unchangedFromBaseline": false
+      },
+      {
+        "file": "host/pseudo-effects/catalog.json",
+        "source": "437736de71b20c015e4f81814eca61b14d49ee4bd1f202d9ccb145b90a089881",
+        "production": "437736de71b20c015e4f81814eca61b14d49ee4bd1f202d9ccb145b90a089881",
+        "development": "437736de71b20c015e4f81814eca61b14d49ee4bd1f202d9ccb145b90a089881",
+        "installed": "437736de71b20c015e4f81814eca61b14d49ee4bd1f202d9ccb145b90a089881",
+        "baseline": "437736de71b20c015e4f81814eca61b14d49ee4bd1f202d9ccb145b90a089881",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/rounded-rectangle-zh-CN.ffx",
+        "source": "d51226cc1dd15988215cfbd27254c1f7377f2c1334e939b01cf0fa8b199bdeb9",
+        "production": "d51226cc1dd15988215cfbd27254c1f7377f2c1334e939b01cf0fa8b199bdeb9",
+        "development": "d51226cc1dd15988215cfbd27254c1f7377f2c1334e939b01cf0fa8b199bdeb9",
+        "installed": "d51226cc1dd15988215cfbd27254c1f7377f2c1334e939b01cf0fa8b199bdeb9",
+        "baseline": "d51226cc1dd15988215cfbd27254c1f7377f2c1334e939b01cf0fa8b199bdeb9",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/circle-zh-CN.ffx",
+        "source": "0b3f38341544ac1b13cf0d5e2f87ce734555ec388ce334c7f22ba8de7e99e02e",
+        "production": "0b3f38341544ac1b13cf0d5e2f87ce734555ec388ce334c7f22ba8de7e99e02e",
+        "development": "0b3f38341544ac1b13cf0d5e2f87ce734555ec388ce334c7f22ba8de7e99e02e",
+        "installed": "0b3f38341544ac1b13cf0d5e2f87ce734555ec388ce334c7f22ba8de7e99e02e",
+        "baseline": "0b3f38341544ac1b13cf0d5e2f87ce734555ec388ce334c7f22ba8de7e99e02e",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/triangle-zh-CN.ffx",
+        "source": "4f616cdf3bca836f2887fe3866975658d7d0f9f06a2d57f1a5b85b90cebc0476",
+        "production": "4f616cdf3bca836f2887fe3866975658d7d0f9f06a2d57f1a5b85b90cebc0476",
+        "development": "4f616cdf3bca836f2887fe3866975658d7d0f9f06a2d57f1a5b85b90cebc0476",
+        "installed": "4f616cdf3bca836f2887fe3866975658d7d0f9f06a2d57f1a5b85b90cebc0476",
+        "baseline": "4f616cdf3bca836f2887fe3866975658d7d0f9f06a2d57f1a5b85b90cebc0476",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/star-zh-CN.ffx",
+        "source": "3efc6c9bb80a6319da5fc5ee4cebc53fe838b68228332c0265e61aa187e18c7e",
+        "production": "3efc6c9bb80a6319da5fc5ee4cebc53fe838b68228332c0265e61aa187e18c7e",
+        "development": "3efc6c9bb80a6319da5fc5ee4cebc53fe838b68228332c0265e61aa187e18c7e",
+        "installed": "3efc6c9bb80a6319da5fc5ee4cebc53fe838b68228332c0265e61aa187e18c7e",
+        "baseline": "3efc6c9bb80a6319da5fc5ee4cebc53fe838b68228332c0265e61aa187e18c7e",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/en/rounded-rectangle.ffx",
+        "source": "2f75ef2d9c9effa7486d3ab8752a943a2623a9e80942ab21a432ed753b62baea",
+        "production": "2f75ef2d9c9effa7486d3ab8752a943a2623a9e80942ab21a432ed753b62baea",
+        "development": "2f75ef2d9c9effa7486d3ab8752a943a2623a9e80942ab21a432ed753b62baea",
+        "installed": "2f75ef2d9c9effa7486d3ab8752a943a2623a9e80942ab21a432ed753b62baea",
+        "baseline": "2f75ef2d9c9effa7486d3ab8752a943a2623a9e80942ab21a432ed753b62baea",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/en/circle.ffx",
+        "source": "0d252ad50cf22a92816f1d0a9eca3c8bd88f587e1ba88da4041b4d22d0888487",
+        "production": "0d252ad50cf22a92816f1d0a9eca3c8bd88f587e1ba88da4041b4d22d0888487",
+        "development": "0d252ad50cf22a92816f1d0a9eca3c8bd88f587e1ba88da4041b4d22d0888487",
+        "installed": "0d252ad50cf22a92816f1d0a9eca3c8bd88f587e1ba88da4041b4d22d0888487",
+        "baseline": "0d252ad50cf22a92816f1d0a9eca3c8bd88f587e1ba88da4041b4d22d0888487",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/en/triangle.ffx",
+        "source": "f8c4007da64097cc59ae37f7a957bf35b6550392fb3846d0b33ce4c686fb094e",
+        "production": "f8c4007da64097cc59ae37f7a957bf35b6550392fb3846d0b33ce4c686fb094e",
+        "development": "f8c4007da64097cc59ae37f7a957bf35b6550392fb3846d0b33ce4c686fb094e",
+        "installed": "f8c4007da64097cc59ae37f7a957bf35b6550392fb3846d0b33ce4c686fb094e",
+        "baseline": "f8c4007da64097cc59ae37f7a957bf35b6550392fb3846d0b33ce4c686fb094e",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/en/star.ffx",
+        "source": "26e6cda0ade6c92dc646f208bf4c7d497df2296c4eafb20687c92b8b930c5188",
+        "production": "26e6cda0ade6c92dc646f208bf4c7d497df2296c4eafb20687c92b8b930c5188",
+        "development": "26e6cda0ade6c92dc646f208bf4c7d497df2296c4eafb20687c92b8b930c5188",
+        "installed": "26e6cda0ade6c92dc646f208bf4c7d497df2296c4eafb20687c92b8b930c5188",
+        "baseline": "26e6cda0ade6c92dc646f208bf4c7d497df2296c4eafb20687c92b8b930c5188",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/zh-TW/rounded-rectangle.ffx",
+        "source": "5228500a670619067c094caeb8f26753415b4b5f961e79a51506540e78b50db5",
+        "production": "5228500a670619067c094caeb8f26753415b4b5f961e79a51506540e78b50db5",
+        "development": "5228500a670619067c094caeb8f26753415b4b5f961e79a51506540e78b50db5",
+        "installed": "5228500a670619067c094caeb8f26753415b4b5f961e79a51506540e78b50db5",
+        "baseline": "5228500a670619067c094caeb8f26753415b4b5f961e79a51506540e78b50db5",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/zh-TW/circle.ffx",
+        "source": "2293b924a557d81502cb199bac7231cee5f46c3e6cc357d7a3038ac4f7168509",
+        "production": "2293b924a557d81502cb199bac7231cee5f46c3e6cc357d7a3038ac4f7168509",
+        "development": "2293b924a557d81502cb199bac7231cee5f46c3e6cc357d7a3038ac4f7168509",
+        "installed": "2293b924a557d81502cb199bac7231cee5f46c3e6cc357d7a3038ac4f7168509",
+        "baseline": "2293b924a557d81502cb199bac7231cee5f46c3e6cc357d7a3038ac4f7168509",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/zh-TW/triangle.ffx",
+        "source": "fc0f2c54d70f17573dd5aec1f342fcdb5a87d976273c610d9c8a47f6a0a38bdc",
+        "production": "fc0f2c54d70f17573dd5aec1f342fcdb5a87d976273c610d9c8a47f6a0a38bdc",
+        "development": "fc0f2c54d70f17573dd5aec1f342fcdb5a87d976273c610d9c8a47f6a0a38bdc",
+        "installed": "fc0f2c54d70f17573dd5aec1f342fcdb5a87d976273c610d9c8a47f6a0a38bdc",
+        "baseline": "fc0f2c54d70f17573dd5aec1f342fcdb5a87d976273c610d9c8a47f6a0a38bdc",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/zh-TW/star.ffx",
+        "source": "b8b8cd4a545d0f25fc9bd0180df7654e672f69c4bbf0bd02c7f16c6de568fe2d",
+        "production": "b8b8cd4a545d0f25fc9bd0180df7654e672f69c4bbf0bd02c7f16c6de568fe2d",
+        "development": "b8b8cd4a545d0f25fc9bd0180df7654e672f69c4bbf0bd02c7f16c6de568fe2d",
+        "installed": "b8b8cd4a545d0f25fc9bd0180df7654e672f69c4bbf0bd02c7f16c6de568fe2d",
+        "baseline": "b8b8cd4a545d0f25fc9bd0180df7654e672f69c4bbf0bd02c7f16c6de568fe2d",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/camera-zh-CN.ffx",
+        "source": "8086379c3c0818f037de1cb0c7a5e31382cc14974e00f048dfcf133f12623ccb",
+        "production": "8086379c3c0818f037de1cb0c7a5e31382cc14974e00f048dfcf133f12623ccb",
+        "development": "8086379c3c0818f037de1cb0c7a5e31382cc14974e00f048dfcf133f12623ccb",
+        "installed": "8086379c3c0818f037de1cb0c7a5e31382cc14974e00f048dfcf133f12623ccb",
+        "baseline": "8086379c3c0818f037de1cb0c7a5e31382cc14974e00f048dfcf133f12623ccb",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/en/camera.ffx",
+        "source": "65fab1d5f22ceb1bf5ce7a21e437424f330cc5daec387c100b982d6612245069",
+        "production": "65fab1d5f22ceb1bf5ce7a21e437424f330cc5daec387c100b982d6612245069",
+        "development": "65fab1d5f22ceb1bf5ce7a21e437424f330cc5daec387c100b982d6612245069",
+        "installed": "65fab1d5f22ceb1bf5ce7a21e437424f330cc5daec387c100b982d6612245069",
+        "baseline": "65fab1d5f22ceb1bf5ce7a21e437424f330cc5daec387c100b982d6612245069",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/zh-TW/camera.ffx",
+        "source": "b7c9ccb13c3cdb16166394f1ef1e0ff53e9cc5a9f52698537285ee5bcd012e31",
+        "production": "b7c9ccb13c3cdb16166394f1ef1e0ff53e9cc5a9f52698537285ee5bcd012e31",
+        "development": "b7c9ccb13c3cdb16166394f1ef1e0ff53e9cc5a9f52698537285ee5bcd012e31",
+        "installed": "b7c9ccb13c3cdb16166394f1ef1e0ff53e9cc5a9f52698537285ee5bcd012e31",
+        "baseline": "b7c9ccb13c3cdb16166394f1ef1e0ff53e9cc5a9f52698537285ee5bcd012e31",
+        "unchangedFromBaseline": true
+      },
+      {
+        "file": "host/pseudo-effects/ja/camera.ffx",
+        "source": "65ce104856c2deccee79a54d8f91cd941bbb39d22b53df9df5d623e6d77dcc05",
+        "production": "65ce104856c2deccee79a54d8f91cd941bbb39d22b53df9df5d623e6d77dcc05",
+        "development": "65ce104856c2deccee79a54d8f91cd941bbb39d22b53df9df5d623e6d77dcc05",
+        "installed": "65ce104856c2deccee79a54d8f91cd941bbb39d22b53df9df5d623e6d77dcc05",
+        "baseline": "65ce104856c2deccee79a54d8f91cd941bbb39d22b53df9df5d623e6d77dcc05",
+        "unchangedFromBaseline": true
+      }
+    ],
+    "entries": [
+      {
+        "base": "dist",
+        "entry": "index.html",
+        "resources": [
+          "./assets/brand/nyaworks-cat.png",
+          "./assets/index-9BVdbVeo.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/index-BP3mTTCW.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "dist",
+        "entry": "nya-pie-runtime.html",
+        "resources": [
+          "./assets/nya-pie-runtime-lYtp-7ZW.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/nya-pie-runtime-BdsxFBnv.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "dist",
+        "entry": "text-layer-editor.html",
+        "resources": [
+          "./assets/text-layer-editor-BB14EaVu.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/text-layer-editor-DN7B26-V.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "dev-extension",
+        "entry": "index.html",
+        "resources": [
+          "./assets/brand/nyaworks-cat.png",
+          "./assets/index-CWS3Ifvo.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/index-BP3mTTCW.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "dev-extension",
+        "entry": "nya-pie-runtime.html",
+        "resources": [
+          "./assets/nya-pie-runtime-lYtp-7ZW.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/nya-pie-runtime-BdsxFBnv.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "dev-extension",
+        "entry": "text-layer-editor.html",
+        "resources": [
+          "./assets/text-layer-editor-BB14EaVu.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/text-layer-editor-DN7B26-V.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "%APPDATA%\\Adobe\\CEP\\extensions\\com.kuroii.nyaworks.panel",
+        "entry": "index.html",
+        "resources": [
+          "./assets/brand/nyaworks-cat.png",
+          "./assets/index-CWS3Ifvo.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/index-BP3mTTCW.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "%APPDATA%\\Adobe\\CEP\\extensions\\com.kuroii.nyaworks.panel",
+        "entry": "nya-pie-runtime.html",
+        "resources": [
+          "./assets/nya-pie-runtime-lYtp-7ZW.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/runner-CumLlGLm.js",
+          "./assets/nya-pie-runtime-BdsxFBnv.css"
+        ],
+        "passed": true
+      },
+      {
+        "base": "%APPDATA%\\Adobe\\CEP\\extensions\\com.kuroii.nyaworks.panel",
+        "entry": "text-layer-editor.html",
+        "resources": [
+          "./assets/text-layer-editor-BB14EaVu.js",
+          "./assets/cepBridge-BvDKrDOl.js",
+          "./assets/appearanceSync-DlONGLek.js",
+          "./assets/text-layer-editor-DN7B26-V.css"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "documents": {
+    "files": [
+      "README.md",
+      "docs/current-feature-inventory.md",
+      "docs/testing/core-tools-closeout-20261016.md",
+      "docs/testing/layer-creation-grid-ae-test.md",
+      "planning/02-roadmap.md",
+      "planning/05-core-tools-priority-roadmap.md",
+      "docs/superpowers/plans/2026-10-19-precompose-hierarchy.md",
+      "docs/superpowers/specs/2026-10-19-precompose-workflow.md",
+      "docs/testing/precompose-hierarchy-20261019.md",
+      "docs/testing/precompose-support-matrix.md"
+    ],
+    "relativeLinksChecked": 86,
+    "passed": true
+  },
+  "diffCheck": "passed",
+  "review": {
+    "independent": "Unavailable: three stream-disconnection failures; no review report received",
+    "selfReview": "Completed; rasterized-content false rejection and outside parent dependency fixed; 3 RED tests became GREEN",
+    "importantFindingsRemaining": 0
+  },
+  "realAE": {
+    "run": false,
+    "acceptance": "User H01-H09 retest pending; no AE launch/control/probe/render performed"
+  },
+  "publication": {
+    "committed": false,
+    "pushed": false,
+    "nextBatch": "3-4 after batch 1-2 user acceptance"
+  }
+}

@@ -4,6 +4,13 @@ import { UI_COPY } from "../src/i18n/translations";
 import { LANGUAGE_IDS } from "../src/i18n/languages";
 
 describe("localized shape capability feedback", () => {
+  it.each(LANGUAGE_IDS)("explains an incomplete parent group in %s without exposing layer names", language => {
+    const feedback = UI_COPY[language].home.layerFeedback;
+    expect(feedback.precompIncompleteParentGroup).toBeTruthy();
+    expect(getLayerFailureMessage({ code: "invalid-selection", detail: "precomp-incomplete-parent-group" }, feedback))
+      .toBe(feedback.precompIncompleteParentGroup);
+    expect(feedback.precompIncompleteParentGroup).not.toBe(feedback.invalidSelection);
+  });
   it.each(LANGUAGE_IDS)("distinguishes %s precompose safety and cleanup failures", language => {
     const feedback = UI_COPY[language].home.layerFeedback;
     const cases = [

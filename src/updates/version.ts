@@ -2,12 +2,13 @@ export interface ParsedVersion {
   major: number;
   minor: number;
   patch: number;
+  revision: number;
   prerelease: readonly string[];
 }
 
 export function normalizeVersionTag(tag: string): ParsedVersion | null {
   const match =
-    /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*))?$/.exec(
+    /^v?(\d+)\.(\d+)\.(\d+)(?:\.([1-9]\d*)|-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*))?$/.exec(
       tag.trim()
     );
 
@@ -19,7 +20,8 @@ export function normalizeVersionTag(tag: string): ParsedVersion | null {
     major: Number(match[1]),
     minor: Number(match[2]),
     patch: Number(match[3]),
-    prerelease: match[4]?.split(".") ?? []
+    revision: Number(match[4] ?? 0),
+    prerelease: match[5]?.split(".") ?? []
   };
 }
 
@@ -50,7 +52,7 @@ export function compareVersions(left: string, right: string): -1 | 0 | 1 {
     return 0;
   }
 
-  for (const key of ["major", "minor", "patch"] as const) {
+  for (const key of ["major", "minor", "patch", "revision"] as const) {
     if (leftVersion[key] !== rightVersion[key]) {
       return leftVersion[key] < rightVersion[key] ? -1 : 1;
     }

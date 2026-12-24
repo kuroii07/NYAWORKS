@@ -14,6 +14,7 @@ export interface AppDialogAction {
 }
 
 interface AppDialogProps {
+  className?: string;
   title: string;
   description?: string;
   children?: ReactNode;
@@ -24,6 +25,7 @@ interface AppDialogProps {
 }
 
 export function AppDialog({
+  className,
   title,
   description,
   children,
@@ -75,7 +77,7 @@ export function AppDialog({
       role="presentation"
     >
       <section
-        className="app-dialog"
+        className={className ? `app-dialog ${className}` : "app-dialog"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -103,6 +105,7 @@ export function AppDialog({
             <button
               className="app-dialog__button app-dialog__button--secondary"
               type="button"
+              disabled={secondaryAction.disabled}
               onClick={secondaryAction.onClick}
             >
               {secondaryAction.label}

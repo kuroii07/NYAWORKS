@@ -268,7 +268,7 @@ export function ModelComboBox({
           disabled={disabled || loading}
           onClick={onRefresh}
         >
-          <ArrowsClockwise aria-hidden="true" weight="bold" />
+          <ArrowsClockwise aria-hidden="true" weight="regular" />
         </button>
       </div>
       {error ? (

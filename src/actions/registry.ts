@@ -1,3 +1,6 @@
+import { layerToolDefinitions } from "./definitions/layerTools";
+import { renameAction } from "./definitions/renameAction";
+import { SELECTION_ACTION_DEFINITIONS } from "./definitions/selectionActions";
 import type { NyaActionDefinition } from "./types";
 import { ANCHOR_ACTION_DEFINITIONS } from "./definitions/anchorActions";
 import { ALIGNMENT_ACTION_DEFINITIONS } from "./definitions/alignmentActions";
@@ -62,5 +65,8 @@ export const coreActionRegistry = createActionRegistry([
   ...P0_ACTION_DEFINITIONS,
   ...ANCHOR_ACTION_DEFINITIONS,
   ...ALIGNMENT_ACTION_DEFINITIONS,
-  ...LAYER_ACTION_DEFINITIONS
+  ...LAYER_ACTION_DEFINITIONS,
+  ...SELECTION_ACTION_DEFINITIONS,
+  renameAction,
+  ...layerToolDefinitions
 ]);

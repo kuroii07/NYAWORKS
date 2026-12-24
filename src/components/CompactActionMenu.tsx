@@ -19,6 +19,7 @@ export interface CompactActionMenuItem {
 }
 
 interface CompactActionMenuProps {
+  anchorElement?: HTMLElement;
   ariaLabel: string;
   open: boolean;
   items: readonly CompactActionMenuItem[];
@@ -97,6 +98,7 @@ export function shouldCloseCompactActionMenu(
 }
 
 export function CompactActionMenu({
+  anchorElement,
   ariaLabel,
   open,
   items,
@@ -109,7 +111,7 @@ export function CompactActionMenu({
     useState<CompactActionMenuPosition | null>(null);
 
   function updateMenuPosition() {
-    const anchor = anchorMarkerRef.current?.parentElement;
+    const anchor = anchorElement ?? anchorMarkerRef.current?.parentElement;
 
     if (!anchor || typeof window === "undefined") {
       return;
@@ -133,7 +135,7 @@ export function CompactActionMenu({
     }
 
     updateMenuPosition();
-  }, [align, items.length, open]);
+  }, [align, anchorElement, items.length, open]);
 
   useEffect(() => {
     if (!open) {
@@ -144,7 +146,7 @@ export function CompactActionMenu({
       if (
         shouldCloseCompactActionMenu(
           menuRef.current,
-          anchorMarkerRef.current?.parentElement ?? null,
+          anchorElement ?? anchorMarkerRef.current?.parentElement ?? null,
           event.target as Node
         )
       ) {
@@ -172,7 +174,7 @@ export function CompactActionMenu({
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("scroll", handleViewportChange, true);
     };
-  }, [align, items.length, onClose, open]);
+  }, [align, anchorElement, items.length, onClose, open]);
 
   if (!open) {
     return null;

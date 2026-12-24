@@ -40,7 +40,7 @@ function makeLayer(name, options = {}) {
   };
   const layer = {
     id: nextId++, name, matchName: "ADBE AV Layer", containingComp: null,
-    source: options.source, threeDLayer: options.threeDLayer ?? false,
+    source: options.source, threeDLayer: options.threeDLayer ?? false, nullLayer: options.nullLayer ?? false,
     selected: false, locked: false, parent: null, stretch: 100,
     enabled: true, audioEnabled: true, blendingMode: "NORMAL",
     trackMatteType: "NO_TRACK_MATTE", numProperties: 0, transform,
@@ -82,7 +82,7 @@ function makeLayer(name, options = {}) {
     duplicate() {
       const duplicate = makeLayer(this.name, { startTime: start, inPoint: input, outPoint: output,
         source: this.source, position: transform["ADBE Position"].value.slice(),
-        anchor: transform["ADBE Anchor Point"].value.slice(), threeDLayer: this.threeDLayer });
+        anchor: transform["ADBE Anchor Point"].value.slice(), threeDLayer: this.threeDLayer, nullLayer: this.nullLayer });
       for (const [name, property] of Object.entries(transform)) duplicate.transform[name] = property.clone?.() ?? { ...property, value: structuredClone(property.value) };
       duplicate.effects = this.effects?.map(property => property.clone?.() ?? structuredClone(property));
       duplicate.parent = this.parent;
@@ -93,7 +93,7 @@ function makeLayer(name, options = {}) {
       if (this.containingComp.requireUnparentedCopy && this.parent) throw new Error("cannot-copy-parented-layer-in-undo-group");
       const copy = makeLayer(this.name, { startTime: start, inPoint: input, outPoint: output,
         source: this.source, position: transform["ADBE Position"].value.slice(),
-        anchor: transform["ADBE Anchor Point"].value.slice(), threeDLayer: this.threeDLayer });
+        anchor: transform["ADBE Anchor Point"].value.slice(), threeDLayer: this.threeDLayer, nullLayer: this.nullLayer });
       for (const [name, property] of Object.entries(transform)) copy.transform[name] = property.clone?.() ?? { ...property, value: structuredClone(property.value) };
       copy.effects = this.effects?.map(property => property.clone?.() ?? structuredClone(property));
       copy.failTiming = this.copyFailsTiming;
@@ -168,8 +168,10 @@ async function setup(layers = [], diagnosticFiles) {
   FakeFolder.userData = { fsName: "C:/TestUserData" };
   function FakeFile(name) { this.name = name; this.open = () => true; this.close = () => {};
     this.write = value => diagnosticFiles?.push({ name, value: JSON.parse(value) }); }
-  const run = Function("app", "CompItem", "LightType", "File", "Folder", `${section}; return runLayerAction;`)(app, NativeComp,
-    { POINT: "POINT", SPOT: "SPOT", PARALLEL: "PARALLEL", AMBIENT: "AMBIENT" }, FakeFile, FakeFolder);
+  const run = Function("app", "CompItem", "LightType", "File", "Folder", "$", "getHostRevision",
+    `${section}; return runLayerAction;`)(app, NativeComp,
+    { POINT: "POINT", SPOT: "SPOT", PARALLEL: "PARALLEL", AMBIENT: "AMBIENT" }, FakeFile, FakeFolder,
+    {global:{NYAWORKS:{version:"test-version"}}}, ()=>"test-revision");
   return { comp, project, undo, run: (action, modifier = "none", languageId = "zh-CN") =>
     JSON.parse(run(encodeURIComponent(JSON.stringify({ action, modifier, languageId })))) };
 }
@@ -194,6 +196,7 @@ describe("native layer creation boundaries", () => {
     expect(files).toHaveLength(1);
     expect(files[0].name).toContain("layer-operation-failure.json");
     expect(files[0].value).toMatchObject({ action: "create-light", detail: "light-create-failed", layersAfter: 0 });
+    expect(files[0].value).toMatchObject({hostVersion:"test-version",hostRevision:"test-revision"});
     expect(files[0].value).not.toHaveProperty("layerNames");
     expect(files[0].value).not.toHaveProperty("projectPath");
   });
@@ -218,6 +221,199 @@ describe("native layer creation boundaries", () => {
     }
     expect(run("create-light", "shift", language).ok).toBe(true);
     expect(comp.layer(1).name).toBe(`${names[3]} 2`);
+  });
+});
+
+describe("precompose complete parent-group selection", () => {
+  it.each(["none", "shift", "alt"])("rejects %s when a selected child has an unselected parent without changing anything", async modifier => {
+    const parent = makeLayer("Parent"), child = makeLayer("Child");
+    child.parent = parent; child.selected = true;
+    const { comp, project, run } = await setup([parent, child]);
+    expect(run("precompose-selected", modifier)).toMatchObject({ ok: false, detail: "precomp-incomplete-parent-group" });
+    expect(comp.calls).toHaveLength(0);
+    expect(comp._layers).toEqual([parent, child]);
+    expect(comp.selectedLayers).toEqual([child]);
+    expect(child.parent).toBe(parent);
+    expect(project.items).toHaveLength(0);
+  });
+
+  it.each(["none", "shift", "alt"])("rejects %s when the parent has a child outside the selection", async modifier => {
+    const parent = makeLayer("Parent"), child = makeLayer("Child"), omitted = makeLayer("Omitted child");
+    child.parent = omitted.parent = parent; parent.selected = child.selected = true;
+    const { comp, project, run } = await setup([parent, child, omitted]);
+    expect(run("precompose-selected", modifier)).toMatchObject({ ok: false, detail: "precomp-incomplete-parent-group" });
+    expect(comp.calls).toHaveLength(0);
+    expect(comp._layers).toEqual([parent, child, omitted]);
+    expect(comp.selectedLayers).toEqual([parent, child]);
+    expect(omitted.parent).toBe(parent);
+    expect(project.items).toHaveLength(0);
+  });
+
+  it("rejects Ctrl when only the parent is selected, preserving its unselected children", async () => {
+    const parent = makeLayer("Parent"), child = makeLayer("Child");
+    child.parent = parent; parent.selected = true;
+    const { comp, run } = await setup([parent, child]);
+    expect(run("precompose-selected", "ctrl")).toMatchObject({ ok: false, detail: "precomp-individual-dependency" });
+    expect(comp.calls).toHaveLength(0);
+    expect(comp._layers).toEqual([parent, child]);
+    expect(child.parent).toBe(parent);
+  });
+
+  it.each(["none", "shift"])("round-trips a complete %s group with original hierarchy and layer order", async modifier => {
+    const parent = makeLayer("Same name", { inPoint: 2, outPoint: 8 });
+    const child = makeLayer("Same name", { inPoint: 3, outPoint: 7, position: [20, 40] });
+    child.parent = parent; parent.selected = child.selected = true;
+    const { comp, run } = await setup([child, parent]);
+    expect(run("precompose-selected", modifier).ok).toBe(true);
+    expect(run("unprecompose-selected")).toMatchObject({ ok: true, createdLayers: 2 });
+    expect(comp.layer(1).parent).toBe(comp.layer(2));
+    expect(comp.layer(1).transform["ADBE Position"].value).toEqual([20, 40]);
+    expect([comp.layer(1).inPoint, comp.layer(1).outPoint]).toEqual([3, 7]);
+  });
+});
+
+describe("complete 2D hierarchy crop and extraction", () => {
+  it("excludes a distant Null handle from crop bounds and offsets only the root", async () => {
+    const root = makeLayer("Control", { nullLayer: true, anchor: [0, 0], position: [5000, 5000] });
+    const child = makeLayer("Content", { position: [-4800, -4700] });
+    child.parent = root; root.selected = child.selected = true;
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    const outer = comp.layer(1);
+    expect([outer.source.width, outer.source.height]).toEqual([100, 50]);
+    expect(outer.transform["ADBE Position"].value).toEqual([200, 300]);
+    expect(root.transform["ADBE Position"].value).toEqual([4850, 4725]);
+    expect(child.transform["ADBE Position"].value).toEqual([-4800, -4700]);
+    expect(run("unprecompose-selected")).toMatchObject({ ok: true, createdLayers: 2 });
+    expect(comp.layer(1).nullLayer).toBe(true);
+    expect(comp.layer(1).transform["ADBE Position"].value).toEqual([5000, 5000]);
+    expect(comp.layer(2).parent).toBe(comp.layer(1));
+    expect(comp.layer(2).transform["ADBE Position"].value).toEqual([-4800, -4700]);
+  });
+
+  it("uses full corner transforms through rotated and mirrored multi-level parents", async () => {
+    const root = makeLayer("Same", { nullLayer: true, anchor: [10, 20], position: [500, 400] });
+    root.transform["ADBE Scale"].setValue([200, 50]);
+    root.transform["ADBE Rotate Z"].setValue(90);
+    const middle = makeLayer("Same", { nullLayer: true, anchor: [0, 0], position: [100, 60] });
+    middle.transform["ADBE Scale"].setValue([-100, 200]);
+    const child = makeLayer("Same", { anchor: [0, 0], position: [20, 30] });
+    middle.parent = root; child.parent = middle;
+    root.selected = middle.selected = child.selected = true;
+    const { comp, run } = await setup([child, middle, root]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    const outer = comp.layer(1);
+    // Independent hand-calculated world corners: (450,540), (450,340),
+    // (400,340), (400,540); intermediate AABBs would give different bounds.
+    expect([outer.source.width, outer.source.height]).toEqual([50, 200]);
+    expect(outer.transform["ADBE Position"].value).toEqual([425, 440]);
+    expect(root.transform["ADBE Position"].value).toEqual([100, 60]);
+    expect(middle.transform["ADBE Position"].value).toEqual([100, 60]);
+    expect(child.transform["ADBE Position"].value).toEqual([20, 30]);
+    expect(run("unprecompose-selected").ok).toBe(true);
+    expect(comp._layers.map(layer => layer.name)).toEqual(["Same", "Same", "Same"]);
+    expect(comp.layer(1).parent).toBe(comp.layer(2));
+    expect(comp.layer(2).parent).toBe(comp.layer(3));
+    expect(comp.layer(3).transform["ADBE Position"].value).toEqual([500, 400]);
+    expect(comp.layer(3).transform["ADBE Rotate Z"].value).toBe(90);
+    expect(comp.layer(2).transform["ADBE Scale"].value).toEqual([-100, 200]);
+  });
+
+  it("samples animated separated parent positions during the child's visible interval and restores keys", async () => {
+    const root = makeLayer("Animated Null", { nullLayer: true, anchor: [0, 0], inPoint: 0, outPoint: 1 });
+    root.transform["ADBE Position"].dimensionsSeparated = true;
+    const curve = { interpolation: "BEZIER", ease: [33, 66] };
+    root.transform["ADBE Position_0"] = animatedProp([[2, 100], [6, 300]], curve);
+    root.transform["ADBE Position_1"] = animatedProp([[2, 200], [6, 400]], curve);
+    const child = makeLayer("Visible child", { anchor: [0, 0], position: [10, 20], inPoint: 2, outPoint: 8 });
+    child.effects = [animatedProp([[2, 10], [6, 80]], curve)];
+    child.parent = root; child.selected = root.selected = true;
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    expect([comp.layer(1).source.width, comp.layer(1).source.height]).toEqual([300, 250]);
+    expect(child.transform["ADBE Position"].value).toEqual([10, 20]);
+    expect(run("unprecompose-selected").ok).toBe(true);
+    expect(comp.layer(1).transform["ADBE Position_0"].keys).toEqual([{ time: 2, value: 100 }, { time: 6, value: 300 }]);
+    expect(comp.layer(1).transform["ADBE Position_1"].keys).toEqual([{ time: 2, value: 200 }, { time: 6, value: 400 }]);
+    expect(comp.layer(1).transform["ADBE Position_0"].metadata).toEqual(curve);
+    expect(comp.layer(2).effects[0].keys).toEqual([{ time: 2, value: 10 }, { time: 6, value: 80 }]);
+    expect([comp.layer(2).inPoint, comp.layer(2).outPoint]).toEqual([2, 8]);
+    expect(comp.layer(2).parent).toBe(comp.layer(1));
+  });
+
+  it("recognizes parent membership by stable id when the host returns another wrapper", async () => {
+    const root = makeLayer("Root", { nullLayer: true, anchor: [0, 0], position: [100, 200] });
+    const child = makeLayer("Child", { anchor: [0, 0], position: [20, 30] });
+    child.parent = new Proxy(root, { get(target, key) { const value = Reflect.get(target, key, target); return typeof value === "function" ? value.bind(target) : value; } });
+    root.selected = child.selected = true;
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    expect(comp.layer(1).transform["ADBE Position"].value).toEqual([170, 255]);
+    expect(run("unprecompose-selected").ok).toBe(true);
+    expect(comp.layer(2).parent).toBe(comp.layer(1));
+  });
+
+  it("round-trips a hierarchy at non-zero in-points without shifting parent keys twice", async () => {
+    const root = makeLayer("Root", { nullLayer: true, anchor: [0, 0], inPoint: 4, outPoint: 10 });
+    root.transform["ADBE Position"] = animatedProp([[4, [100, 100]], [8, [300, 100]]]);
+    const child = makeLayer("Child", { anchor: [0, 0], position: [20, 30], inPoint: 5, outPoint: 9 });
+    child.parent = root; child.selected = root.selected = true;
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    expect([comp.layer(1).source.width, comp.layer(1).source.height]).toEqual([250, 50]);
+    expect([root.inPoint, root.outPoint, child.inPoint, child.outPoint]).toEqual([0, 6, 1, 5]);
+    expect(root.transform["ADBE Position"].keys.map(key => key.time)).toEqual([0, 4]);
+    expect(run("unprecompose-selected").ok).toBe(true);
+    expect(comp.layer(1).transform["ADBE Position"].keys).toEqual([
+      { time: 4, value: [100, 100] }, { time: 8, value: [300, 100] }
+    ]);
+    expect([comp.layer(2).inPoint, comp.layer(2).outPoint]).toEqual([5, 9]);
+  });
+
+  it("includes the interior frames of a rotating parent, not only its keyframe endpoints", async () => {
+    const root = makeLayer("Root", { nullLayer: true, anchor: [0, 0], position: [0, 0], outPoint: 1 });
+    root.transform["ADBE Rotate Z"] = animatedProp([[0, 0], [1, 90]]);
+    const child = makeLayer("Child", { anchor: [0, 0], position: [0, 0], outPoint: 1 });
+    child.parent = root; child.selected = root.selected = true;
+    const { comp, run } = await setup([root, child]); comp.frameDuration = 0.25;
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    // The 67.5 degree frame reaches y=111.522...; endpoints reach only 100.
+    expect([comp.layer(1).source.width, comp.layer(1).source.height]).toEqual([150, 112]);
+  });
+
+  it("does not manufacture a content crop for a group containing only Nulls", async () => {
+    const root = makeLayer("Only control", { nullLayer: true }); root.selected = true;
+    const { comp, run } = await setup([root]);
+    expect(run("precompose-selected", "alt").ok).toBe(false);
+    expect(comp.calls).toHaveLength(0);
+  });
+
+  it.each(["ADBE Vector Layer", "ADBE Text Layer"])("does not reject continuously rasterized %s content as a collapsed precomp", async matchName => {
+    const root = makeLayer("Root", { nullLayer: true, anchor: [0, 0], position: [100, 200] });
+    const child = makeLayer("Vector content", { anchor: [0, 0], position: [20, 30] });
+    child.matchName = matchName;
+    child.collapseTransformation = true; child.canSetCollapseTransformation = false;
+    child.parent = root; child.selected = root.selected = true;
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(true);
+    expect([comp.layer(1).source.width, comp.layer(1).source.height]).toEqual([100, 50]);
+  });
+
+  it.each(["locked", "matte", "auto-orient", "expression", "collapsed-precomp"])("rejects a %s parent group before creating a partial precomp", async state => {
+    const root = makeLayer("Root", { nullLayer: true }), child = makeLayer("Child");
+    child.parent = root; root.selected = child.selected = true;
+    if (state === "locked") child.locked = true;
+    if (state === "matte") child.hasTrackMatte = true;
+    if (state === "auto-orient") root.autoOrient = "ALONG_PATH";
+    if (state === "collapsed-precomp") { child.source = new NativeComp("Nested"); child.collapseTransformation = true; }
+    if (state === "expression") {
+      child.transform["ADBE Scale"].expression = "[time * 10, 100]";
+      child.transform["ADBE Scale"].expressionEnabled = true;
+    }
+    const { comp, run } = await setup([root, child]);
+    expect(run("precompose-selected", "alt").ok).toBe(false);
+    expect(comp.calls).toHaveLength(0);
+    expect(comp._layers).toEqual([root, child]);
   });
 });
 
@@ -400,6 +596,15 @@ describe("precompose with real children and coupled timing", () => {
 });
 
 describe("unprecompose atomicity with native collection changes", () => {
+  it("rejects extraction when another layer depends on the outer precomp as its parent", async () => {
+    const { comp, run, source, a, b, outer } = await extraction();
+    const dependent = makeLayer("Outside child"); dependent.parent = outer; comp.add(dependent);
+    expect(run("unprecompose-selected")).toMatchObject({ ok: false, reason: "unsafe-unprecompose", detail: "outer-layer-dependency" });
+    expect(comp._layers).toEqual([dependent, outer]);
+    expect(comp.selectedLayers).toEqual([outer]);
+    expect(dependent.parent).toBe(outer);
+    expect(source._layers).toEqual([a, b]);
+  });
   it.each([2, 4])("identifies each of %s new copies when later copies are inserted below the first", async count => {
     const content = Array.from({ length: count }, (_, index) => {
       const layer = makeLayer("Same name", { startTime: index, inPoint: index, outPoint: index + 2 });

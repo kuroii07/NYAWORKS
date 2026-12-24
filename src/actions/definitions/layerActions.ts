@@ -29,24 +29,12 @@ const DESCRIPTIONS: Record<LayerAction, NyaActionDefinition["title"]> = {
   "unprecompose-selected": { zhCN: "安全提取预合成内部图层", zhTW: "安全取出預合成內部圖層", en: "Safely extract precomp layers", ja: "プリコンポーズ内のレイヤーを安全に展開", ko: "프리컴포즈 레이어 안전하게 추출" }
 };
 
-const ICONS: Record<LayerAction, string> = {
-  "create-text": "Text",
-  "create-solid": "Square",
-  "create-shape": "MultiRectangle",
-  "create-adjustment": "Adjustment",
-  "create-null": "Anchor",
-  "create-camera-rig": "Camera",
-  "create-light": "Lightbulb",
-  "precompose-selected": "Layers",
-  "unprecompose-selected": "Ungroup"
-};
-
 export const LAYER_ACTION_DEFINITIONS: readonly NyaActionDefinition[] =
   LAYER_ACTIONS.map((action) => ({
     id: getLayerActionId(action),
     title: TITLES[action],
     description: DESCRIPTIONS[action],
-    icon: ICONS[action],
+    icon: getLayerActionId(action),
     category: action === "precompose-selected" || action === "unprecompose-selected"
       ? "composition"
       : action === "create-text"

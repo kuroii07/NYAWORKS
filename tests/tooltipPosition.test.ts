@@ -11,6 +11,17 @@ const targetRect = {
 };
 
 describe("tooltip positioning", () => {
+  it("flips a measured multi-line tooltip above the offset icons near the bottom",()=>{
+    expect(getTooltipPosition(targetRect,240,383,false,140,65)).toEqual({
+      placement:"top",left:78,top:235
+    });
+  });
+
+  it("keeps narrow right-edge tooltips inside the panel",()=>{
+    expect(getTooltipPosition({...targetRect,left:184,right:236},240,500,false,168,48))
+      .toEqual({placement:"bottom",left:148,top:368});
+  });
+
   it("places sidebar tooltips beside the icon instead of beneath its button", () => {
     expect(getTooltipPosition(targetRect, 1200, 800, true)).toEqual({
       placement: "right",

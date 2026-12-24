@@ -1,6 +1,7 @@
 export const REQUIRED_DIST_FILES = [
   "dist/index.html",
   "dist/nya-pie-runtime.html",
+  "dist/layer-rename-editor.html",
   "dist/CSXS/manifest.xml",
   "dist/host/index.jsx",
   "dist/host/pseudo-effects/catalog.json",
@@ -25,5 +26,6 @@ export const REQUIRED_DIST_FILES = [
 
 export const REQUIRED_EXTENSION_IDS = [
   "com.kuroii.nyaworks.panel",
-  "com.kuroii.nyaworks.nyapie.p0"
+  "com.kuroii.nyaworks.nyapie.p0",
+  "com.kuroii.nyaworks.layer-rename-editor"
 ];

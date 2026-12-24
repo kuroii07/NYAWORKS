@@ -5,6 +5,7 @@ import { ToastProvider } from "./notifications/ToastProvider";
 import { AppDialog } from "./components/AppDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { LayersPage } from "./pages/LayersPage";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ResourcesPage } from "./pages/ResourcesPage";
@@ -19,7 +20,7 @@ import {
 } from "./settings/lastPageStorage";
 import type { SettingsTabId } from "./settings/types";
 import type { PageId } from "./types/navigation";
-import { CURRENT_RELEASE_NOTES } from "./updates/releaseNotes";
+import { WhatsNewDialog } from "./updates/WhatsNewDialog";
 import { useUpdates } from "./updates/UpdatesProvider";
 import {
   isCepDevBuild,
@@ -37,7 +38,6 @@ export default function App() {
     closeDialog,
     openUpdatePage
   } = useUpdates();
-  const releaseNotes = CURRENT_RELEASE_NOTES[languageId];
   const [activePage, setActivePage] = useState<PageId>(() =>
     resolveStartupPage(
       generalSettings.rememberLastPage,
@@ -91,7 +91,7 @@ export default function App() {
       <div className="app-body">
         <Sidebar activePage={activePage} onPageChange={handlePageChange} />
         {activePage === "home" ? (
-          <HomePage onEditLayout={() => openSettings("home", true)} />
+          <HomePage onOpenRename={() => handlePageChange("layers")} onEditLayout={() => openSettings("home", true)} />
         ) : activePage === "settings" ? (
           <SettingsPage
             key={`${settingsEntry.tab}-${settingsEntry.editHome}`}
@@ -99,6 +99,8 @@ export default function App() {
             initialTab={settingsEntry.tab}
             editHomeOnOpen={settingsEntry.editHome}
           />
+        ) : activePage === "layers" ? (
+          <LayersPage />
         ) : activePage === "resources" ? (
           <ResourcesPage />
         ) : (
@@ -106,38 +108,7 @@ export default function App() {
         )}
       </div>
       <GlobalTooltip />
-      {isWhatsNewOpen ? (
-        <AppDialog
-          title={copy.whatsNew.title}
-          description={`${copy.whatsNew.version} ${releaseNotes.version} · ${copy.whatsNew.releaseDate} ${releaseNotes.releaseDate}`}
-          primaryAction={{
-            label: copy.whatsNew.close,
-            onClick: closeDialog
-          }}
-          onClose={closeDialog}
-        >
-          <div className="whats-new-dialog">
-            {(
-              [
-                ["features", copy.whatsNew.features],
-                ["improvements", copy.whatsNew.improvements],
-                ["fixes", copy.whatsNew.fixes]
-              ] as const
-            ).map(([sectionId, sectionLabel]) =>
-              releaseNotes.sections[sectionId].length > 0 ? (
-                <section key={sectionId}>
-                  <h3>{sectionLabel}</h3>
-                  <ul>
-                    {releaseNotes.sections[sectionId].map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null
-            )}
-          </div>
-        </AppDialog>
-      ) : null}
+      {isWhatsNewOpen ? <WhatsNewDialog onClose={closeDialog} /> : null}
       {isUpdateOpen && availableUpdate ? (
         <AppDialog
           title={copy.updateDialog.title}

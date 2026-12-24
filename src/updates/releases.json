@@ -1,0 +1,1423 @@
+[
+  {
+    "version": "0.1.10",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增「属性操作」。勾选锚点、位置、缩放、旋转或不透明度，将当前帧数值批量粘贴到其他二维图层。",
+          "使用「链接属性」让目标层持续跟随同一合成中的源层，改名或调整层序后链接仍有效。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增「屬性操作」。勾選錨點、位置、縮放、旋轉或不透明度，將目前影格的數值批次貼上到其他二維圖層。",
+          "使用「連結屬性」讓目標圖層持續跟隨同一合成中的來源圖層，重新命名或調整順序後仍有效。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Choose anchor point, position, scale, rotation or opacity on the Layers page and paste current-frame values to multiple 2D layers.",
+          "Link properties to a source in the same composition. Links survive layer renaming and reordering."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤーのプロパティ操作でアンカーポイント、位置、スケール、回転、不透明度を選び、現在の値を複数の2Dレイヤーに貼り付けられます。",
+          "同じコンポ内の元レイヤーにプロパティをリンクできます。名前や順序を変更しても連動します。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어의 속성 작업에서 기준점, 위치, 비율, 회전, 불투명도를 골라 현재 프레임 값을 여러 2D 레이어에 붙여넣을 수 있습니다.",
+          "같은 컴포지션의 원본 레이어에 속성을 연결할 수 있습니다. 이름이나 순서를 바꿔도 연결이 유지됩니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "5c17a52d36c3acd9719421f00576202dd281299bf04eaac867d52695033298a5"
+  },
+  {
+    "version": "0.1.9",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增网格排列和环形排列，可固定首层、整组居中，或沿整圆和圆弧排列图层。"
+        ],
+        "improvements": [
+          "空间分布移至「空间排列」，三个工具并排显示，保留已有收藏。",
+          "本轮测试修订将追加第四段版本号，单独显示更新说明。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增網格排列和環形排列，可固定首層、整組置中，或沿整圓和圓弧排列圖層。"
+        ],
+        "improvements": [
+          "空間分佈移至「空間排列」，三個工具並排顯示，保留已有收藏。",
+          "本輪測試修訂將追加第四段版本號，單獨顯示更新說明。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Arrange layers in a grid, circle or arc. Fix the first layer or center the grid in the composition."
+        ],
+        "improvements": [
+          "Find all three spatial tools together under Spatial layout. Existing favorites are preserved.",
+          "Test revisions now have a fourth version number and their own release notes."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "グリッド配置と円形配置を追加。先頭を固定するか中央に配置し、円や円弧にも並べられます。"
+        ],
+        "improvements": [
+          "空間配置に3つのツールをまとめました。既存のお気に入りは維持されます。",
+          "テスト中の修正版には4番目の番号と個別の更新履歴が付きます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "격자 배치와 원형 배치를 추가했습니다. 첫 레이어 고정, 중앙 배치, 원 또는 원호 배치를 지원합니다."
+        ],
+        "improvements": [
+          "공간 배치에 세 가지 도구를 모았습니다. 기존 즐겨찾기는 유지됩니다.",
+          "테스트 수정 버전에는 네 번째 번호와 별도의 업데이트 내역이 표시됩니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "40f14a2847047f46ae428ed1fe281e07be43a504141949df98bd54f05f06b498"
+  },
+  {
+    "version": "0.1.8",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "图层管理和排列顺序中的工具统一为上图标、下文字，末行按列对齐。"
+        ],
+        "fixes": [
+          "图层镜像与空间分布并排显示，镜像按钮不再占满一行。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "圖層管理和排列順序中的工具統一為上圖示、下文字，末列依欄位對齊。"
+        ],
+        "fixes": [
+          "圖層鏡像與空間分佈並排顯示，鏡像按鈕不再佔滿整列。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Layer management and ordering tools now use equal tiles with icons above labels, including the last row."
+        ],
+        "fixes": [
+          "Layer Mirror now sits beside Distribute Layers instead of taking up an entire row."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "レイヤー管理と並べ替えのツールは最終行まで同じ大きさに揃え、アイコンの下に名前を表示します。"
+        ],
+        "fixes": [
+          "レイヤーミラーが行全体を占める問題を修正し、分布ツールと横に並べました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "레이어 관리와 정렬 도구의 크기를 마지막 줄까지 통일하고 아이콘 아래에 이름을 표시합니다."
+        ],
+        "fixes": [
+          "레이어 미러가 한 줄 전체를 차지하던 문제를 수정해 간격 분배 도구와 나란히 표시합니다."
+        ]
+      }
+    },
+    "sourceHash": "101af87d26d100093a70da843674ac42acf327a53b91f321e707213854759352"
+  },
+  {
+    "version": "0.1.7",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增空间分布，可按图层边界水平或垂直等距排列，也可指定像素间距。"
+        ],
+        "improvements": [
+          "点击方向直接执行，固定间距支持两层、负值和小数。"
+        ],
+        "fixes": [
+          "修复部分 Windows 电脑上 AE 2023 打开面板黑屏的问题，文字与重命名窗口也同步兼容。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增空間分佈，可依圖層邊界水平或垂直等距排列，也可指定像素間距。"
+        ],
+        "improvements": [
+          "點選方向即可執行，固定間距支援兩層、負數與小數。"
+        ],
+        "fixes": [
+          "修正部分 Windows 電腦上 AE 2023 面板黑屏的問題，也適用於文字和重新命名視窗。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Distribute layers horizontally or vertically using equal edge gaps or a fixed pixel gap."
+        ],
+        "improvements": [
+          "Click a direction to run. Fixed gaps support two layers, decimals and negative values."
+        ],
+        "fixes": [
+          "Fixed blank panels in AE 2023 on some Windows systems, including text and rename editors."
+        ]
+      },
+      "ja": {
+        "features": [
+          "レイヤーの境界を基準に水平・垂直に均等配置するか、間隔をピクセル単位で指定できます。"
+        ],
+        "improvements": [
+          "方向をクリックすると実行します。間隔指定は2レイヤー、負数、小数に対応します。"
+        ],
+        "fixes": [
+          "一部の Windows 環境で AE 2023 のパネルやテキスト編集、名前変更画面が黒くなる問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "레이어 경계를 기준으로 가로 또는 세로로 고르게 배치하거나 고정 픽셀 간격을 지정합니다."
+        ],
+        "improvements": [
+          "방향을 클릭하면 바로 실행합니다. 고정 간격은 레이어 2개와 음수, 소수를 지원합니다."
+        ],
+        "fixes": [
+          "일부 Windows 환경에서 AE 2023 패널과 텍스트 및 이름 편집 창이 검게 표시되는 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "797d98d1cb4f4409363bff0ff001f85240d5c9a340d8c7a05d0ae9766da85fe5"
+  },
+  {
+    "version": "0.1.6",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增左右和上下镜像，可围绕合成中心或参考层锚点创建独立副本或联动副本。"
+        ],
+        "improvements": [
+          "保留原图层，可将镜像工具加入首页并从全局搜索调用。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增左右與上下鏡像，可依合成中心或參考層錨點建立獨立副本或連動副本。"
+        ],
+        "improvements": [
+          "保留原圖層，可將鏡像工具加入首頁並從全域搜尋呼叫。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Create left-right or top-bottom layer mirrors around the comp centre or a reference anchor, as independent or linked copies."
+        ],
+        "improvements": [
+          "Original layers stay in place. Pin the tool to Home or invoke it from global search."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポジション中央または参照アンカーを軸に、左右・上下の独立ミラーまたは連動ミラーを作成できます。"
+        ],
+        "improvements": [
+          "元レイヤーを保持し、ホームへの登録とグローバル検索に対応しました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴포지션 중앙이나 기준 레이어 앵커를 축으로 좌우 또는 상하 독립 미러와 연동 미러를 만들 수 있습니다."
+        ],
+        "improvements": [
+          "원본 레이어는 유지되며 홈 즐겨찾기와 전역 검색을 지원합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "1360de61d79888b1b5e557af149b1edd73d597602172e7ff009e207dc44bd7ee"
+  },
+  {
+    "version": "0.1.5",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增图层连线，支持顺序、放射、闭合，端点跟随图层锚点。"
+        ],
+        "improvements": [
+          "单击直接连线，Shift 单击设置线型、颜色、线宽和虚线。支持首页收藏与搜索。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增圖層連線，支援順序、放射、閉合，端點跟隨圖層錨點。"
+        ],
+        "improvements": [
+          "按一下直接連線，Shift 點按設定線型、顏色、線寬與虛線。支援首頁收藏與搜尋。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Connect layer anchors with dynamic chains, radial connections or loops."
+        ],
+        "improvements": [
+          "Click to connect or Shift-click to customize paths, colors, widths and dashes from Layers, Home or Search."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤーのアンカーに追従する接続線を順番・放射・ループで作成できます。"
+        ],
+        "improvements": [
+          "クリックで接続し、Shift＋クリックで線の形、色、幅、破線を設定できます。ホームと検索にも対応しました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 기준점을 따라가는 연결선을 순서, 방사형 또는 닫힌 고리로 만들 수 있습니다."
+        ],
+        "improvements": [
+          "클릭으로 연결하고 Shift 클릭으로 선 모양, 색상, 두께와 점선을 설정하세요. 홈 즐겨찾기와 검색에서도 사용할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "44faaf6df6b1bf5b7febc3146b7b7f0686e129b35748392be29560dc3f0baab6"
+  },
+  {
+    "version": "0.1.4",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "右键「添加标记」可编辑、批量添加或删除当前帧标记。批量支持等间隔、入点、出点和跨层复制。"
+        ],
+        "improvements": [
+          "图层排序新增标签色、图层类型和随机排列。相同标签或类型的图层保持相对顺序。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "在「新增標記」按右鍵可編輯、批次新增或刪除目前影格的標記。支援等間隔、入點、出點與跨圖層複製。"
+        ],
+        "improvements": [
+          "圖層排序新增標籤色、圖層類型與隨機排列。相同標籤或類型的圖層保留原本順序。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Right-click Add marker to edit, add in batches or remove at the playhead. Place markers at intervals or layer boundaries, or copy them across layers."
+        ],
+        "improvements": [
+          "Layer sorting now supports labels, layer types and shuffling. Matching labels or types keep their relative order."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "マーカー追加を右クリックして編集、一括追加、現在位置の削除ができます。等間隔、イン点、アウト点、レイヤー間コピーに対応しました。"
+        ],
+        "improvements": [
+          "ラベル、種類、シャッフルによる並べ替えを追加しました。同じラベルや種類のレイヤーの順序は維持します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "마커 추가를 우클릭해 편집하거나 일괄 추가하고 현재 위치의 마커를 삭제할 수 있습니다. 일정 간격, 시작점, 종료점, 레이어 간 복사를 지원합니다."
+        ],
+        "improvements": [
+          "레이블과 레이어 유형별 정렬 및 무작위 배치를 추가했습니다. 같은 레이블이나 유형 안에서는 기존 순서를 유지합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "8c746e56c267ff1bbd7ce895f4bb2802d41ad11b7b5a591cd95a8226a2312ca3"
+  },
+  {
+    "version": "0.1.3",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增「时间控制」，可修剪入点和出点、匹配工作区、设置图层时长或分割图层。"
+        ],
+        "improvements": [
+          "图层时长支持帧数和秒数，按 Enter 即可应用。图层偏移已移入时间控制，原有首页快捷入口继续可用。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增「時間控制」，可裁切入點與出點、符合工作區、設定圖層長度或分割圖層。"
+        ],
+        "improvements": [
+          "圖層長度可用影格或秒數設定，按 Enter 即可套用。圖層偏移已移至時間控制，原有首頁捷徑仍可使用。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Use Timing on the Layers page to trim in and out points, fit the work area, set duration or split layers."
+        ],
+        "improvements": [
+          "Enter a duration in frames or seconds and press Enter to apply. Layer offset moved to Timing. Existing Home shortcuts still work."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤーページに「時間調整」を追加しました。イン点・アウト点の調整、作業領域への合わせ込み、長さの設定、分割ができます。"
+        ],
+        "improvements": [
+          "長さはフレームまたは秒で入力し、Enter で適用できます。時間差は時間調整に移動しました。既存のホームのショートカットも使えます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 페이지의 시간 조절에서 시작점과 종료점을 자르고, 작업 영역에 맞추거나 레이어 길이를 설정하고 분할할 수 있습니다."
+        ],
+        "improvements": [
+          "프레임 또는 초 단위로 길이를 입력하고 Enter 키로 적용하세요. 시간 이동은 시간 조절로 옮겼으며 기존 홈 바로가기도 유지됩니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "69df81130c3bd484b537d49604bd5091128fa68f16cf89c2b696075db35eb57d"
+  },
+  {
+    "version": "0.1.2",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修复文字、形状等图层使用「定位图层源」时报错的问题。现在会选中当前合成，混选素材或预合成时也会同时选中对应来源。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修正文字、形狀等圖層使用「定位圖層來源」時發生錯誤的問題。現在會選取目前合成，混選素材或預合成時也會一併選取對應來源。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "Locate source now selects the current composition for text, shapes and other generated layers. Mixed selections also include the original footage and precompositions."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "テキストやシェイプのソース表示でエラーが発生する問題を修正しました。現在のコンポを選択し、素材やプリコンポが混在する場合はそれらのソースも選択します。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "텍스트나 모양 레이어의 소스를 찾을 때 발생하던 오류를 수정했습니다. 현재 컴포지션을 선택하며, 푸티지나 프리컴프가 섞여 있으면 해당 소스도 함께 선택합니다."
+        ]
+      }
+    },
+    "sourceHash": "204e4295284fce73eb7a1bf03c43b42c04f2f958aec99cae728b1bdba7d1d892"
+  },
+  {
+    "version": "0.1.1",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层管理新增「定位图层源」和「打开源文件夹」。多选时自动合并相同来源。",
+          "排列顺序新增「移动到指定层」。按名称或层号查找目标，保留所选层的相对顺序，整体移至目标上方或下方。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層管理新增「定位圖層來源」和「開啟來源資料夾」。多選時自動合併相同來源。",
+          "排列順序新增「移至指定圖層」。依名稱或圖層編號尋找目標，保留原順序移到目標上方或下方。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Locate source items in the Project panel or open the source folder from Layer management. Repeated sources are grouped together.",
+          "Move to layer lets you find a target by name or layer number and move the selection above or below it, preserving layer order."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤー管理からソースをプロジェクトパネルで選択したり、保存先フォルダーを開いたりできます。同じソースはまとめて扱います。",
+          "レイヤー名や番号で移動先を検索し、選択したレイヤーの順序を保ったまま、その上または下にまとめて移動できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 관리에서 프로젝트 패널의 소스를 찾거나 소스 폴더를 열 수 있습니다. 같은 소스는 한 번만 처리합니다.",
+          "이름 또는 번호로 대상 레이어를 검색하고 선택한 레이어를 기존 순서대로 대상 위나 아래로 이동할 수 있습니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "cd23315f3945f8a46be7004e2172b3113fcae5e34e3cfd011ee89f43113628ce"
+  },
+  {
+    "version": "0.1.0",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "图层页从 0.1.0 起使用三段式版本号。新侧边栏功能页发布时中间位加一，末位归零。新增工具、优化和修复只增加末位。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "圖層頁從 0.1.0 起採用三段式版本號。發布新的側邊欄功能頁時，中間位加一，末位歸零。新增工具、最佳化與修正只增加末位。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "The Layers page starts at 0.1.0. Each new sidebar page increments the middle number and resets the last to zero. New tools, improvements and fixes increment only the last number."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "レイヤーページの 0.1.0 から3桁のバージョン表記を採用します。サイドバーに新しいページを追加すると中央の数字が1増え、末尾が0に戻ります。ツールの追加や改善、修正では末尾だけが増えます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "레이어 페이지부터 0.1.0 형식으로 버전을 표시합니다. 사이드바에 새 페이지를 추가하면 가운데 숫자가 1 증가하고 마지막 숫자는 0으로 돌아갑니다. 도구 추가, 개선 및 수정 시에는 마지막 숫자만 증가합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "a8ca64484663462e3b7d9a33b7544b151ab6bd2b0f7f56c19380a34d06fc7393"
+  },
+  {
+    "version": "0.1.0-alpha.15",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "历史版本默认显示最近 3 条，可展开查看更早的更新记录。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "歷史版本預設顯示最近 3 筆，可展開查看更早的更新記錄。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Release history shows the three most recent previous versions by default. Expand the list to see older releases."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "過去のバージョンは直近の3件を表示します。リストを展開すると、それ以前の更新内容も確認できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "이전 버전은 최근 3개만 기본으로 표시됩니다. 목록을 펼치면 더 오래된 업데이트 내역도 볼 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "69863cb687b90755ee93850d233c0c2fcfee5d2e6d325a5606a1ae7f0be028e0"
+  },
+  {
+    "version": "0.1.0-alpha.14",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页 51 个工具支持右键添加到首页「我的常用」。在首页或图层页右键即可移除快捷入口。"
+        ],
+        "improvements": [
+          "图层管理也能收起。拖动分类标题即可排序，刷新后保留顺序和展开状态。"
+        ],
+        "fixes": [
+          "修复图层偏移浮窗遮挡提示的问题，多行提示会根据面板空间自动调整位置。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁 51 個工具可按右鍵加入首頁「我的常用」。在首頁或圖層頁按右鍵即可移除捷徑。"
+        ],
+        "improvements": [
+          "圖層管理也能收合。拖曳分類標題即可排序，重新整理後保留順序與展開狀態。"
+        ],
+        "fixes": [
+          "修正圖層偏移浮窗遮住提示的問題，多行提示會依面板空間調整位置。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Right-click any of the 51 tools on the Layers page to add it to My favorites on Home. Remove a shortcut from either page."
+        ],
+        "improvements": [
+          "Layer management now collapses too. Drag section headers to reorder them. Order and collapsed sections are remembered after refresh."
+        ],
+        "fixes": [
+          "Fixed tooltips appearing behind the layer offset popup. Multiline tips reposition to fit the panel."
+        ]
+      },
+      "ja": {
+        "features": [
+          "レイヤーページの51個のツールを右クリックしてホームのお気に入りに追加できます。ショートカットはどちらのページからも削除できます。"
+        ],
+        "improvements": [
+          "レイヤー管理も折りたためます。見出しをドラッグすると順序を変更でき、更新後も順序と開閉状態を保持します。"
+        ],
+        "fixes": [
+          "時間移動のポップアップでツールチップが隠れる問題を修正しました。複数行のヒントはパネルに合わせて配置されます。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "레이어 페이지의 도구 51개를 우클릭하여 홈 즐겨찾기에 추가하세요. 두 페이지 모두에서 바로가기를 제거할 수 있습니다."
+        ],
+        "improvements": [
+          "레이어 관리도 접을 수 있습니다. 제목을 드래그해 순서를 바꾸면 새로 고침 후에도 순서와 접힘 상태가 유지됩니다."
+        ],
+        "fixes": [
+          "레이어 오프셋 팝업에 툴팁이 가려지는 문제를 수정했습니다. 여러 줄의 툴팁도 패널에 맞춰 표시됩니다."
+        ]
+      }
+    },
+    "sourceHash": "0a8d025d350773b14881d480509215851fb24bf6976deac02c91804bb370be61"
+  },
+  {
+    "version": "0.1.0-alpha.13",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层偏移支持入点和出点对齐、双向等距排列、首尾接续和随机偏移。Shift 可按原时间相对错帧。"
+        ],
+        "improvements": [
+          "浮窗仅保留偏移量、步幅和一排操作图标。点图标直接执行，悬停查看快捷键。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層偏移支援入點與出點對齊、雙向等距排列、首尾接續與隨機偏移。按住 Shift 可依原時間相對錯幀。"
+        ],
+        "improvements": [
+          "浮窗只保留偏移量、步幅與一排操作圖示。點擊直接執行，停留可查看快捷鍵。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Layer offset adds in/out alignment, even spacing in both directions, sequencing and random shifts. Shift-click a spacing icon for relative offsets."
+        ],
+        "improvements": [
+          "Set the frame offset and layers per group, then click an icon to run. Hover for shortcuts."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤーの時間移動でイン点・アウト点の整列、上下方向の等間隔配置、連続配置、ランダム移動に対応。等間隔アイコンを Shift + クリックすると相対移動します。"
+        ],
+        "improvements": [
+          "移動量とグループごとのレイヤー数を入力し、アイコンをクリックしてすぐに実行できます。ショートカットはツールチップに表示します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 오프셋에 시작점과 끝점 정렬, 양방향 균등 간격, 순차 배치 및 무작위 이동을 추가했습니다. Shift + 간격 아이콘 클릭으로 상대 이동합니다."
+        ],
+        "improvements": [
+          "오프셋과 그룹당 레이어 수를 입력한 뒤 아이콘을 클릭하면 바로 실행됩니다. 마우스를 올리면 단축키가 표시됩니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "4df7e2033ae560fa348fd03ffd1db44e6a33db3024ce1b233fca40424e83da66"
+  },
+  {
+    "version": "0.1.0-alpha.12",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "Ctrl + 点击图层独显，可按选中图层的标签色独显，支持多种颜色。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "图层独显现在只保留目标层独显，再点一次恢复之前的独显状态。取消选区后仍可恢复，全程不改小眼睛。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "Ctrl + 點擊圖層獨顯，可依所選圖層的標籤色獨顯，支援多種顏色。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "圖層獨顯現在只保留目標圖層獨顯，再按一次還原原本的獨顯狀態。取消選取後仍可還原，不會變更顯示開關。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Ctrl-click Solo layers to isolate all layers matching any selected label color."
+        ],
+        "improvements": [],
+        "fixes": [
+          "Solo now isolates only the target layers. Click again to restore the previous solo state, even after deselecting. Visibility switches stay unchanged."
+        ]
+      },
+      "ja": {
+        "features": [
+          "Ctrl + クリックで選択したレイヤーと同じラベル色のレイヤーをソロにできます。複数色に対応します。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "対象だけをソロにし、再クリックで元のソロ状態に戻します。選択解除後も復元でき、表示スイッチは変わりません。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "Ctrl + 클릭으로 선택한 레이어와 레이블 색상이 같은 레이어를 솔로로 설정합니다. 여러 색상을 지원합니다."
+        ],
+        "improvements": [],
+        "fixes": [
+          "대상 레이어만 솔로로 설정하고 다시 클릭하면 이전 솔로 상태를 복원합니다. 선택 해제 후에도 복원할 수 있고 표시 스위치는 바뀌지 않습니다."
+        ]
+      }
+    },
+    "sourceHash": "150bec63b17263fc24cce1a027f07450fcf5ed64aa658b7025351a417bc91b95"
+  },
+  {
+    "version": "0.1.0-alpha.11",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层页新增 18 项工具，涵盖标签、标记、复制、显隐、层序、父子级、翻转和错帧。"
+        ],
+        "improvements": [
+          "首页 7 个图层操作与全局搜索共用图层页命令。标签、排序、父级和错帧在浮窗设置，应用前复核选区。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層頁新增 18 項工具，涵蓋標籤、標記、複製、顯示與隱藏、圖層順序、父子關係、翻轉和錯幀。"
+        ],
+        "improvements": [
+          "首頁 7 個圖層操作與全域搜尋共用圖層頁指令。標籤、排序、父層與錯幀可在浮窗設定，套用前會再次檢查選取範圍。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Added 18 layer tools for labels, markers, duplication, visibility, ordering, parenting, flipping and staggering."
+        ],
+        "improvements": [
+          "Seven Home shortcuts and global search share the Layers commands. Dialogs for labels, sorting, parenting and staggering recheck the selection before applying changes."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "レイヤーページにラベル、マーカー、複製、表示切替、並べ替え、親子関係、反転、時間差などのツールを18個追加しました。"
+        ],
+        "improvements": [
+          "ホームの7つのレイヤー操作と全体検索から同じコマンドを実行できます。ラベル、並べ替え、親子関係、時間差はダイアログで設定し、適用前に選択を再確認します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 페이지에 레이블, 마커, 복제, 표시 전환, 순서 변경, 부모 지정, 뒤집기, 시간차 등 18개 도구를 추가했습니다."
+        ],
+        "improvements": [
+          "홈의 레이어 바로 가기 7개와 전체 검색이 레이어 페이지와 같은 명령을 사용합니다. 레이블, 정렬, 부모 지정, 시간차는 대화 상자에서 설정하며 적용 전에 선택을 다시 확인합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "d9dfcfa7ff797ff8abe8cc46e8593033d66926886a0963f39a667d4bf694e711"
+  },
+  {
+    "version": "0.1.0-alpha.10",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "批量重命名将合成名和选区数量放在同一行。浮层随内容调整高度，滚动预览时仍能看到标题与确认按钮。"
+        ],
+        "fixes": [
+          "统一浮层刷新与关闭按钮的大小和位置，修正关闭按钮的提示文字。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "批次重新命名將合成名稱和選取數量排在同一行。浮層高度隨內容調整，捲動預覽時仍能看到標題和確認按鈕。"
+        ],
+        "fixes": [
+          "統一浮層重新整理與關閉按鈕的大小和位置，修正關閉按鈕的提示文字。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Batch rename shows the composition and selection count together. The overlay fits its content and keeps the title and confirmation button visible while scrolling."
+        ],
+        "fixes": [
+          "Aligned the refresh and close buttons, matched their sizes and corrected the close tooltip."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "一括リネームでコンポジション名と選択数を横に並べました。内容に合わせて高さが変わり、スクロールしてもタイトルと確定ボタンが表示されます。"
+        ],
+        "fixes": [
+          "更新と閉じるボタンのサイズと位置を揃え、閉じるボタンのツールチップを修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "일괄 이름 변경에서 컴포지션 이름과 선택한 레이어 수를 한 줄에 표시합니다. 내용에 맞게 높이가 조절되고 스크롤 중에도 제목과 확인 버튼이 보입니다."
+        ],
+        "fixes": [
+          "새로 고침과 닫기 버튼의 크기와 위치를 맞추고 닫기 버튼의 도움말을 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "4896ab08e318c5c2a797835f7663dc64a05ed88d0e37cbc4852d79edee882e22"
+  },
+  {
+    "version": "0.1.0-alpha.9",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "批量重命名浮层适配窄面板，表单与预览按可用宽度排布，并为关闭按钮留出空间。"
+        ],
+        "fixes": [
+          "修复批量重命名浮层横向溢出、字段被裁切，以及关闭按钮遮挡刷新按钮的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "批次重新命名浮層已適配窄面板，表單與預覽會依可用寬度排列，並為關閉按鈕保留空間。"
+        ],
+        "fixes": [
+          "修正批次重新命名浮層水平溢出、欄位遭裁切，以及關閉按鈕遮住重新整理按鈕的問題。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Adapted the batch rename overlay to narrow panels, with form and preview layouts that fit the available width and reserve space for the close button."
+        ],
+        "fixes": [
+          "Fixed horizontal overflow, clipped fields, and the close button covering the refresh button in the batch rename overlay."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "一括リネームのオーバーレイを狭いパネルに対応させ、フォームとプレビューを幅に合わせて配置し、閉じるボタンのスペースも確保しました。"
+        ],
+        "fixes": [
+          "一括リネームの横方向へのはみ出し、入力欄の切れ、閉じるボタンが更新ボタンに重なる問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "일괄 이름 변경 오버레이를 좁은 패널에 맞게 조정했습니다. 양식과 미리보기가 사용 가능한 너비에 맞고 닫기 버튼 공간도 확보합니다."
+        ],
+        "fixes": [
+          "일괄 이름 변경 오버레이의 가로 넘침, 입력란 잘림, 닫기 버튼이 새로고침 버튼을 가리던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "835db425392712c2234feb8b9dc337ec11be8c8271d26725ec662d3d0adf0390"
+  },
+  {
+    "version": "0.1.0-alpha.8",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "批量重命名浮层新增窄面板布局适配，表单标签与输入框纵向排列，预览列可在窄宽度内收缩。"
+        ],
+        "fixes": [
+          "修复图层页批量重命名浮层在 CEP 窄面板中横向溢出、输入框被裁切的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "批次重新命名浮層新增窄面板版面調整，表單標籤與輸入框改為直向排列，預覽欄可在窄寬度內收縮。"
+        ],
+        "fixes": [
+          "修正圖層頁批次重新命名浮層在 CEP 窄面板中水平溢出、輸入框遭裁切的問題。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Added narrow-panel layout support for batch rename, with stacked field labels and inputs and a preview that shrinks to fit."
+        ],
+        "fixes": [
+          "Fixed the batch rename overlay overflowing horizontally and clipping inputs in narrow CEP panels."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "一括リネームの狭いパネル向けレイアウトを追加し、フォームのラベルと入力欄を縦並びにして、プレビューが幅に収まるようにしました。"
+        ],
+        "fixes": [
+          "CEPの狭いパネルで一括リネームのオーバーレイが横にはみ出し、入力欄が切れる問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "좁은 패널에 맞게 일괄 이름 변경 레이아웃을 개선했습니다. 필드 라벨과 입력란을 세로로 배치하고 미리보기 열이 패널 너비에 맞게 줄어듭니다."
+        ],
+        "fixes": [
+          "좁은 CEP 패널에서 일괄 이름 변경 오버레이가 가로로 넘치고 입력란이 잘리던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "580351221049f9b7ebc08da850fe750d6308f4084ecf2598b041ff12fd779197"
+  },
+  {
+    "version": "0.1.0-alpha.7",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "批量重命名兼容浮层现在加载完整的表单、按钮和预览列表样式。"
+        ],
+        "fixes": [
+          "修复批量重命名浮层在主面板内显示成无样式 HTML、输入框挤压错位的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "批次重新命名相容浮層現在會載入完整的表單、按鈕和預覽清單樣式。"
+        ],
+        "fixes": [
+          "修正批次重新命名浮層在主面板內顯示為無樣式 HTML、輸入框擠壓錯位的問題。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "The batch rename compatibility overlay now loads the complete form, button, and preview-list styling."
+        ],
+        "fixes": [
+          "Fixed the batch rename overlay rendering as unstyled HTML with misaligned, compressed inputs inside the main panel."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "一括リネームの互換オーバーレイで、フォーム、ボタン、プレビュー一覧のスタイルが正しく読み込まれるようにしました。"
+        ],
+        "fixes": [
+          "メインパネル内で一括リネームがスタイルなしのHTMLとして表示され、入力欄がずれる問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "일괄 이름 변경 호환 오버레이에서 양식, 버튼, 미리보기 목록 스타일을 모두 불러오도록 개선했습니다."
+        ],
+        "fixes": [
+          "메인 패널에서 일괄 이름 변경 오버레이가 스타일 없는 HTML로 표시되고 입력란이 밀리던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "489dc79842ebf0c08a3b31a5de91fe8a17afa7770893b2c9ddddd53aa5e94d75"
+  },
+  {
+    "version": "0.1.0-alpha.6",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增批量重命名的兼容浮层，CEP 尚未重新登记独立窗口时也可以直接使用。"
+        ],
+        "improvements": [
+          "独立窗口入口会先检查 CEP 扩展是否已登记，已登记时打开独立窗口，未登记时自动切换到面板浮层。"
+        ],
+        "fixes": [
+          "修复 After Effects 未重启、独立窗口扩展尚未加载时，点击批量重命名没有反应的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "新增批次重新命名相容浮層，CEP 尚未重新登記獨立視窗時也能直接使用。"
+        ],
+        "improvements": [
+          "獨立視窗入口會先檢查 CEP 擴充功能是否已登記，已登記時開啟獨立視窗，未登記時自動切換到面板浮層。"
+        ],
+        "fixes": [
+          "修正 After Effects 未重新啟動、獨立視窗擴充功能尚未載入時，點擊批次重新命名沒有反應的問題。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Added an in-panel compatibility overlay for batch rename so it remains usable before CEP registers the standalone window."
+        ],
+        "improvements": [
+          "The batch rename entry now checks whether CEP registered the modeless extension, opening the standalone window when available and using the overlay otherwise."
+        ],
+        "fixes": [
+          "Fixed batch rename appearing unresponsive when After Effects had not been restarted after adding the standalone extension."
+        ]
+      },
+      "ja": {
+        "features": [
+          "CEPが独立ウィンドウを再登録していない場合でも使える、一括リネームのパネル内互換オーバーレイを追加しました。"
+        ],
+        "improvements": [
+          "一括リネーム入口でCEPのモデルレス拡張登録を確認し、利用可能なら独立ウィンドウ、未登録ならパネル内オーバーレイを開くようにしました。"
+        ],
+        "fixes": [
+          "After Effectsを再起動せず独立拡張が読み込まれていない場合に、一括リネームをクリックしても反応しない問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "CEP가 독립 창을 다시 등록하기 전에도 사용할 수 있도록 일괄 이름 변경 패널 내 호환 오버레이를 추가했습니다."
+        ],
+        "improvements": [
+          "일괄 이름 변경 입구에서 CEP 모델리스 확장 등록 여부를 확인하고, 등록되어 있으면 독립 창을 열고 그렇지 않으면 패널 오버레이를 사용합니다."
+        ],
+        "fixes": [
+          "After Effects를 다시 시작하지 않아 독립 확장이 로드되지 않은 상태에서 일괄 이름 변경을 눌러도 반응하지 않던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "58f20d3d17458f7ff7dd4711aa60b3bc13ac78f4a2e4eb824b344afc8a5691c2"
+  },
+  {
+    "version": "0.1.0-alpha.5",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "批量重命名改为独立浮动窗口，图层页保留入口卡片，不再挤压新建、锚点和对齐工具。",
+          "独立窗口继续支持预览、查找替换、前后缀、连续编号、正序或逆序提交，并保留一次撤销组。"
+        ],
+        "improvements": [
+          "图层页标题、批量重命名和选中数量改用五语言文案资源。",
+          "独立窗口使用独立尺寸和最小尺寸，适合在 AE 中并行查看时间轴。"
+        ],
+        "fixes": [
+          "修复开发扩展监听进程未同步新增独立窗口入口的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "批次重新命名改為獨立浮動視窗，圖層頁保留入口卡片，不再擠壓新增、錨點與對齊工具。",
+          "獨立視窗繼續支援預覽、尋找取代、前後綴、連續編號、正序或倒序提交，並保留一次復原群組。"
+        ],
+        "improvements": [
+          "圖層頁標題、批次重新命名與選取數量改用五語言文案資源。",
+          "獨立視窗使用獨立尺寸與最小尺寸，適合在 AE 中並行查看時間軸。"
+        ],
+        "fixes": [
+          "修正開發擴充功能監聽程序未同步新增獨立視窗入口的問題。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Moved batch rename into a separate floating window so the Layers page keeps its entry card without pushing creation, anchor and alignment tools down.",
+          "The separate editor keeps preview, find and replace, prefixes, suffixes, numbering, forward or reverse order and one-step undo submission."
+        ],
+        "improvements": [
+          "Localized the Layers heading, batch rename entry and selected-count label across all five supported languages.",
+          "Added dedicated window sizing and minimum sizing for side-by-side timeline work in After Effects."
+        ],
+        "fixes": [
+          "Fixed the development watcher so the new standalone editor entry is synchronized into the installed CEP extension."
+        ]
+      },
+      "ja": {
+        "features": [
+          "一括リネームを独立したフローティングウィンドウに移し、レイヤー画面の入口カードから作成、アンカー、整列ツールを押し下げないようにしました。",
+          "独立エディターではプレビュー、検索と置換、接頭辞、接尾辞、連番、上からまたは下からの順序、1回の取り消しグループを引き続き利用できます。"
+        ],
+        "improvements": [
+          "レイヤー画面の見出し、一括リネーム入口、選択数ラベルを5言語の文言リソースに統一しました。",
+          "After Effectsでタイムラインと並べて使える専用サイズと最小サイズを設定しました。"
+        ],
+        "fixes": [
+          "開発用ウォッチャーが新しい独立エディター入口をインストール済みCEP拡張へ同期しない問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "일괄 이름 변경을 별도 플로팅 창으로 옮겨 레이어 페이지의 입구 카드가 새 레이어, 기준점, 정렬 도구를 아래로 밀지 않도록 했습니다.",
+          "별도 편집기에서 미리 보기, 찾기 및 바꾸기, 접두사, 접미사, 연속 번호, 정방향 또는 역방향 순서, 한 번의 실행 취소 그룹을 계속 지원합니다."
+        ],
+        "improvements": [
+          "레이어 페이지 제목, 일괄 이름 변경 입구, 선택 수 라벨을 5개 언어 리소스로 통일했습니다.",
+          "After Effects에서 타임라인과 나란히 사용할 수 있도록 전용 창 크기와 최소 크기를 설정했습니다."
+        ],
+        "fixes": [
+          "개발 감시 프로세스가 새 독립 편집기 입구를 설치된 CEP 확장에 동기화하지 못하던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "07229ef41d906798f3ff4dd0a1c00b56ed314b338baf4d278488332db74ce5b3"
+  },
+  {
+    "version": "0.1.0-alpha.4",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修复从旧版刷新时误报脚本未加载、图层页仍显示占位内容的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修正從舊版重新整理時誤報指令碼未載入、圖層頁仍顯示預留內容的問題。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "Fixed a reload error that left the Layers placeholder on screen when updating an open development panel."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "開いている開発パネルを更新するとスクリプトの読み込みエラーが表示され、レイヤー画面が切り替わらない問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "열려 있는 개발 패널을 새로 고칠 때 스크립트 로드 오류가 표시되고 레이어 페이지가 갱신되지 않는 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "db0cf4ecf11142c92ed12426aacc87781420788191867ff8ff5fbc7f0cd713c4"
+  },
+  {
+    "version": "0.1.0-alpha.3",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增左侧图层功能页，汇总图层选择、锁定、新建、锚点和对齐工具。",
+          "新增批量重命名工作区，支持统一名称、查找替换、前后缀、连续编号、预览与重名提示。",
+          "首页搜索和图层页共用同一批量重命名 Action，复杂工具在页内展开编辑器。"
+        ],
+        "improvements": [
+          "图层页采用图标加短标题的紧凑卡片布局，适配窄面板和三档界面密度。",
+          "批量改名提交前校验合成、图层身份、名称和锁定状态，整批操作使用一次撤销组。"
+        ],
+        "fixes": [
+          "修复图层页新建、锚点和对齐工具与首页重复维护执行逻辑的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "新增左側圖層功能頁，整合圖層選取、鎖定、新增、錨點與對齊工具。",
+          "新增批次重新命名工作區，支援統一名稱、尋找取代、前後綴、連續編號、預覽與重複名稱提示。",
+          "首頁搜尋和圖層頁共用同一個批次重新命名 Action，複雜工具會在頁內展開編輯器。"
+        ],
+        "improvements": [
+          "圖層頁採用圖示加短標題的緊湊卡片版面，適配窄面板與三種介面密度。",
+          "批次改名提交前會驗證合成、圖層身份、名稱與鎖定狀態，整批操作使用一次復原群組。"
+        ],
+        "fixes": [
+          "修正圖層頁的新建、錨點與對齊工具和首頁重複維護執行邏輯的問題。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Added a Layers workspace that brings selection, locking, creation, anchor and alignment tools together.",
+          "Added a batch rename editor with base names, find and replace, prefixes, suffixes, numbering, preview and duplicate-name warnings.",
+          "Home search and the Layers workspace now use the same batch rename Action, with complex tools opening an in-page editor."
+        ],
+        "improvements": [
+          "The Layers workspace uses compact icon cards with short labels and adapts to narrow panels and all three density settings.",
+          "Batch rename validates the composition, layer identity, names and lock state before applying one undo group."
+        ],
+        "fixes": [
+          "Removed duplicate execution paths for creation, anchor and alignment tools between the Layers workspace and Home."
+        ]
+      },
+      "ja": {
+        "features": [
+          "レイヤーの選択、ロック、作成、アンカー、整列をまとめたレイヤーワークスペースを追加しました。",
+          "共通名、検索と置換、接頭辞・接尾辞、連番、プレビュー、重複名の警告に対応した一括リネーム編集画面を追加しました。",
+          "ホーム検索とレイヤーワークスペースは同じ一括リネーム Action を使い、複雑なツールはページ内エディターで開きます。"
+        ],
+        "improvements": [
+          "レイヤーワークスペースは短いラベル付きのコンパクトなアイコンカードで、狭いパネルと3段階の密度に対応します。",
+          "一括リネーム前にコンポジション、レイヤーの識別子、名前、ロック状態を検証し、1つの取り消しグループで適用します。"
+        ],
+        "fixes": [
+          "ホームとレイヤーワークスペースで作成、アンカー、整列ツールの実行経路が重複する問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "레이어 선택, 잠금, 생성, 기준점 및 정렬을 한곳에 모은 레이어 작업 공간을 추가했습니다.",
+          "공통 이름, 찾기 및 바꾸기, 접두사·접미사, 연속 번호, 미리보기와 중복 이름 경고를 지원하는 일괄 이름 변경 편집기를 추가했습니다.",
+          "홈 검색과 레이어 작업 공간이 같은 일괄 이름 변경 Action을 사용하며 복잡한 도구는 페이지 내 편집기로 열립니다."
+        ],
+        "improvements": [
+          "레이어 작업 공간은 짧은 레이블이 있는 컴팩트한 아이콘 카드로 구성되며 좁은 패널과 세 가지 밀도에 대응합니다.",
+          "일괄 이름 변경 전에 컴포지션, 레이어 식별자, 이름과 잠금 상태를 검증하고 하나의 실행 취소 그룹으로 적용합니다."
+        ],
+        "fixes": [
+          "홈과 레이어 작업 공간에서 생성, 기준점과 정렬 도구의 실행 경로가 중복되던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "02b44a15ee49bc0ca7977279df1fb5648eebff646f83023340c48aa94bf788c8"
+  },
+  {
+    "version": "0.1.0-alpha.2",
+    "releaseDate": "2026-12-23",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层快控可新建图层、预合成和解预合成，也能按类型、时间或父子关系选择图层。",
+          "在「高级选择」里批量锁定所选图层，或查找已锁定层，解锁后可直接选中。",
+          "空间快控支持九点锚点和对齐。右键可自定义选择九宫格，或将 Banner 切换为选择助手。",
+          "资源库可收藏并运行本地脚本、预设和表达式。"
+        ],
+        "improvements": [
+          "新建、选择和全局搜索共用图层图标，窄面板下按钮自动重排。",
+          "点击铃铛可查看当前版本和历史更新。"
+        ],
+        "fixes": [
+          "修复更新说明和版本号长期停留在旧版的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "圖層快控可新增圖層、預合成與解除預合成，也能依類型、時間或父子關係選取圖層。",
+          "在「進階選取」中批次鎖定所選圖層，或搜尋已鎖定圖層，解鎖後可直接選取。",
+          "空間快控支援九點錨點與對齊。按右鍵可自訂選取九宮格，或將 Banner 切換為選取助手。",
+          "資源庫可收藏並執行本機指令碼、預設集與運算式。"
+        ],
+        "improvements": [
+          "新增、選取和全域搜尋共用圖層圖示，窄面板下按鈕會自動重排。",
+          "點擊鈴鐺可查看目前版本與歷次更新。"
+        ],
+        "fixes": [
+          "修正更新說明與版本號停留在舊版的問題。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Create layers, precompose or unpack them, and select by type, time or parent relationship.",
+          "Lock selected layers in Advanced selection, or find locked layers and unlock them with the option to select them.",
+          "Use the nine-point anchor and alignment tools. Right-click to customize the selection grid or switch the banner to Selection Assistant.",
+          "Save favorites and run local scripts, presets and expressions from Resources."
+        ],
+        "improvements": [
+          "Creation, selection and search share layer icons. Buttons reflow in narrow panels.",
+          "Open the bell to see the current release and previous versions."
+        ],
+        "fixes": [
+          "Fixed outdated version numbers and release notes."
+        ]
+      },
+      "ja": {
+        "features": [
+          "レイヤーの作成、プリコンポーズとその解除に対応。種類、時間、親子関係でレイヤーを選択できます。",
+          "詳細選択から選択中のレイヤーを一括ロックできます。ロック中のレイヤーを検索し、解除と同時に選択することもできます。",
+          "9 点のアンカーポイントと整列に対応。右クリックで選択グリッドを編集したり、バナーを選択アシスタントに切り替えたりできます。",
+          "リソースからローカルのスクリプト、プリセット、エクスプレッションをお気に入りに登録して実行できます。"
+        ],
+        "improvements": [
+          "作成、選択、検索でレイヤーアイコンを統一し、狭いパネルではボタンを自動で並べ替えます。",
+          "ベルから現在と過去の更新内容を確認できます。"
+        ],
+        "fixes": [
+          "古いバージョン番号と更新内容が表示され続ける問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "레이어를 만들고 사전 구성하거나 해제할 수 있습니다. 유형, 시간, 부모·자식 관계로 레이어를 선택할 수 있습니다.",
+          "고급 선택에서 선택한 레이어를 일괄 잠그거나 잠긴 레이어를 검색해 잠금 해제와 동시에 선택할 수 있습니다.",
+          "9점 기준점 및 정렬 도구를 지원합니다. 마우스 오른쪽 버튼으로 선택 그리드를 편집하거나 배너를 선택 도우미로 전환할 수 있습니다.",
+          "리소스에서 로컬 스크립트, 사전 설정, 표현식을 즐겨찾기에 추가하고 실행할 수 있습니다."
+        ],
+        "improvements": [
+          "생성, 선택, 검색의 레이어 아이콘을 통일하고 좁은 패널에서는 버튼을 자동으로 재배치합니다.",
+          "종 아이콘을 누르면 현재 및 이전 버전의 업데이트 내역을 확인할 수 있습니다."
+        ],
+        "fixes": [
+          "이전 버전 번호와 업데이트 내역이 계속 표시되는 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "c26d7b1ab28a035b08cd79f229d2f93010c06ae70656a4e6e3c583a6a1a8b755"
+  },
+  {
+    "version": "0.1.0-alpha.1",
+    "releaseDate": "2026-09-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增主题相对界面亮度与安全重置设置。"
+        ],
+        "improvements": [
+          "统一五语言设置文案、弹窗和下拉菜单体验。"
+        ],
+        "fixes": [
+          "修复常规设置的持久化与默认值恢复逻辑。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "新增主題相對介面亮度與安全重設設定。"
+        ],
+        "improvements": [
+          "統一五語言設定文案、彈窗與下拉選單體驗。"
+        ],
+        "fixes": [
+          "修正常規設定的儲存與預設值恢復邏輯。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Added theme-relative interface brightness and safe reset."
+        ],
+        "improvements": [
+          "Unified settings copy, dialogs, and menus across five languages."
+        ],
+        "fixes": [
+          "Fixed general preference persistence and default restoration."
+        ]
+      },
+      "ja": {
+        "features": [
+          "テーマ基準の画面明るさと安全な設定リセットを追加。"
+        ],
+        "improvements": [
+          "5 言語の設定文言、ダイアログ、メニュー体験を統一。"
+        ],
+        "fixes": [
+          "一般設定の保存と初期値復元ロジックを修正。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "테마 기준 화면 밝기와 안전한 설정 초기화를 추가했습니다."
+        ],
+        "improvements": [
+          "5개 언어의 설정 문구, 대화상자, 메뉴 경험을 통일했습니다."
+        ],
+        "fixes": [
+          "일반 설정 저장 및 기본값 복원 로직을 수정했습니다."
+        ]
+      }
+    }
+  }
+]

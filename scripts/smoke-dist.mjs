@@ -9,11 +9,12 @@ for (const file of REQUIRED_DIST_FILES) {
   await access(file, constants.R_OK);
 }
 
-for (const entry of ["dist/index.html", "dist/nya-pie-runtime.html"]) {
-  const html = await readFile(entry, "utf8");
-  if (!html.includes('<script type="module"')) {
-    throw new Error(`Built CEP entry is missing its module script: ${entry}`);
-  }
+for (const entry of ["index", "nya-pie-runtime", "text-layer-editor", "layer-rename-editor"]) {
+  const html = await readFile("dist/" + entry + ".html", "utf8");
+  const src = html.match(/<script defer src="\.\/(assets\/[^"]+\.cep\.js)"><\/script>/)?.[1];
+  if (!src || /type="module"|modulepreload/.test(html)) throw Error("CEP 11 needs classic scripts in " + entry);
+  const code = await readFile("dist/" + src, "utf8");
+  new Function(code); // Parse as a classic script without running it.
 }
 
 const builtAssets = await readdir("dist/assets");

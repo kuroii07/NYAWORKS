@@ -1,3 +1,8 @@
+import { isLayerTool } from "../actions/definitions/layerTools";
+import { useLayerTools } from "../components/LayerTools";
+import { LockedLayersPanel } from "../components/LockedLayersPanel";
+import type { LockSnapshot } from "../actions/layerLocks";
+import { SelectionBanner, SelectionPanel, useSelectionTools } from "../components/SelectionTools";
 import {
   useEffect,
   useLayoutEffect,
@@ -6,24 +11,27 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type ComponentType,
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent
 } from "react";
 import type { IconProps } from "@phosphor-icons/react";
 import {
   Check,
-  Lightbulb,
   PencilSimple,
   Plus,
   SelectionAll,
-  SelectionBackground,
   Stack,
   Trash
 } from "@phosphor-icons/react";
 import { AppDialog } from "../components/AppDialog";
 import { BannerWorkspace, type BannerToolId } from "../components/BannerWorkspace";
 import { GlobalSearchPanel } from "../components/GlobalSearchPanel";
-import { useToast } from "../notifications/ToastProvider";
+import { CREATE_TOOLS, creationModifier, CreateToolGrid, SpatialGrid, useLayerQuickActions } from "../components/LayerQuickTools";
+import { ANCHOR_POSITIONS } from "../actions/anchorTypes";
+import { ALIGNMENT_ACTIONS } from "../actions/alignmentTypes";
+import { managementSelections } from "../homeLayouts/layerShortcuts";
+import { useBatchRenameWindow } from "../components/useBatchRenameWindow";
+import { AnchorModeIcon, AlignModeIcon } from "../icons/spatialIcons";
+import { RENAME_ID } from "../actions/definitions/renameAction";
 import {
   CompactActionMenu,
   type CompactActionMenuItem
@@ -33,7 +41,9 @@ import {
   HOME_GROUP_SLOT_COUNT,
   HOME_TOOL_CATALOG
 } from "../homeLayouts/catalog";
-import { moveToolBetweenGroups, setToolSlot } from "../homeLayouts/layoutOperations";
+import { isFavoritesGroup, moveToolBetweenGroups, setToolSlot, toggleHomeFavorite } from "../homeLayouts/layoutOperations";
+import { layerPageCopy } from "../i18n/layerPage";
+import { selectionLocale } from "../i18n/selection";
 import { useLanguage } from "../i18n/LanguageProvider";
 import {
   getPointerAutoScrollDelta,
@@ -41,42 +51,14 @@ import {
 } from "../interactions/pointerReorder";
 import { useSettings } from "../settings/SettingsProvider";
 import { getActiveHomeLayout } from "../settings/homeSettingsStorage";
-import { useActionService } from "../actions/ActionServiceProvider";
-import { getAnchorFailureMessage } from "../actions/anchorFeedback";
-import { getAlignmentFailureMessage } from "../actions/alignmentFeedback";
-import { getLayerFailureMessage, getLayerSuccessMessage } from "../actions/layerFeedback";
-import { getAnchorActionId } from "../actions/definitions/anchorActions";
-import { getAlignmentActionId } from "../actions/definitions/alignmentActions";
-import { getLayerActionId } from "../actions/layerActionTypes";
-import {
-  AdjustmentLayerIcon,
-  CameraLayerIcon,
-  NullObjectIcon,
-  PrecomposeIcon,
-  ShapeLayerIcon,
-  SolidLayerIcon,
-  TextLayerIcon,
-  UnprecomposeIcon
-} from "../icons/layerCreationIcons";
-import type { AlignmentAction } from "../actions/alignmentTypes";
-import type {
-  LayerAction,
-  LayerActionModifier
-} from "../actions/layerActionTypes";
-import type { ActionRunOptions } from "../actions/types";
 import type {
   HomeCreateMode,
   HomeSpaceMode
 } from "../settings/types";
 import type {
-  LayerToolId,
-  SpatialPositionId,
-  ToolId,
-  UiCopy
+  ToolId
 } from "../i18n/types";
 import type { GlobalSearchItem } from "../search/types";
-import { openTextLayerEditor } from "../textLayerEditor/cepLauncher";
-
 interface HomeToolDrag {
   pointerId: number;
   startX: number;
@@ -99,191 +81,6 @@ interface HomeToolDrag {
 
 type ToolIcon = ComponentType<IconProps>;
 
-const CREATE_TOOLS: readonly {
-  id: LayerToolId;
-  icon: ToolIcon;
-  action: LayerAction;
-  modifiers: readonly LayerActionModifier[];
-}[] = [
-  { id: "textLayer", icon: TextLayerIcon, action: "create-text", modifiers: ["none", "alt"] },
-  { id: "solidLayer", icon: SolidLayerIcon, action: "create-solid", modifiers: ["none"] },
-  { id: "shapeLayer", icon: ShapeLayerIcon, action: "create-shape", modifiers: ["none", "alt", "ctrl", "shift"] },
-  { id: "adjustmentLayer", icon: AdjustmentLayerIcon, action: "create-adjustment", modifiers: ["none"] },
-  { id: "nullObject", icon: NullObjectIcon, action: "create-null", modifiers: ["none", "alt", "ctrl", "shift"] },
-  { id: "camera", icon: CameraLayerIcon, action: "create-camera-rig", modifiers: ["none", "ctrl"] },
-  { id: "light", icon: Lightbulb, action: "create-light", modifiers: ["none", "alt", "ctrl", "shift"] },
-  { id: "precompose", icon: PrecomposeIcon, action: "precompose-selected", modifiers: ["none", "alt", "ctrl", "shift"] },
-  { id: "unprecompose", icon: UnprecomposeIcon, action: "unprecompose-selected", modifiers: ["none"] }
-] as const;
-
-const SELECT_TOOLS: readonly { id: ToolId; icon: ToolIcon }[] = [
-  { id: "allLayers", icon: SelectionAll },
-  { id: "textLayers", icon: TextLayerIcon },
-  { id: "solidLayers", icon: SolidLayerIcon },
-  { id: "shapeLayers", icon: ShapeLayerIcon },
-  { id: "adjustmentLayers", icon: AdjustmentLayerIcon },
-  { id: "cameraLayers", icon: CameraLayerIcon },
-  { id: "lightLayers", icon: Lightbulb },
-  { id: "nullLayers", icon: NullObjectIcon },
-  { id: "invertSelection", icon: SelectionBackground }
-] as const;
-
-const SPATIAL_POSITIONS = [
-  "top-left",
-  "top",
-  "top-right",
-  "left",
-  "center",
-  "right",
-  "bottom-left",
-  "bottom",
-  "bottom-right"
-] as const;
-
-type SpatialPosition = SpatialPositionId;
-
-const SPATIAL_ICON_COORDINATES: Record<
-  SpatialPosition,
-  { guideX: number; guideY: number; objectX: number; objectY: number; pointX: number; pointY: number }
-> = {
-  "top-left": { guideX: 7, guideY: 7, objectX: 10, objectY: 10, pointX: 5, pointY: 5 },
-  top: { guideX: 16, guideY: 7, objectX: 12, objectY: 10, pointX: 13.5, pointY: 5 },
-  "top-right": { guideX: 25, guideY: 7, objectX: 14, objectY: 10, pointX: 22, pointY: 5 },
-  left: { guideX: 7, guideY: 16, objectX: 10, objectY: 13, pointX: 5, pointY: 13.5 },
-  center: { guideX: 16, guideY: 16, objectX: 12, objectY: 13, pointX: 13.5, pointY: 13.5 },
-  right: { guideX: 25, guideY: 16, objectX: 14, objectY: 13, pointX: 22, pointY: 13.5 },
-  "bottom-left": { guideX: 7, guideY: 25, objectX: 10, objectY: 16, pointX: 5, pointY: 22 },
-  bottom: { guideX: 16, guideY: 25, objectX: 12, objectY: 16, pointX: 13.5, pointY: 22 },
-  "bottom-right": { guideX: 25, guideY: 25, objectX: 14, objectY: 16, pointX: 22, pointY: 22 }
-};
-
-function AnchorModeIcon() {
-  return (
-    <svg className="spatial-mode-icon" viewBox="0 0 32 32" aria-hidden="true">
-      <rect className="spatial-svg__frame" x="8" y="8" width="16" height="16" rx="1.5" />
-      <path className="spatial-svg__guide" d="M16 4v4M16 24v4M4 16h4M24 16h4" />
-      <rect className="spatial-svg__marker" x="13.5" y="13.5" width="5" height="5" rx="0.8" />
-    </svg>
-  );
-}
-
-function AlignModeIcon() {
-  return (
-    <svg className="spatial-mode-icon" viewBox="0 0 32 32" aria-hidden="true">
-      <path className="spatial-svg__guide" d="M16 4v24" />
-      <rect className="spatial-svg__object" x="10" y="7" width="12" height="5" rx="1" />
-      <rect className="spatial-svg__object" x="10" y="20" width="12" height="5" rx="1" />
-    </svg>
-  );
-}
-
-function AnchorGridIcon({ position }: { position: SpatialPosition }) {
-  const { pointX, pointY } = SPATIAL_ICON_COORDINATES[position];
-
-  return (
-    <svg className="anchor-grid-icon" viewBox="0 0 32 32" aria-hidden="true">
-      <rect className="spatial-svg__frame" x="11" y="11" width="10" height="10" rx="1" />
-      <rect className="spatial-svg__marker" x={pointX} y={pointY} width="5" height="5" rx="0.8" />
-    </svg>
-  );
-}
-
-type LayerAlignDirection = "left" | "center-x" | "right" | "top" | "center-y" | "bottom";
-type ParagraphAlignDirection = "left" | "center" | "right";
-
-const ALIGNMENT_ACTIONS: readonly {
-  position: SpatialPosition;
-  kind: "layer" | "paragraph";
-  direction: LayerAlignDirection | ParagraphAlignDirection;
-  action: AlignmentAction;
-}[] = [
-  { position: "top-left", kind: "layer", direction: "left", action: "left" },
-  { position: "top", kind: "layer", direction: "center-x", action: "center-x" },
-  { position: "top-right", kind: "layer", direction: "right", action: "right" },
-  { position: "left", kind: "layer", direction: "top", action: "top" },
-  { position: "center", kind: "layer", direction: "center-y", action: "center-y" },
-  { position: "right", kind: "layer", direction: "bottom", action: "bottom" },
-  { position: "bottom-left", kind: "paragraph", direction: "left", action: "paragraph-left" },
-  { position: "bottom", kind: "paragraph", direction: "center", action: "paragraph-center" },
-  { position: "bottom-right", kind: "paragraph", direction: "right", action: "paragraph-right" }
-] as const;
-
-function LayerAlignIcon({ direction }: { direction: LayerAlignDirection }) {
-  const guide = {
-    left: "M7 5v22",
-    "center-x": "M16 5v22",
-    right: "M25 5v22",
-    top: "M5 7h22",
-    "center-y": "M5 16h22",
-    bottom: "M5 25h22"
-  }[direction];
-  const object = {
-    left: { x: 8, y: 11, width: 13, height: 10 },
-    "center-x": { x: 9.5, y: 11, width: 13, height: 10 },
-    right: { x: 11, y: 11, width: 13, height: 10 },
-    top: { x: 11, y: 8, width: 10, height: 13 },
-    "center-y": { x: 11, y: 9.5, width: 10, height: 13 },
-    bottom: { x: 11, y: 11, width: 10, height: 13 }
-  }[direction];
-
-  return (
-    <svg className="align-grid-icon align-grid-icon--layer" viewBox="0 0 32 32" aria-hidden="true">
-      <path className="spatial-svg__guide" d={guide} />
-      <rect
-        className="spatial-svg__align-object"
-        x={object.x}
-        y={object.y}
-        width={object.width}
-        height={object.height}
-        rx="1.3"
-      />
-    </svg>
-  );
-}
-
-function ParagraphAlignIcon({ direction }: { direction: ParagraphAlignDirection }) {
-  const lines = {
-    left: [
-      [7, 23],
-      [7, 19],
-      [7, 26],
-      [7, 16]
-    ],
-    center: [
-      [9, 23],
-      [11, 21],
-      [7, 25],
-      [10, 22]
-    ],
-    right: [
-      [9, 25],
-      [13, 25],
-      [7, 25],
-      [15, 25]
-    ]
-  }[direction];
-
-  return (
-    <svg className="align-grid-icon align-grid-icon--paragraph" viewBox="0 0 32 32" aria-hidden="true">
-      {lines.map(([x1, x2], index) => (
-        <path
-          className="spatial-svg__paragraph-line"
-          d={`M${x1} ${8 + index * 5.25}H${x2}`}
-          key={`${x1}-${x2}`}
-        />
-      ))}
-    </svg>
-  );
-}
-
-function AlignGridIcon({ action }: { action: (typeof ALIGNMENT_ACTIONS)[number] }) {
-  return action.kind === "layer" ? (
-    <LayerAlignIcon direction={action.direction as LayerAlignDirection} />
-  ) : (
-    <ParagraphAlignIcon direction={action.direction as ParagraphAlignDirection} />
-  );
-}
-
 function PlannedToolButton({
   icon: Icon,
   label,
@@ -303,208 +100,39 @@ function PlannedToolButton({
       className="tool-button"
       type="button"
       {...buttonProps}
-      aria-label={`${label}${ariaSuffix}`}
+      aria-label={planned ? `${label}${ariaSuffix}` : label}
       aria-disabled={planned || undefined}
-      title={planned ? `${label}${titleSuffix}` : label}
+      title={planned ? `${label}${titleSuffix}` : buttonProps.title ?? label}
     >
       <Icon aria-hidden="true" weight="regular" />
     </button>
   );
 }
 
-function CreateToolGrid({
-  copy,
-  mode,
-  onLayerAction
-}: {
-  copy: UiCopy["home"];
-  mode: HomeCreateMode;
-  onLayerAction: (
-    action: LayerAction,
-    modifier: LayerActionModifier
-  ) => void;
-}) {
-  const layers = [
-    { id: "create", tools: CREATE_TOOLS },
-    { id: "select", tools: SELECT_TOOLS }
-  ] as const;
-
-  return (
-    <div className="create-grid" data-create-motion={mode}>
-      {layers.map((layer) => {
-        const active = layer.id === mode;
-
-        return (
-          <div
-            aria-hidden={!active || undefined}
-            className={`create-grid__layer create-grid__layer--${layer.id}`}
-            data-active={active || undefined}
-            key={layer.id}
-          >
-            {layer.tools.map((tool, index) => {
-              const style = {
-                "--create-motion-index": index
-              } as CSSProperties;
-              if (layer.id === "select") {
-                return (
-                  <PlannedToolButton
-                    icon={tool.icon}
-                    key={tool.id}
-                    label={copy.toolLabels[tool.id]}
-                    ariaSuffix={copy.plannedAriaSuffix}
-                    titleSuffix={copy.plannedTitleSuffix}
-                    tabIndex={active ? undefined : -1}
-                    style={style}
-                  />
-                );
-              }
-
-              const createTool = tool as (typeof CREATE_TOOLS)[number];
-              const CreateIcon = createTool.icon;
-              return (
-                <div className="create-tool-cell" key={createTool.id} style={style}>
-                  <button
-                    className="tool-button"
-                    type="button"
-                    aria-label={copy.toolLabels[createTool.id]}
-                    title={copy.layerActionTooltips[createTool.id]}
-                    tabIndex={active ? undefined : -1}
-                    onClick={(event) => {
-                      if (createTool.modifiers.length <= 1) {
-                        onLayerAction(createTool.action, "none");
-                        return;
-                      }
-                      const pressedCount = Number(event.altKey) + Number(event.ctrlKey) + Number(event.shiftKey);
-                      const candidate: LayerActionModifier =
-                        pressedCount > 1
-                            ? "none"
-                            : event.shiftKey
-                              ? "shift"
-                              : event.ctrlKey
-                                ? "ctrl"
-                                : event.altKey
-                                  ? "alt"
-                                  : "none";
-                      onLayerAction(
-                        createTool.action,
-                        createTool.modifiers.some((modifier) => modifier === candidate)
-                          ? candidate
-                          : "none"
-                      );
-                    }}
-                  >
-                    <CreateIcon aria-hidden="true" weight="regular" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function SpatialGrid({
-  copy,
-  mode,
-  onAnchorPosition,
-  onAlignment
-}: {
-  copy: UiCopy["home"];
-  mode: HomeSpaceMode;
-  onAnchorPosition?: (position: SpatialPosition) => void;
-  onAlignment?: (
-    action: AlignmentAction,
-    options?: ActionRunOptions
-  ) => void;
-}) {
-  const layers = ["anchor", "align"] as const;
-
-  return (
-    <div
-      className={`anchor-grid ${
-        mode === "align" ? "anchor-grid--align" : "anchor-grid--anchor"
-      }`}
-      data-spatial-motion={mode}
-      aria-label={mode === "anchor" ? copy.anchorGridAria : copy.alignGridAria}
-    >
-      {layers.map((layer) => {
-        const active = layer === mode;
-
-        return (
-          <div
-            aria-hidden={!active || undefined}
-            className={`spatial-grid__layer spatial-grid__layer--${layer}`}
-            data-active={active || undefined}
-            key={layer}
-          >
-            {SPATIAL_POSITIONS.map((position, index) => {
-              const alignmentAction = ALIGNMENT_ACTIONS[index];
-              const tooltip =
-                layer === "anchor"
-                  ? copy.spatialPositionLabels[position]
-                  : copy.alignPositionLabels[position];
-
-              return (
-                <button
-                  className="anchor-button"
-                  data-position={position}
-                  data-motion-index={index}
-                  key={position}
-                  style={
-                    {
-                      "--spatial-motion-index": index
-                    } as CSSProperties
-                  }
-                  tabIndex={active ? undefined : -1}
-                  type="button"
-                  aria-label={tooltip}
-                  title={tooltip}
-                  onClick={
-                    layer === "anchor"
-                      ? () => onAnchorPosition?.(position)
-                      : (event) =>
-                          onAlignment?.(
-                            alignmentAction.action,
-                            event.altKey || event.shiftKey
-                              ? { alignmentTarget: "composition" }
-                              : undefined
-                          )
-                  }
-                >
-                  <span className="spatial-icon" aria-hidden="true">
-                    {layer === "anchor" ? (
-                      <AnchorGridIcon position={position} />
-                    ) : (
-                      <AlignGridIcon action={alignmentAction} />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export function HomePage({
+  onOpenRename,
   onEditLayout: _onEditLayout
 }: {
+  onOpenRename?: () => void;
   onEditLayout?: () => void;
 }) {
-  const { copy } = useLanguage();
+  const { copy, languageId } = useLanguage();
   const { generalSettings, homeSettings, updateHomeSettings } = useSettings();
-  const { toast } = useToast();
-  const actionService = useActionService();
+  const {handleAnchorPosition,handleAlignment,handleLayerAction} = useLayerQuickActions();
   const home = copy.home;
   const activeLayout = getActiveHomeLayout(homeSettings);
   const layoutName = getHomeLayoutLabel(activeLayout.name, copy);
-  const visibleToolGroups = activeLayout.groups.filter((group) => group.visible);
   const [isEditing, setIsEditing] = useState(false);
-  const [bannerToolId, setBannerToolId] = useState<BannerToolId | null>(null);
+  const visibleToolGroups = activeLayout.groups.filter(group=>group.visible &&
+    (isEditing || !isFavoritesGroup(group) || group.toolSlots.some(Boolean)));
+  const selection = useSelectionTools();
+  const layerTools = useLayerTools();
+  const rename = useBatchRenameWindow();
+  const [bannerToolId, setTemporaryBanner] = useState<BannerToolId | null>(null);
+  function setBannerToolId(next:BannerToolId | null) {
+    updateHomeSettings({selectionBanner:next==="selection"});
+    setTemporaryBanner(next==="selection"?null:next);
+  }
   const [toolTarget, setToolTarget] = useState<{
     groupId: string;
     slotIndex: number;
@@ -520,61 +148,6 @@ export function HomePage({
 
   toolDragRef.current = toolDrag;
 
-  async function handleAnchorPosition(position: SpatialPosition) {
-    const result = await actionService.run(getAnchorActionId(position));
-    if (result.success) {
-      return;
-    }
-
-    toast.error(getAnchorFailureMessage(result.error, home.anchorFeedback));
-    console.warn("NYAWORKS anchor action failed", result.error);
-  }
-
-  async function handleAlignment(
-    action: AlignmentAction,
-    options?: ActionRunOptions
-  ) {
-    const result = await actionService.run(
-      getAlignmentActionId(action),
-      options
-    );
-    if (result.success) {
-      return;
-    }
-
-    toast.error(
-      getAlignmentFailureMessage(
-        result.error,
-        home.alignmentFeedback
-      )
-    );
-    console.warn("NYAWORKS alignment action failed", result.error);
-  }
-
-  async function handleLayerAction(
-    action: LayerAction,
-    modifier: LayerActionModifier
-  ) {
-    if (action === "create-text" && modifier === "alt") {
-      if (!openTextLayerEditor()) {
-        toast.error(home.layerFeedback.unavailable);
-      }
-      return;
-    }
-
-    const result = await actionService.run(getLayerActionId(action), {
-      layerModifier: modifier
-    });
-    if (result.success) {
-      const notice = getLayerSuccessMessage(result.data, home.layerFeedback);
-      if (notice) toast.info(notice);
-      return;
-    }
-
-    toast.error(getLayerFailureMessage(result.error, home.layerFeedback));
-    console.warn("NYAWORKS layer action failed", result.error);
-  }
-
   const visibleTools = useMemo(
     () =>
       Object.values(HOME_TOOL_CATALOG).filter((tool) =>
@@ -585,7 +158,9 @@ export function HomePage({
     [home.toolLabels, toolSearch]
   );
 
-  function handleSearchExecute(item: GlobalSearchItem) {
+  function handleSearchExecute(item: GlobalSearchItem, locks?:LockSnapshot) {
+    if (item.actionId === RENAME_ID) return onOpenRename?.();
+    if (locks) return selection.showLocks(locks);
     if (!item.opensBanner || !item.toolId) return;
     if (item.toolId === "adjust" || item.toolId === "effects" || item.toolId === "quickPreset") {
       setBannerToolId(item.toolId);
@@ -878,10 +453,15 @@ export function HomePage({
 
   return (
     <main className="home-workspace">
-      <GlobalSearchPanel onExecute={handleSearchExecute} />
+      <GlobalSearchPanel onExecute={handleSearchExecute} onLayerTool={layerTools.receive} />
+      {layerTools.dialog}
+      {rename.dialog}
+      {selection.lockList && <LockedLayersPanel list={selection.lockList} tools={selection}/>}
+      {selection.view && <SelectionPanel key={selection.view} view={selection.view} tools={selection}/> }
 
       {generalSettings.homeBannerEnabled ? (
-        <BannerWorkspace toolId={bannerToolId} onToolChange={setBannerToolId} />
+        <BannerWorkspace toolId={homeSettings.selectionBanner?"selection":bannerToolId} onToolChange={setBannerToolId}
+          selection={<SelectionBanner tools={selection}/>} />
       ) : null}
 
       <div className="shortcut-heading">
@@ -937,6 +517,7 @@ export function HomePage({
             </button>
           </div>
           <CreateToolGrid
+            selection={selection}
             copy={home}
             mode={homeSettings.createMode}
             onLayerAction={handleLayerAction}
@@ -1004,7 +585,9 @@ export function HomePage({
             <div className="tool-group__grid">
               {group.toolSlots.map((toolId, slotIndex) => {
                 const slotKey = `${group.id}:${slotIndex}`;
+                  const favorite = isFavoritesGroup(group);
                 if (!toolId) {
+                    if (favorite && !isEditing) return null;
                   return (
                     <div
                       className="home-tool-slot-wrap"
@@ -1032,8 +615,19 @@ export function HomePage({
                 }
 
                 const tool = HOME_TOOL_CATALOG[toolId];
+                const command = isLayerTool(tool.id) ? tool.id : null;
+                const create = CREATE_TOOLS.find(item=>item.id===tool.id);
+                const anchor = ANCHOR_POSITIONS.find(p=>"anchor."+p===tool.id);
+                const alignment = ALIGNMENT_ACTIONS.find(a=>"align."+a===tool.id);
+                const select = Object.prototype.hasOwnProperty.call(managementSelections,tool.id)
+                  ? managementSelections[tool.id as keyof typeof managementSelections] : null;
+                const ready = command || create || anchor || alignment || select ||
+                  tool.id==="advancedSelection" || tool.id==="layerRename";
 
-                const menuItems: readonly CompactActionMenuItem[] = [
+                const menuItems: readonly CompactActionMenuItem[] = favorite && !isEditing ? [{
+                  id:"unpin",label:layerPageCopy.unpin[selectionLocale(languageId)],icon:Trash,
+                  onSelect:()=>updateHomeSettings(toggleHomeFavorite(homeSettings,tool.id))
+                }] : [
                   {
                     id: "replace",
                     label: copy.settings.home.replaceTool,
@@ -1074,7 +668,13 @@ export function HomePage({
                       label={home.toolLabels[tool.id]}
                       ariaSuffix={home.plannedAriaSuffix}
                       titleSuffix={home.plannedTitleSuffix}
-                      planned={!isEditing}
+                      planned={!isEditing && !ready}
+                      title={isEditing ? undefined : create ? home.layerActionTooltips[create.id] :
+                        command==="soloLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.soloHint :
+                        command==="mirrorLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.mirrorHint :
+                        command==="connectLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.connectHint :
+                        command==="addMarker" ? home.toolLabels[tool.id]+"\n"+layerTools.markerHint : undefined}
+                      disabled={!isEditing && ((!!command && layerTools.pending) || (!!select && selection.pending))}
                       data-home-layout-slot="true"
                       data-home-tool-drop-group={group.id}
                       data-home-tool-drop-index={slotIndex}
@@ -1104,14 +704,24 @@ export function HomePage({
                           home.toolLabels[tool.id]
                         )
                       }
-                      onClick={() => {
+                      onClick={(event) => {
+                        if (!isEditing) {
+                          if (command) void layerTools.activate(command,event);
+                          else if (create) void handleLayerAction(create.action,creationModifier(create,event));
+                          else if (anchor) void handleAnchorPosition(anchor);
+                          else if (alignment) void handleAlignment(alignment,event.altKey || event.shiftKey ? {alignmentTarget:"composition"} : undefined);
+                          else if (select) void selection.run(select);
+                          else if (tool.id==="advancedSelection") selection.open("advanced");
+                          else if (tool.id==="layerRename") rename.open();
+                          return;
+                        }
                         if (isEditing && !suppressToolClickRef.current) {
                           setToolTarget({ groupId: group.id, slotIndex });
                           setToolSearch("");
                         }
                       }}
                       onContextMenu={(event) => {
-                        if (!isEditing) {
+                        if (!isEditing && !favorite) {
                           return;
                         }
                         event.preventDefault();
@@ -1120,7 +730,7 @@ export function HomePage({
                     />
                     <CompactActionMenu
                       ariaLabel={home.toolLabels[tool.id]}
-                      open={isEditing && slotMenuKey === slotKey}
+                      open={(isEditing || favorite) && slotMenuKey === slotKey}
                       items={menuItems}
                       onClose={() => setSlotMenuKey(null)}
                     />

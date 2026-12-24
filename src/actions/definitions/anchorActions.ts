@@ -28,7 +28,7 @@ export const ANCHOR_ACTION_DEFINITIONS: readonly NyaActionDefinition[] =
       ja: `アンカーポイントを${TITLES[position].ja}へ`,
       ko: `앵커 포인트를 ${TITLES[position].ko}(으)로`
     },
-    icon: "Anchor",
+    icon: getAnchorActionId(position),
     category: "layer",
     requirements: ["host", "activeComp", "selectedLayers"],
     supportsPie: true,

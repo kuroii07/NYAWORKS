@@ -1,3 +1,4 @@
+import { readSlots, defaultGrid, defaultShortcuts } from "../actions/definitions/selectionActions";
 import {
   BUILT_IN_CREATIVE_LAYOUT_ID,
   BUILT_IN_HOME_LAYOUTS,
@@ -28,6 +29,7 @@ interface SettingsStorage {
 }
 
 const BUILT_IN_GROUP_KEYS: readonly ToolGroupId[] = [
+  "favorites",
   "compositionProject",
   "layerActions",
   "animationTime",
@@ -283,6 +285,9 @@ export function normalizeHomeSettings(value: unknown): HomeSettings {
 
   return {
     activeLayoutId: resolvedActiveLayoutId,
+    ...(candidate.selectionBanner === true ? { selectionBanner:true } : {}),
+    ...(candidate.selectionGrid ? {selectionGrid:readSlots(candidate.selectionGrid, defaultGrid)} : {}),
+    ...(candidate.selectionShortcuts ? {selectionShortcuts:readSlots(candidate.selectionShortcuts, defaultShortcuts)} : {}),
     customLayouts,
     ...(builtInLayoutOverride ? { builtInLayoutOverride } : {}),
     showQuickPanels,

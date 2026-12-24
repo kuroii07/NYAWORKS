@@ -1,4 +1,4 @@
-export type TooltipPlacement = "bottom" | "right";
+export type TooltipPlacement = "bottom" | "top" | "right";
 
 export interface TooltipTargetRect {
   bottom: number;
@@ -20,35 +20,33 @@ export function getTooltipPosition(
   viewportWidth: number,
   viewportHeight: number,
   isSidebarItem: boolean,
-  tooltipWidth = 192
+  tooltipWidth = 192,
+  tooltipHeight = 36
 ): TooltipPosition {
-  if (isSidebarItem) {
+  const gap = 8;
+  const width = Math.min(tooltipWidth, Math.max(0,viewportWidth-2*gap));
+  const height = Math.min(tooltipHeight, Math.max(0,viewportHeight-2*gap));
+  if (isSidebarItem && rect.right + gap + width <= viewportWidth-gap) {
     return {
       placement: "right",
       left: Math.min(viewportWidth - 8, rect.right + 8),
       top: Math.min(
-        viewportHeight - 8,
-        Math.max(8, rect.top + rect.height / 2)
+        viewportHeight - gap - height/2,
+        Math.max(gap + height/2, rect.top + rect.height / 2)
       )
     };
   }
 
-  const halfWidth = Math.max(0, tooltipWidth / 2);
-
-  if (tooltipWidth === 0) {
-    return {
-      placement: "bottom",
-      left: rect.left + rect.width / 2,
-      top: Math.min(viewportHeight - 44, rect.bottom + 8)
-    };
-  }
+  const halfWidth = width / 2;
+  const below = viewportHeight - rect.bottom;
+  const above = below < height + 2*gap && rect.top > below;
 
   return {
-    placement: "bottom",
+    placement: above ? "top" : "bottom",
     left: Math.min(
       viewportWidth - halfWidth - 8,
       Math.max(halfWidth + 8, rect.left + rect.width / 2)
     ),
-    top: Math.min(viewportHeight - 44, rect.bottom + 8)
+    top: Math.max(gap, Math.min(viewportHeight-height-gap, above ? rect.top-height-gap : rect.bottom+gap))
   };
 }

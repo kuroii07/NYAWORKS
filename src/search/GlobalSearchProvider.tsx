@@ -1,3 +1,4 @@
+import type { MarkerShortcut } from "../actions/layerTools";
 import {
   createContext,
   useCallback,
@@ -35,7 +36,7 @@ export interface GlobalSearchContextValue {
   search(query: string, limit?: number): GlobalSearchItem[];
   effectsStatus: "loading" | "connected" | "unavailable" | "error";
   refreshEffects(): Promise<void>;
-  executeItem(item: GlobalSearchItem): Promise<GlobalSearchActionResult>;
+  executeItem(item: GlobalSearchItem, ctrlKey?:boolean, marker?:MarkerShortcut, shiftKey?:boolean): Promise<GlobalSearchActionResult>;
 }
 
 interface GlobalSearchProviderProps extends PropsWithChildren {
@@ -136,10 +137,14 @@ export function GlobalSearchProvider({
     setRecentIds(recordSearchHistory(item.id));
   }, []);
 
-  const executeItem = useCallback(async (item: GlobalSearchItem): Promise<GlobalSearchActionResult> => {
+  const executeItem = useCallback(async (item: GlobalSearchItem, ctrlKey=false, marker?:MarkerShortcut, shiftKey=false): Promise<GlobalSearchActionResult> => {
     let result: GlobalSearchActionResult;
     if (item.action === "execute-action" && item.actionId) {
-      const actionResult = await actionService.run(item.actionId);
+      const actionResult = await actionService.run(item.actionId,
+        ctrlKey && item.actionId==="layer.tools.soloLayers" ? {layerModifier:"ctrl"} :
+        shiftKey && item.actionId==="layer.tools.mirrorLayers" ? {layerTool:{mirror:"settings"}} :
+        shiftKey && item.actionId==="layer.tools.connectLayers" ? {layerTool:{connection:"settings"}} :
+        marker && item.actionId==="layer.tools.addMarker" ? {layerTool:{marker}} : undefined);
       result = actionResult.success
         ? { ok: true, ...(actionResult.data === undefined ? {} : { data: actionResult.data }) }
         : { ok: false, reason: actionResult.error?.code ?? "host-error", detail: actionResult.error?.detail };

@@ -79,12 +79,33 @@ afterEach(() => {
 });
 
 describe("global tooltip layout", () => {
+  it("positions tooltips outside the entire offset popup while keeping the button center",async()=>{
+    vi.useFakeTimers();
+    await renderTooltipTarget("offset-icon");
+    const button=container!.querySelector("button")!;
+    const boundary=container!;
+    boundary.setAttribute("data-tooltip-boundary","");
+    vi.spyOn(boundary,"getBoundingClientRect").mockReturnValue(new DOMRect(16,10,320,115));
+    await act(async()=>{
+      button.dispatchEvent(new Event("pointerout",{bubbles:true}));
+      button.dispatchEvent(new Event("pointerover",{bubbles:true}));
+      await vi.runAllTimersAsync();
+    });
+    const tip=document.querySelector<HTMLElement>('[role="tooltip"]')!;
+    expect(tip.style.left).toBe("156px");
+    expect(tip.style.top).toBe("133px");
+    vi.restoreAllMocks();
+  });
+
   it("marks spatial grid tooltips for single-line edge-aware display", async () => {
     vi.useFakeTimers();
 
     const tooltip = await renderTooltipTarget("anchor-button");
 
     expect(tooltip?.dataset.singleLine).toBe("true");
+    expect(tooltip?.parentElement).toBe(document.body);
+    act(()=>{window.dispatchEvent(new Event("resize"));});
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 
   it("allows compact action buttons to opt into horizontal tooltips", async () => {

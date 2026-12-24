@@ -22,6 +22,7 @@ export type LayerToolId =
   | "nullObject";
 
 export type ToolId =
+  | import("../homeLayouts/layerShortcuts").LayerShortcutId
   | LayerToolId
   | "allLayers"
   | "textLayers"
@@ -69,6 +70,7 @@ export type ToolId =
   | "moreTools";
 
 export type ToolGroupId =
+  | "favorites"
   | "compositionProject"
   | "layerActions"
   | "animationTime"
@@ -232,6 +234,7 @@ export interface UiCopy {
       effect: string;
       expression: string;
     };
+    brandBanner: string;
     bannerLead: string;
     bannerAccent: string;
     bannerSubtitle: string;
@@ -304,6 +307,7 @@ export interface UiCopy {
       unsafeUnprecompose: string;
       precompCropUnsupported: string;
       precompCropUnavailable: string;
+      precompIncompleteParentGroup: string;
       precompIndividualDependency: string;
       precompPartialFailure: string;
       unprecomposeFailed: string;
@@ -622,6 +626,9 @@ export interface UiCopy {
   };
   whatsNew: {
     title: string;
+    history: string;
+    showOlder: string;
+    hideOlder: string;
     version: string;
     releaseDate: string;
     features: string;

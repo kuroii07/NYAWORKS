@@ -1,0 +1,51 @@
+/* Shared optical sizes. IconPark wraps its SVG in a span, Phosphor does not. */
+:root {
+  --nw-glyph-grid: 32px;
+  --nw-glyph-tool: 24px;
+  --nw-glyph-mode: 24px;
+  --nw-glyph-space: 36px;
+}
+[data-density="medium"] {
+  --nw-glyph-grid: 20px;
+  --nw-glyph-tool: 18px;
+  --nw-glyph-mode: 18px;
+  --nw-glyph-space: 24px;
+}
+[data-density="small"] {
+  --nw-glyph-grid: 18px;
+  --nw-glyph-tool: 16px;
+  --nw-glyph-mode: 16px;
+  --nw-glyph-space: 21px;
+}
+.nw-layer-icon { display:inline-flex; align-items:center; justify-content:center; line-height:0; flex:none }
+.nw-layer-icon svg { display:block; flex:none }
+.nw-layer-icon.i-icon-rectangle-one path { fill-opacity:.42 }
+.home-group-tools button > .nw-layer-icon svg { width:13px; height:13px }
+.home-icon-picker button > .nw-layer-icon svg { width:20px; height:20px }
+.tool-button:focus-visible,.anchor-button:focus-visible,.nav-item:focus-visible,
+.icon-button:focus-visible { outline:2px solid var(--nw-focus); outline-offset:-2px }
+
+@media(max-width:370px) {
+  [data-density] .topbar {padding-inline:7px;gap:4px}
+  [data-density] .topbar-actions {gap:3px}
+  [data-density] .topbar .icon-button {width:30px;height:30px}
+  [data-density] .topbar .icon-button svg {width:17px;height:17px}
+  [data-density] .brand-lockup {gap:4px}
+  [data-density] .brand-lockup .brand-mark {width:34px;height:34px;flex-basis:34px}
+  [data-density] .brand-wordmark {font-size:17px}
+  [data-density] .brand-subtitle {display:none}
+}
+@media(max-width:319px) {
+  [data-density] .brand-lockup > div {display:none}
+  [data-density] .tool-group__grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  [data-density] .quick-panel {padding:6px}
+  [data-density] .mode-switch {width:90%}
+  [data-density] .create-grid, [data-density] .anchor-grid {gap:3px}
+  [data-density] {--nw-glyph-grid:16px;--nw-glyph-tool:16px;--nw-glyph-space:20px}
+}
+@media(max-width:285px) {
+  [data-density] .quick-panels {grid-template-columns:1fr}
+  [data-density] .quick-panel {padding:8px}
+  [data-density] .mode-switch {width:70%}
+  [data-density] {--nw-glyph-grid:20px;--nw-glyph-space:24px}
+}

@@ -479,7 +479,7 @@ export function ResourceSettingsPanel() {
           }
           onClick={() => void refreshAllSources()}
         >
-          <ArrowsClockwise aria-hidden="true" weight="bold" />
+          <ArrowsClockwise aria-hidden="true" weight="regular" />
           {isRefreshing ? labels.updatingIndex : labels.updateIndex}
         </button>
       </header>
@@ -512,7 +512,7 @@ export function ResourceSettingsPanel() {
               onChange={setSourceFilter}
             />
             <button type="button" onClick={openAddDialog}>
-              <Plus aria-hidden="true" weight="bold" />
+              <Plus aria-hidden="true" weight="regular" />
               {labels.addSource}
             </button>
           </div>

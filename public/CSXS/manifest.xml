@@ -2,12 +2,13 @@
 <ExtensionManifest
   Version="7.0"
   ExtensionBundleId="com.kuroii.nyaworks"
-  ExtensionBundleVersion="0.1.0"
+  ExtensionBundleVersion="0.1.10"
   ExtensionBundleName="NYAWORKS">
   <ExtensionList>
-    <Extension Id="com.kuroii.nyaworks.panel" Version="0.1.0" />
-    <Extension Id="com.kuroii.nyaworks.nyapie.p0" Version="0.1.0" />
-    <Extension Id="com.kuroii.nyaworks.text-editor" Version="0.1.0" />
+    <Extension Id="com.kuroii.nyaworks.panel" Version="0.1.10" />
+    <Extension Id="com.kuroii.nyaworks.nyapie.p0" Version="0.1.10" />
+    <Extension Id="com.kuroii.nyaworks.text-editor" Version="0.1.10" />
+    <Extension Id="com.kuroii.nyaworks.layer-rename-editor" Version="0.1.10" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -115,6 +116,28 @@
               <Width>760</Width>
               <Height>720</Height>
             </MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <Extension Id="com.kuroii.nyaworks.layer-rename-editor">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./layer-rename-editor.html</MainPath>
+          <ScriptPath>./host/index.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--allow-file-access-from-files</Parameter>
+            <Parameter>--allow-file-access</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+        <UI>
+          <Type>Modeless</Type>
+          <Menu>NYAWORKS · 批量重命名</Menu>
+          <Geometry>
+            <Size><Width>560</Width><Height>680</Height></Size>
+            <MinSize><Width>420</Width><Height>520</Height></MinSize>
+            <MaxSize><Width>900</Width><Height>1100</Height></MaxSize>
           </Geometry>
         </UI>
       </DispatchInfo>

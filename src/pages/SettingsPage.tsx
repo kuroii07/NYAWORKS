@@ -243,7 +243,7 @@ function GeneralSettingsPanel({
               type="button"
               onClick={() => setIsResetDialogOpen(true)}
             >
-              <ArrowsClockwise aria-hidden="true" weight="bold" />
+              <ArrowsClockwise aria-hidden="true" weight="regular" />
               {labels.resetAction}
             </button>
           </SettingRow>

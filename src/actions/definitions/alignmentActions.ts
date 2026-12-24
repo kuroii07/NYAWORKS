@@ -49,7 +49,7 @@ export const ALIGNMENT_ACTION_DEFINITIONS: readonly NyaActionDefinition[] =
       ja: `${ALIGNMENT_TERMS.ja}：${TITLES[action].ja}`,
       ko: `${ALIGNMENT_TERMS.ko}: ${TITLES[action].ko}`
     },
-    icon: isLayerAlignmentAction(action) ? "BoundingBox" : "TextAlignLeft",
+    icon: getAlignmentActionId(action),
     category: isLayerAlignmentAction(action) ? "layer" : "text",
     requirements: ["host", "activeComp", "selectedLayers"],
     supportsPie: true,

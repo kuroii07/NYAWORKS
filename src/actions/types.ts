@@ -68,6 +68,10 @@ export interface ActionContextSnapshot {
 }
 
 export interface ActionRunOptions {
+  layerTool?: import("./layerTools").LayerToolOptions;
+  rename?: import("../layers/rename").RenameRequest;
+  unlock?: {compId:number; ids:number[]; select:boolean};
+  selectionMode?: import("./definitions/selectionActions").SelectionMode;
   languageId?: LanguageId;
   alignmentTarget?: "composition" | "selection";
   layerModifier?: LayerActionModifier;

@@ -406,6 +406,42 @@ export function setToolSlot(
   }));
 }
 
+export function isFavoritesGroup(group:HomeLayoutGroup) {
+  return group.visible && group.name.kind==="translation" && group.name.key==="favorites";
+}
+
+export function isHomeFavorite(layout:HomeLayout, toolId:ToolId) {
+  return layout.groups.some(group=>isFavoritesGroup(group) && group.toolSlots.includes(toolId));
+}
+
+// Favorites use ordinary editable layout slots. The original groups stay untouched.
+export function toggleHomeFavorite(settings:HomeSettings, toolId:ToolId, now=new Date().toISOString()) {
+  return updateCustomLayout(settings,settings.activeLayoutId,layout=>{
+    const groups=[...layout.groups];
+    const existing=groups.findIndex(g=>isFavoritesGroup(g) && g.toolSlots.includes(toolId));
+    if (existing>=0) {
+      const group=groups[existing];
+      const slots=compactToolSlots(group.toolSlots.filter(id=>id!==toolId));
+      if (slots.some(Boolean)) groups[existing]={...group,toolSlots:slots};
+      else groups.splice(existing,1);
+    } else {
+      const free=groups.findIndex(g=>isFavoritesGroup(g) && g.toolSlots.includes(null));
+      if (free>=0) {
+        const group=groups[free];
+        groups[free]={...group,toolSlots:compactToolSlots([...group.toolSlots,toolId])};
+      } else {
+        let n=1;
+        while (groups.some(g=>g.id==="favorites-"+n)) n++;
+        let index=0;
+        while(index<groups.length && isFavoritesGroup(groups[index])) index++;
+        groups.splice(index,0,{id:"favorites-"+n,name:{kind:"translation",key:"favorites"},
+          iconId:"sparkle",visible:true,toolSlots:compactToolSlots([toolId])});
+      }
+    }
+    return {...layout,groups,updatedAt:now};
+  });
+}
+
 export function moveToolSlot(
   settings: HomeSettings,
   layoutId: string,

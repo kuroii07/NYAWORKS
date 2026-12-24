@@ -14,6 +14,8 @@ import { GlobalSearchProvider } from "./search/GlobalSearchProvider";
 import { createDevelopmentGlobalSearchService } from "./resources/developmentResourceService";
 import { ActionServiceProvider } from "./actions/ActionServiceProvider";
 import "./styles.css";
+import "./selection.css";
+import "./icons/icons.css";
 
 const developmentReleaseFetcher = import.meta.env.DEV
   ? createDevelopmentReleaseFetcher(

@@ -877,7 +877,7 @@ export function HomeSettingsPanel({
             {isEditing ? (
               <Check aria-hidden="true" weight="bold" />
             ) : (
-              <PencilSimple aria-hidden="true" weight="bold" />
+              <PencilSimple aria-hidden="true" weight="regular" />
             )}
             {isEditing ? labels.finishEditing : labels.editLayout}
           </button>
@@ -913,7 +913,7 @@ export function HomeSettingsPanel({
                 )
               }
             >
-              <Plus aria-hidden="true" weight="bold" />
+              <Plus aria-hidden="true" weight="regular" />
             </button>
             <div className="compact-menu-anchor">
               <button
@@ -953,7 +953,7 @@ export function HomeSettingsPanel({
               )
             }
           >
-            <Plus aria-hidden="true" weight="bold" />
+            <Plus aria-hidden="true" weight="regular" />
           </button>
         }
       >
@@ -1078,7 +1078,7 @@ export function HomeSettingsPanel({
                           title={labels.moveUp}
                           onClick={() => moveGroupByOffset(group.id, -1)}
                         >
-                          <ArrowUp aria-hidden="true" weight="bold" />
+                          <ArrowUp aria-hidden="true" weight="regular" />
                         </button>
                         <button
                           type="button"
@@ -1090,7 +1090,7 @@ export function HomeSettingsPanel({
                           title={labels.moveDown}
                           onClick={() => moveGroupByOffset(group.id, 1)}
                         >
-                          <ArrowDown aria-hidden="true" weight="bold" />
+                          <ArrowDown aria-hidden="true" weight="regular" />
                         </button>
                       </>
                     ) : null}
@@ -1312,7 +1312,7 @@ export function HomeSettingsPanel({
             title={labels.importLayout}
             onClick={() => importInputRef.current?.click()}
           >
-            <UploadSimple aria-hidden="true" weight="bold" />
+            <UploadSimple aria-hidden="true" weight="regular" />
           </button>
           <button
             type="button"
@@ -1320,7 +1320,7 @@ export function HomeSettingsPanel({
             title={labels.exportLayout}
             onClick={exportLayout}
           >
-            <DownloadSimple aria-hidden="true" weight="bold" />
+            <DownloadSimple aria-hidden="true" weight="regular" />
           </button>
           <button
             type="button"
@@ -1330,7 +1330,7 @@ export function HomeSettingsPanel({
               setDeleteTarget({ kind: "layout", id: "__reset__" })
             }
           >
-            <ArrowsClockwise aria-hidden="true" weight="bold" />
+            <ArrowsClockwise aria-hidden="true" weight="regular" />
           </button>
         </div>
         {importStatus ? (

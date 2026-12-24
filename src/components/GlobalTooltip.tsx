@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { useSettings } from "../settings/SettingsProvider";
 import {
@@ -8,7 +9,6 @@ import {
 import { resolveTooltipTitle } from "./tooltipTitle";
 
 interface TooltipState {
-  anchorCenter: number;
   singleLine: boolean;
   text: string;
   left: number;
@@ -85,6 +85,7 @@ export function GlobalTooltip() {
       }
 
       timer.current = window.setTimeout(() => {
+        if (!target.isConnected || target !== activeTarget.current) return;
         const rect = target.getBoundingClientRect();
         const position = getTooltipPosition(
           rect,
@@ -94,7 +95,6 @@ export function GlobalTooltip() {
           target.closest(".sidebar") !== null ? 192 : 0
         );
         setTooltip({
-          anchorCenter: rect.left + rect.width / 2,
           singleLine:
             target.closest(".anchor-button") !== null ||
             target.getAttribute("data-tooltip-single-line") === "true",
@@ -106,7 +106,7 @@ export function GlobalTooltip() {
 
     function handlePointerOver(event: PointerEvent) {
       const target = findTooltipTarget(event.target);
-      if (target) {
+      if (target && !event.buttons) {
         showForTarget(target);
       }
     }
@@ -150,12 +150,22 @@ export function GlobalTooltip() {
     document.addEventListener("pointerout", handlePointerOut);
     document.addEventListener("focusin", handleFocusIn);
     document.addEventListener("focusout", handleFocusOut);
+    document.addEventListener("pointerdown", hideTooltip, true);
+    document.addEventListener("click", hideTooltip, true);
+    document.addEventListener("contextmenu", hideTooltip, true);
+    window.addEventListener("scroll", hideTooltip, true);
+    window.addEventListener("resize", hideTooltip);
 
     return () => {
       document.removeEventListener("pointerover", handlePointerOver);
       document.removeEventListener("pointerout", handlePointerOut);
       document.removeEventListener("focusin", handleFocusIn);
       document.removeEventListener("focusout", handleFocusOut);
+      document.removeEventListener("pointerdown", hideTooltip, true);
+      document.removeEventListener("click", hideTooltip, true);
+      document.removeEventListener("contextmenu", hideTooltip, true);
+      window.removeEventListener("scroll", hideTooltip, true);
+      window.removeEventListener("resize", hideTooltip);
       clearTimer();
       restoreTitle(activeTarget.current);
     };
@@ -166,23 +176,23 @@ export function GlobalTooltip() {
   ]);
 
   useLayoutEffect(() => {
-    if (!tooltip || tooltip.placement !== "bottom" || !tooltipRef.current) {
-      return;
-    }
-
-    const width = tooltipRef.current.getBoundingClientRect().width;
-    const halfWidth = width / 2;
-    const left = Math.min(
-      window.innerWidth - halfWidth - 8,
-      Math.max(halfWidth + 8, tooltip.anchorCenter)
-    );
-
-    if (Math.abs(left - tooltip.left) > 0.5) {
-      setTooltip((current) => (current ? { ...current, left } : current));
+    const el = tooltipRef.current;
+    const target = activeTarget.current;
+    if (!tooltip || !el || !target) return;
+    const {width,height} = el.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const popup = target.closest("[data-tooltip-boundary]")?.getBoundingClientRect();
+    const anchor = popup ? {left:rect.left, right:rect.right, width:rect.width,
+      top:popup.top, bottom:popup.bottom, height:popup.height} : rect;
+    const pos = getTooltipPosition(anchor,window.innerWidth,window.innerHeight,
+      !!target.closest(".sidebar"),width,height);
+    if (Math.abs(pos.left-tooltip.left)>.5 || Math.abs(pos.top-tooltip.top)>.5 || pos.placement!==tooltip.placement) {
+      setTooltip({...tooltip,...pos});
     }
   }, [tooltip]);
 
-  return tooltip ? (
+  // #root has a brightness filter and therefore its own stacking context.
+  return tooltip ? createPortal(
     <div
       className="global-tooltip"
       data-placement={tooltip.placement}
@@ -192,6 +202,6 @@ export function GlobalTooltip() {
       style={{ left: tooltip.left, top: tooltip.top }}
     >
       {tooltip.text}
-    </div>
+    </div>,document.body
   ) : null;
 }

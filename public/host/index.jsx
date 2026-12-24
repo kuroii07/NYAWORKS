@@ -61,8 +61,10 @@
     });
   }
 
+  // alpha.2 checks this exact compatibility ID before reloading its UI.
+  // Keep it stable across releases. NYAWORKS.version identifies the build.
   function getHostRevision() {
-    return "precompose-copy-host-20261018-4";
+    return "precompose-hierarchy-host-20261019-1";
   }
 
   function openDataDirectory() {
@@ -1391,6 +1393,52 @@
       ? property.valueAtTime(time, false) : property.value;
   }
 
+  function cropHierarchyCompPoints(layer, points, time) {
+    var mapped = points;
+    var current = layer;
+    var visited = [];
+    var anchor;
+    var position;
+    var scale;
+    var rotation;
+    var radians;
+    var cosine;
+    var sine;
+    var next;
+    var index;
+    var x;
+    var y;
+    try {
+      while (current) {
+        if (current.threeDLayer || selectionContainsLayer(visited, current)) return null;
+        visited.push(current);
+        anchor = creationPropertyValueAtTime(layerTransformProperty(current, "ADBE Anchor Point"), time);
+        position = readNullAnchorPosition(current, time);
+        scale = creationPropertyValueAtTime(layerTransformProperty(current, "ADBE Scale"), time);
+        rotation = Number(creationPropertyValueAtTime(layerTransformProperty(current, "ADBE Rotate Z") ||
+          layerTransformProperty(current, "ADBE Rotation"), time));
+        if (!anchor || anchor.length < 2 || !position || !scale || scale.length < 2 || !isFinite(rotation) ||
+            !isFinite(Number(anchor[0])) || !isFinite(Number(anchor[1])) ||
+            !isFinite(Number(scale[0])) || !isFinite(Number(scale[1]))) return null;
+        radians = rotation * Math.PI / 180;
+        cosine = Math.cos(radians);
+        sine = Math.sin(radians);
+        next = [];
+        // Keep the original corners through every ancestor. Bounding each
+        // level first would enlarge rotated or non-uniformly scaled groups.
+        for (index = 0; index < mapped.length; index += 1) {
+          x = (Number(mapped[index][0]) - Number(anchor[0])) * Number(scale[0]) / 100;
+          y = (Number(mapped[index][1]) - Number(anchor[1])) * Number(scale[1]) / 100;
+          next.push([Number(position[0]) + x * cosine - y * sine,
+            Number(position[1]) + x * sine + y * cosine]);
+        }
+        mapped = next;
+        current = current.parent;
+      }
+    } catch (ignoreCropHierarchy) { return null; }
+    return mapped;
+  }
+
   function readCreationCompBounds(layer, time, local2dOnly) {
     var rect;
     var source;
@@ -1435,6 +1483,10 @@
       [Number(rect.left) + Number(rect.width), Number(rect.top) + Number(rect.height)],
       [Number(rect.left), Number(rect.top) + Number(rect.height)]
     ];
+    if (local2dOnly && layer.parent) {
+      compPoints = cropHierarchyCompPoints(layer, points, time);
+      if (!compPoints) return null;
+    }
     try {
       if (!local2dOnly && typeof layer.sourcePointToComp === "function") {
         for (index = 0; index < points.length; index += 1) {
@@ -1535,6 +1587,8 @@
     }
     for (index = 0; index < context.selection.length; index += 1) {
       layer = context.selection[index];
+      // Nulls still move with the group; their editor handles are not content.
+      if (layer.nullLayer) continue;
       start = Math.max(Number(context.start), Number(layer.inPoint));
       end = Math.min(Number(context.end), Number(layer.outPoint));
       if (!isFinite(start) || !isFinite(end) || end <= start) return null;
@@ -3126,10 +3180,41 @@
 
   function selectionContainsLayer(selection, target) {
     var index;
+    if (!target) return false;
     for (index = 0; index < selection.length; index += 1) {
-      if (selection[index] === target) return true;
+      if (selection[index] === target ||
+          (typeof target.id === "number" && selection[index].id === target.id)) return true;
     }
     return false;
+  }
+
+  function validatePrecomposeHierarchy(context, modifier) {
+    var selection = context.selection;
+    var index;
+    var layer;
+    var ancestor;
+    var visited;
+    var failure = { ok: false, reason: "invalid-selection", detail: modifier === "ctrl"
+      ? "precomp-individual-dependency" : "precomp-incomplete-parent-group" };
+    for (index = 0; index < selection.length; index += 1) {
+      layer = selection[index];
+      if (modifier === "ctrl" && layer.parent) return failure;
+      visited = [layer];
+      ancestor = layer.parent;
+      while (ancestor) {
+        if (!selectionContainsLayer(selection, ancestor) || selectionContainsLayer(visited, ancestor)) return failure;
+        visited.push(ancestor);
+        ancestor = ancestor.parent;
+      }
+    }
+    // A selected parent can also have children left outside the selection.
+    // Check both ends before native precompose moves anything between comps.
+    for (index = 1; index <= Number(context.comp.numLayers || 0); index += 1) {
+      layer = context.comp.layer(index);
+      if (layer && layer.parent && selectionContainsLayer(selection, layer.parent) &&
+          (modifier === "ctrl" || !selectionContainsLayer(selection, layer))) return failure;
+    }
+    return { ok: true };
   }
 
   function canCropSelection(selection) {
@@ -3140,8 +3225,32 @@
     var channels;
     var channelIndex;
     var keyIndex;
+    var hasHierarchy = false;
+    var orientation;
+    var transformNames = ["ADBE Anchor Point", "ADBE Position", "ADBE Position_0", "ADBE Position_1", "ADBE Scale", "ADBE Rotate Z"];
+    var transformIndex;
+    var transformProperty;
+    for (index = 0; index < selection.length; index += 1) {
+      if (selection[index].parent) hasHierarchy = true;
+    }
     for (index = 0; index < selection.length; index += 1) {
       layer = selection[index];
+      if (layer.locked || layerHasTrackMatteDependency(layer)) return false;
+      if (hasHierarchy) {
+        if (layer.source instanceof CompItem && layer.collapseTransformation) return false;
+        orientation = layer.autoOrient;
+        if (typeof orientation !== "undefined" && orientation !== null) {
+          if (typeof AutoOrientType !== "undefined") {
+            if (orientation !== AutoOrientType.NO_AUTO_ORIENT) return false;
+          } else if (String(orientation) !== "NO_AUTO_ORIENT" && String(orientation) !== "AutoOrientType.NO_AUTO_ORIENT") {
+            return false;
+          }
+        }
+        for (transformIndex = 0; transformIndex < transformNames.length; transformIndex += 1) {
+          transformProperty = layerTransformProperty(layer, transformNames[transformIndex]);
+          if (transformProperty && (transformProperty.expressionEnabled || transformProperty.expression)) return false;
+        }
+      }
       if (layer.parent && selectionContainsLayer(selection, layer.parent)) continue;
       if (layer.parent) return false;
       channels = positionChannelsForCrop(layer);
@@ -3233,14 +3342,14 @@
     var jobs = [];
     var created = [];
     var job;
+    var hierarchyValidation;
     if (!selection.length) return { ok: false, reason: "no-selected-layer" };
+    hierarchyValidation = validatePrecomposeHierarchy(context, modifier);
+    if (!hierarchyValidation.ok) return hierarchyValidation;
     if (modifier === "alt") {
       for (index = 0; index < selection.length; index += 1) {
         if (selection[index].threeDLayer) {
           return { ok: false, reason: "invalid-selection", detail: "precomp-crop-3d-unsupported" };
-        }
-        if (selection[index].parent) {
-          return { ok: false, reason: "invalid-selection", detail: "precomp-bounds-unavailable" };
         }
       }
       if (!canCropSelection(selection)) {
@@ -3455,8 +3564,16 @@
     var anchorProperty;
     var positionProperty;
     var positionValue;
+    var index;
+    var dependent;
     if (!layer || !source || !(source instanceof CompItem)) {
       return { ok: false, reason: "unsupported-precomp", detail: "select-one-precomp-layer" };
+    }
+    for (index = 1; index <= Number(comp.numLayers || 0); index += 1) {
+      dependent = comp.layer(index);
+      if (dependent && dependent.parent && selectionContainsLayer([layer], dependent.parent)) {
+        return { ok: false, reason: "unsafe-unprecompose", detail: "outer-layer-dependency" };
+      }
     }
     if (
       layer.threeDLayer ||
@@ -3800,7 +3917,8 @@
         action: action, detail: result.detail || result.reason,
         nativeError: String(result.diagnostic || "").substring(0, 1000),
         aeVersion: String(app.version || ""),
-        hostRevision: "precompose-copy-host-20261018-4",
+        hostRevision: getHostRevision(),
+        hostVersion: $.global.NYAWORKS.version,
         layersAfter: Number(context.comp.numLayers),
         selectionCount: context.selection.length
       };
@@ -3809,6 +3927,1598 @@
       if (file.open("w")) { file.write(JSON.stringify(report)); file.close(); }
     } catch (ignoreDiagnosticFailure) {
       try { if (file) file.close(); } catch (ignoreDiagnosticClose) {}
+    }
+  }
+
+  // Layer selection only touches Layer.selected. Compute the full set before writing.
+  function selectionHasProperty(group, expression) {
+    var p, i;
+    for (i = 1; i <= group.numProperties; i++) {
+      p = group.property(i);
+      if (!p) continue;
+      if (p.propertyType === PropertyType.PROPERTY) {
+        if (expression ? (p.canSetExpression && p.expressionEnabled) : p.numKeys > 0) return true;
+      } else if (selectionHasProperty(p, expression)) return true;
+    }
+    return false;
+  }
+
+  function selectionMatches(layer, kind, comp, references) {
+    var source, group, isFootage, isSolid;
+    switch (kind) {
+      case "all": case "clear": case "invert": return true;
+      case "text": return layer.matchName === "ADBE Text Layer";
+      case "shape": return layer.matchName === "ADBE Vector Layer";
+      case "camera": return layer.matchName === "ADBE Camera Layer";
+      case "light": return layer.matchName === "ADBE Light Layer";
+      case "adjustment": return !!layer.adjustmentLayer && !layer.nullLayer;
+      case "null": return !!layer.nullLayer;
+      case "precomp": return layer.source instanceof CompItem && !layer.adjustmentLayer;
+      case "source": return !!layer.source && !!references["s" + layer.source.id];
+      case "label": return !!references["l" + layer.label];
+      case "threeD": case "twoD":
+        return layer.matchName !== "ADBE Camera Layer" && layer.matchName !== "ADBE Light Layer" &&
+          layer.threeDLayer === (kind === "threeD");
+      case "guide": return !!layer.guideLayer;
+      case "solo": return !!layer.solo;
+      case "hidden": return !layer.enabled;
+      case "current": return layer.inPoint <= comp.time && comp.time < layer.outPoint;
+      case "before": return layer.outPoint <= comp.time;
+      case "after": return layer.inPoint > comp.time;
+      case "work": return layer.inPoint < comp.workAreaStart + comp.workAreaDuration && layer.outPoint > comp.workAreaStart;
+      case "root": return !layer.parent;
+      case "keys": case "expression":
+        if (selectionHasProperty(layer, kind === "expression")) return true;
+        // Named groups are omitted from Layer.numProperties in AE.
+        var groups = ["ADBE Transform Group", "ADBE Text Properties", "ADBE Root Vectors Group",
+          "ADBE Camera Options Group", "ADBE Light Options Group", "ADBE Material Options Group",
+          "ADBE Audio Group", "ADBE Layer Styles"];
+        for (var g = 0; g < groups.length; g++) {
+          group = layer.property(groups[g]);
+          if (group && selectionHasProperty(group, kind === "expression")) return true;
+        }
+        group = layer.property("ADBE Time Remapping");
+        return !!(group && layer.timeRemapEnabled && (kind === "keys" ? group.numKeys : group.expressionEnabled));
+      case "mask": case "effect":
+        group = layer.property(kind === "mask" ? "ADBE Mask Parade" : "ADBE Effect Parade");
+        return !!group && group.numProperties > 0;
+      case "blur": return !!layer.motionBlur;
+      case "remap": return !!layer.timeRemapEnabled;
+      case "collapse": return layer.source instanceof CompItem && !!layer.collapseTransformation;
+      case "solid": case "video": case "image": case "audio":
+        if (layer.nullLayer || layer.adjustmentLayer) return false;
+        source = layer.source;
+        isFootage = source instanceof FootageItem;
+        if (!isFootage) return false;
+        isSolid = source.mainSource instanceof SolidSource;
+        if (kind === "solid") return isSolid;
+        if (kind === "audio") return source.hasAudio && !source.hasVideo;
+        return !isSolid && source.hasVideo && source.mainSource.isStill === (kind === "image");
+    }
+    return !!references["i" + layer.index];
+  }
+
+  function selectionReferences(layers, selected, kind) {
+    var refs = {}, visited = {}, children = {}, queue = [], siblings = {}, i, layer, parent, id, list, j;
+    for (i = 1; i < layers.length; i++) {
+      layer = layers[i];
+      parent = layer.parent;
+      if (parent) {
+        id = "i" + parent.index;
+        if (!children[id]) children[id] = [];
+        children[id].push(i);
+      }
+      if (!selected[i]) continue;
+      if (kind === "label") refs["l" + layer.label] = true;
+      if (kind === "source" && layer.source) refs["s" + layer.source.id] = true;
+      if (kind === "siblings" && parent) siblings["i" + parent.index] = true;
+      if (kind === "parent" && parent) refs["i" + parent.index] = true;
+      if (kind === "children" || kind === "descendants") queue.push(i);
+      if (kind === "ancestors" || kind === "family") {
+        while (parent && !visited["i" + parent.index]) {
+          layer = parent;
+          visited["i" + layer.index] = true;
+          if (kind === "ancestors") refs["i" + layer.index] = true;
+          parent = layer.parent;
+        }
+        if (kind === "family" && !parent && !refs["i" + layer.index]) {
+          refs["i" + layer.index] = true;
+          queue.push(layer.index);
+        }
+      }
+    }
+    for (i = 0; i < queue.length; i++) {
+      list = children["i" + queue[i]] || [];
+      for (j = 0; j < list.length; j++) {
+        id = "i" + list[j];
+        if (refs[id]) continue;
+        refs[id] = true;
+        if (kind !== "children") queue.push(list[j]);
+      }
+    }
+    if (kind === "siblings") {
+      for (i = 1; i < layers.length; i++) {
+        parent = layers[i].parent;
+        if (parent && siblings["i" + parent.index] && !selected[i]) refs["i" + i] = true;
+      }
+    }
+    return refs;
+  }
+
+  // Keep the reviewed objects in this host session. IDs alone can repeat across projects.
+  // Modal tools retain their own review so a layer-page refresh does not invalidate a rename.
+  var toolReview = null, toolSerial = 0;
+
+  function layerSortType(layer) {
+    if (layer.nullLayer) return 7;
+    if (layer.adjustmentLayer) return 8;
+    if (layer.matchName === "ADBE Text Layer") return 0;
+    if (layer.matchName === "ADBE Vector Layer") return 1;
+    if (layer.matchName === "ADBE Camera Layer") return 9;
+    if (layer.matchName === "ADBE Light Layer") return 10;
+    var source = layer.source;
+    if (source instanceof CompItem) return 2;
+    if (!source) return 11;
+    if (source.mainSource instanceof SolidSource) return 6;
+    if (!source.hasVideo && source.hasAudio) return 5;
+    return source.mainSource && source.mainSource.isStill ? 3 : 4;
+  }
+
+  function layerToolOrder(key, all, targets, value, reverse) {
+    var i, j, k, temp, order = all.slice(0), sorted = targets.slice(0), rest = [];
+    if (key === "moveUp" || key === "moveDown") {
+      var step = key === "moveUp" ? 1 : -1;
+      for (i = step > 0 ? 1 : order.length - 2; i >= 0 && i < order.length; i += step) {
+        j = i - step;
+        if (!order[i].selected || order[j].selected) continue;
+        temp = order[j]; order[j] = order[i]; order[i] = temp;
+      }
+    } else if (key === "moveToLayer") {
+      for (i = 0; i < all.length; i++) {
+        if (all[i].selected) continue;
+        if (all[i].index === value) k = rest.length + (reverse ? 1 : 0);
+        rest.push(all[i]);
+      }
+      order = rest.slice(0,k).concat(targets,rest.slice(k));
+    } else if (key === "toTop" || key === "toBottom") {
+      for (i = 0; i < all.length; i++) if (!all[i].selected) rest.push(all[i]);
+      order = key === "toTop" ? targets.concat(rest) : rest.concat(targets);
+    } else {
+      if (key === "reverseOrder") sorted.reverse();
+      else if (value === 5) {
+        for (i = sorted.length - 1; i > 0; i--) {
+          j = Math.floor(Math.random() * (i+1));
+          temp = sorted[i]; sorted[i] = sorted[j]; sorted[j] = temp;
+        }
+        for (i = 0; i < sorted.length && sorted[i] === targets[i]; i++) {}
+        if (i === sorted.length) sorted.push(sorted.shift());
+      } else {
+        // Cache host properties once. Equal keys retain their original order in both directions.
+        var keys = [], target;
+        for (i = 0; i < targets.length; i++) {
+          target = targets[i];
+          keys[target.index] = value === 0 ? target.name.toLowerCase() :
+            value === 1 ? target.inPoint : value === 2 ? target.outPoint :
+            value === 3 ? target.label : layerSortType(target);
+        }
+        sorted.sort(function (a,b) {
+          var x = keys[a.index], y = keys[b.index];
+          if (x === y) return a.index - b.index;
+          return (x < y ? -1 : 1) * (reverse ? -1 : 1);
+        });
+      }
+      for (k = 0; k < targets.length; k++) order[targets[k].index - 1] = sorted[k];
+    }
+    return order;
+  }
+
+  function runExclusiveSolo(comp, byLabel) {
+    // Only Solo needs this shared state. Keep it across panel refreshes.
+    var soloSessions = $.global.NYAWORKS_SOLO_SESSIONS || {};
+    $.global.NYAWORKS_SOLO_SESSIONS = soloSessions;
+    var slot = "comp" + comp.id, session = soloSessions[slot];
+    var layers = [], labels = {}, active = [], wanted = [], changes = [];
+    var i, layer, item, selected = 0, restoring = false, clearing = false;
+    function live(ref) {
+      try { return layers[ref.index - 1] === ref; } catch (removed) { return false; }
+    }
+    function setSolo(entry, next) {
+      var target = entry.layer;
+      try {
+        if (entry.locked) target.locked = false;
+        target.solo = next;
+        if (target.solo !== next) throw new Error("solo-write");
+      } finally {
+        if (entry.locked) target.locked = true;
+      }
+    }
+    for (i = 1; i <= comp.numLayers; i++) {
+      layer = comp.layer(i);
+      layers.push(layer);
+      if (layer.solo) active.push(layer);
+      if (layer.selected) {
+        labels["label" + layer.label] = true;
+        selected++;
+      }
+    }
+    // A native Undo or manual Solo edit supersedes our snapshot. Reordering is safe.
+    if (session && session.comp === comp) {
+      var matched = 0, intact = true;
+      for (i = 0; i < session.applied.length; i++) {
+        layer = session.applied[i];
+        if (!live(layer)) continue;
+        if (!layer.solo) intact = false;
+        matched++;
+      }
+      restoring = intact && matched === active.length;
+    }
+    if (restoring) {
+      for (i = 0; i < session.before.length; i++) {
+        layer = session.before[i];
+        if (live(layer)) wanted[layer.index - 1] = true;
+      }
+    } else {
+      delete soloSessions[slot];
+      if (!selected) return JSON.stringify({ok:false,reason:"no-selected-layer"});
+      clearing = true;
+      for (i = 0; i < layers.length; i++) {
+        layer = layers[i];
+        wanted[i] = byLabel ? !!labels["label" + layer.label] : !!layer.selected;
+        if (wanted[i] !== layer.solo) clearing = false;
+      }
+    }
+    var applied = [];
+    for (i = 0; i < layers.length; i++) {
+      layer = layers[i];
+      var next = !clearing && !!wanted[i];
+      if (next) applied.push(layer);
+      if (layer.solo !== next) changes.push({layer:layer, locked:layer.locked, before:layer.solo, next:next});
+    }
+    if (changes.length) {
+      app.beginUndoGroup("NYAWORKS soloLayers");
+      try {
+        for (i = 0; i < changes.length; i++) setSolo(changes[i], changes[i].next);
+      } catch (error) {
+        var rolledBack = true;
+        for (; i >= 0; i--) {
+          item = changes[i];
+          try {
+            if (item.layer.solo !== item.before || item.layer.locked !== item.locked) setSolo(item, item.before);
+          } catch (rollbackError) { rolledBack = false; }
+        }
+        return JSON.stringify({ok:false,reason:rolledBack ? "host-error" : "partial"});
+      } finally {
+        app.endUndoGroup();
+      }
+    }
+    if (restoring || clearing) delete soloSessions[slot];
+    else soloSessions[slot] = {comp:comp, before:active, applied:applied};
+    return JSON.stringify({ok:true, count:changes.length, soloCount:applied.length,
+      soloMode:restoring ? "restored" : clearing ? "cleared" : "isolated"});
+  }
+
+  // Project navigation can fall back to the owning comp. Folder access requires a real source file.
+  function navigateLayerSource(comp, targets, openFolder) {
+    var project = app.project, seen = {}, sources = [], folder = null, skipped = 0;
+    var i, source, file, previous, item, currentComp = false;
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    for (i = 0; i < targets.length; i++) {
+      try { source = targets[i].source; } catch (noSourceProperty) { source = null; }
+      if (openFolder) {
+        if (!source || typeof source.id !== "number") { skipped++; continue; }
+        file = source.file;
+        if (!file || !file.exists || !file.parent || !file.parent.exists) { skipped++; continue; }
+        if (folder && folder.fsName !== file.parent.fsName) return fail("multipleFolders");
+        folder = file.parent;
+        continue;
+      }
+      // AE-generated solids also back nulls and default adjustment layers.
+      if (!source || typeof source.id !== "number" || targets[i].nullLayer ||
+          (typeof SolidSource !== "undefined" && source.mainSource instanceof SolidSource)) {
+        source = comp;
+        currentComp = true;
+      }
+      if (seen["id" + source.id]) continue;
+      seen["id" + source.id] = true;
+      sources.push(source);
+    }
+    if (openFolder) {
+      if (!folder) return fail("noSourceFolder");
+      try {
+        if (!folder.execute()) return fail("folderFailed");
+      } catch (folderError) { return fail("folderFailed"); }
+      return JSON.stringify({ok:true,count:1,skipped:skipped});
+    }
+    previous = project.selection;
+    try {
+      project.showWindow(true);
+      for (i = 0; i < previous.length; i++) previous[i].selected = false;
+      for (i = 0; i < sources.length; i++) {
+        item = sources[i];
+        item.selected = true;
+        if (!item.selected) throw new Error("source-selection");
+      }
+    } catch (selectionError) {
+      try {
+        for (i = 0; i < sources.length; i++) sources[i].selected = false;
+        for (i = 0; i < previous.length; i++) previous[i].selected = true;
+      } catch (restoreError) { /* Project selection is best-effort. */ }
+      return fail("sourceFailed");
+    }
+    return JSON.stringify({ok:true,count:sources.length,skipped:0,currentComp:currentComp});
+  }
+
+  // Out points are exclusive. Split starts a second segment at the playhead,
+  // while trimming the end retains the frame under the playhead.
+  function runLayerTiming(comp, targets, key, frames) {
+    var fd = comp.frameDuration, epsilon = 0.000001, split = key === "splitLayer";
+    var plans = [], skipped = 0, i, layer, start, end, entry, attempted = -1;
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    function changed(a,b) { return typeof a !== "number" || !isFinite(a) || Math.abs(a-b) > epsilon; }
+    function setSpan(target, left, right) {
+      // Extend first when the new interval is entirely beyond the old one.
+      if (left >= target.outPoint - epsilon) target.outPoint = right;
+      if (changed(target.inPoint,left)) target.inPoint = left;
+      if (changed(target.outPoint,right)) target.outPoint = right;
+      if (changed(target.inPoint,left) || changed(target.outPoint,right)) throw new Error("span-write");
+    }
+    function fitsSource(target, left, right) {
+      if (left >= target.inPoint - epsilon && right <= target.outPoint + epsilon) return true;
+      var source = target.source, stretch = typeof target.stretch === "number" ? target.stretch : 100;
+      if (!source || target.timeRemapEnabled || (source.mainSource && source.mainSource.isStill) ||
+          !(source.duration > 0)) return true;
+      // Do not extend reversed footage using a forward source-time calculation.
+      if (stretch <= 0) return false;
+      return (left >= target.inPoint - epsilon || left >= target.startTime - epsilon) &&
+        (right <= target.outPoint + epsilon || right <= target.startTime + source.duration * stretch / 100 + epsilon);
+    }
+    if (!(fd > 0) || !isFinite(fd)) return fail("timeSpan");
+    for (i = 0; i < targets.length; i++) {
+      layer = targets[i];
+      start = layer.inPoint; end = layer.outPoint;
+      if (split) {
+        if (comp.time-start < fd-epsilon || end-comp.time < fd-epsilon) { skipped++; continue; }
+        if (layerHasTrackMatteDependency(layer)) return fail("matte");
+        end = comp.time;
+      } else if (key === "trimIn") start = comp.time;
+      else if (key === "trimOut") end = Math.min(comp.duration,comp.time + fd);
+      else if (key === "matchWorkArea") {
+        start = comp.workAreaStart;
+        end = start + comp.workAreaDuration;
+      } else if (key === "setDuration") end = start + frames * fd;
+      else return fail("invalid-selection");
+      if (!isFinite(start) || !isFinite(end) || end-start < fd-epsilon ||
+          Math.abs(start) > 10800 || Math.abs(end) > 10800) return fail("timeSpan");
+      if (!changed(start,layer.inPoint) && !changed(end,layer.outPoint)) continue;
+      if (!fitsSource(layer,start,end)) return fail("sourceRange");
+      plans.push({layer:layer, beforeIn:layer.inPoint, beforeOut:layer.outPoint, start:start, end:end});
+    }
+    if (!plans.length) return split ? fail("splitPoint") : JSON.stringify({ok:true,count:0});
+    app.beginUndoGroup("NYAWORKS " + key);
+    try {
+      for (i = 0; i < plans.length; i++) {
+        entry = plans[i];
+        attempted = i;
+        if (split) {
+          entry.copy = entry.layer.duplicate();
+          setSpan(entry.copy,entry.end,entry.beforeOut);
+        }
+        setSpan(entry.layer,entry.start,entry.end);
+      }
+      if (split) {
+        for (i = 0; i < plans.length; i++) {
+          plans[i].layer.selected = false;
+          plans[i].copy.selected = true;
+        }
+      }
+      return JSON.stringify({ok:true,count:plans.length,skipped:skipped});
+    } catch (error) {
+      var restored = true;
+      for (i = attempted; i >= 0; i--) {
+        entry = plans[i];
+        try { if (entry.copy) entry.copy.remove(); } catch (removeError) { restored = false; }
+        try { setSpan(entry.layer,entry.beforeIn,entry.beforeOut); } catch (spanError) { restored = false; }
+      }
+      if (split) for (i = 0; i < targets.length; i++) {
+        try { targets[i].selected = true; } catch (selectionError) { restored = false; }
+      }
+      return fail(restored ? "timeWrite" : "partial");
+    } finally {
+      app.endUndoGroup();
+    }
+  }
+
+  function markerAt(prop, time) {
+    if (!prop.numKeys) return 0;
+    var index = prop.nearestKeyIndex(time);
+    return Math.abs(prop.keyTime(index)-time) < 0.000001 ? index : 0;
+  }
+
+  function markerState(prop, time, fd) {
+    var index = markerAt(prop,time), marker = index ? prop.keyValue(index) : null;
+    return {index:index, count:prop.numKeys, comment:marker ? marker.comment : "",
+      label:marker ? marker.label : 0, frames:marker ? marker.duration/fd : 0};
+  }
+
+  function reviewLayerMarkers(comp, targets, review, mode) {
+    var i, prop, state, common;
+    review.markerTime = comp.time;
+    review.markerMode = mode;
+    review.markers = [];
+    for (i = 0; i < targets.length; i++) {
+      prop = targets[i].property("ADBE Marker");
+      if (!prop) return JSON.stringify({ok:false,reason:"unsupported-layer-type"});
+      state = markerState(prop,comp.time,comp.frameDuration);
+      review.markers.push(state);
+      if (!i) common = {comment:state.comment,label:state.label,frames:Math.round(state.frames)};
+      else {
+        if (common.comment !== state.comment) common.comment = null;
+        if (common.label !== state.label) common.label = null;
+        if (common.frames !== Math.round(state.frames)) common.frames = null;
+      }
+    }
+    return JSON.stringify({ok:true,key:"addMarker",mode:mode,token:review.token,compName:comp.name,
+      rows:review.rows,common:common,sourceCount:review.markers[0].count});
+  }
+
+  // Edit only the requested fields. Batch modes always preserve existing keys.
+  function writeLayerMarkers(comp, targets, operation, options, encodedName, review) {
+    var fd = comp.frameDuration, time = comp.time, plans = [], skipped = 0, i, j, prop, source, index;
+    var mode = operation, label = 0, frames = 0, step = 1, count = 1, comment = "";
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    if (review) {
+      if (review.markerTime !== time || !review.markers) return fail("stale");
+      // [mode, label, duration in frames, interval in frames, count, preserve comment]
+      if (options.length !== 6) return fail("invalid-selection");
+      for (i = 0; i < options.length; i++) {
+        if (typeof options[i] !== "number" || !isFinite(options[i]) || options[i] !== Math.floor(options[i])) return fail("invalid-selection");
+      }
+      mode = ["edit","interval","in","out","copy"][options[0]];
+      label = options[1]; frames = options[2]; step = options[3]; count = options[4];
+      if (!mode || (mode === "edit" ? "edit" : "batch") !== review.markerMode ||
+          label < -1 || label > 16 || frames < -1 || frames*fd > 10800 ||
+          step < 1 || step*fd > 10800 || count < 1 || options[5] < 0 || options[5] > 1 ||
+          (mode !== "edit" && (label < 0 || frames < 0 || options[5]))) return fail("invalid-selection");
+      comment = options[5] ? null : decodeURIComponent(encodedName);
+      if (mode === "copy") {
+        if (targets.length < 2) return fail("multi");
+        source = targets[0].property("ADBE Marker");
+        if (!source || !source.numKeys) return fail("noSourceMarkers");
+      }
+    }
+    var total = mode === "copy" ? source.numKeys*(targets.length-1) :
+      targets.length*(mode === "interval" ? count : 1);
+    if (total > 5000) return fail("markerLimit");
+    function plan(at, copied) {
+      if (!isFinite(at) || Math.abs(at)>10800) return false;
+      var key = markerAt(prop,at);
+      if (mode === "remove" ? !key : (mode !== "edit" && key)) { skipped++; return true; }
+      var before = key ? prop.keyValue(key) : null;
+      var next = null;
+      if (mode !== "remove") {
+        if (copied) next = copied;
+        else {
+          next = key ? prop.keyValue(key) : new MarkerValue("");
+          if (comment !== null) next.comment = comment;
+          if (label >= 0) next.label = label;
+          if (frames >= 0) next.duration = frames*fd;
+          if (before && before.comment === next.comment && before.label === next.label &&
+              Math.abs(before.duration-next.duration)<0.000001) return true;
+        }
+      }
+      plans.push({prop:prop,at:key ? prop.keyTime(key) : at,before:before,next:next});
+      return true;
+    }
+    for (i = 0; i < targets.length; i++) {
+      prop = targets[i].property("ADBE Marker");
+      if (!prop) return fail("unsupported-layer-type");
+      if (review && JSON.stringify(markerState(prop,time,fd)) !== JSON.stringify(review.markers[i])) return fail("stale");
+      if (mode === "copy") {
+        if (i) for (j = 1; j <= source.numKeys; j++) {
+          if (!plan(source.keyTime(j),source.keyValue(j))) return fail("markerRange");
+        }
+      } else if (mode === "interval") {
+        for (j = 0; j < count; j++) {
+          var at = time + j*step*fd;
+          if (at >= comp.duration-0.000001 || !plan(at,null)) return fail("markerRange");
+        }
+      } else if (!plan(mode === "in" ? targets[i].inPoint :
+          mode === "out" ? Math.max(targets[i].inPoint,targets[i].outPoint-fd) : time,null)) return fail("markerRange");
+    }
+    if (plans.length) {
+      app.beginUndoGroup("NYAWORKS markers");
+      try {
+        for (i = 0; i < plans.length; i++) {
+          var entry = plans[i];
+          if (entry.next) entry.prop.setValueAtTime(entry.at,entry.next);
+          else entry.prop.removeKey(markerAt(entry.prop,entry.at));
+          if (!!markerAt(entry.prop,entry.at) !== !!entry.next) throw new Error("marker-write");
+        }
+      } catch (writeError) {
+        var restored = true;
+        for (; i >= 0; i--) {
+          try {
+            entry = plans[i];
+            index = markerAt(entry.prop,entry.at);
+            if (entry.before) entry.prop.setValueAtTime(entry.at,entry.before);
+            else if (index) entry.prop.removeKey(index);
+          } catch (restoreError) { restored = false; }
+        }
+        return fail(restored ? "host-error" : "partial");
+      } finally { app.endUndoGroup(); }
+    }
+    return JSON.stringify({ok:true,count:plans.length,skipped:skipped,markerMode:mode});
+  }
+
+  // Only generated control names occur in expressions. Layer Control follows AE layer identity.
+  function connectionExpression(a, b, style) {
+    var geometry = "createPath([a,b],[],[],false);";
+    if (style === 1) geometry = "var x=(a[0]+b[0])/2;\ncreatePath([a,[x,a[1]],[x,b[1]],b],[],[],false);";
+    if (style === 2) geometry = "var dx=b[0]-a[0],dy=b[1]-a[1];\n" +
+      "createPath([a,b],[[0,0],[-dx/3-dy/4,-dy/3+dx/4]],[[dx/3-dy/4,dy/3+dx/4],[0,0]],false);";
+    return "function endpoint(n){\n" +
+      "  try {\n" +
+      "    var l=thisLayer.effect(n)(1);\n" +
+      "    if(!l || l.index===thisLayer.index) return null;\n" +
+      "    var p=l.toComp(l.anchorPoint);\n" +
+      "    var q=thisLayer.fromComp([p[0],p[1]]);\n" +
+      "    return isFinite(q[0]) && isFinite(q[1]) ? [q[0],q[1]] : null;\n" +
+      "  } catch(e){return null;}\n}\n" +
+      'var a=endpoint("'+a+'"),b=endpoint("'+b+'");\n' +
+      "if(a && b){\n"+geometry+"\n}else{createPath([[0,0],[0,0]],[],[],false);}";
+  }
+
+  function validConnectionSpec(spec, language) {
+    var i;
+    if (!isSupportedTextEditorLanguage(language) || Object.prototype.toString.call(spec) !== "[object Array]" ||
+        spec.length !== 7) return false;
+    for (i=0; i<7; i++) {
+      if (typeof spec[i] !== "number" || !isFinite(spec[i]) || spec[i]<0 ||
+          (i<4 && spec[i] !== Math.floor(spec[i])) || (i>=4 && spec[i]>1000)) return false;
+    }
+    return spec[0]<=2 && spec[1]<=2 && spec[3]<=16777215 && spec[4]>=0.1 &&
+      ((spec[5]===0 && spec[6]===0) || (spec[5]>=0.1 && spec[6]>=0.1));
+  }
+
+  function createLayerConnections(comp, targets, spec, language) {
+    var names = {
+      "zh-CN":["图层连线","端点","连线"], "zh-TW":["圖層連線","端點","連線"],
+      en:["Layer connections","Endpoint","Line"], ja:["レイヤー接続","端点","接続線"],
+      ko:["레이어 연결","끝점","연결선"]
+    }[language];
+    var mode=spec[0], style=spec[1], center=spec[2], rgb=spec[3], n=targets.length;
+    var i, source, control, root, group, contents, stroke, dashes, path, node, shape;
+    var started=false, cleaned=true, refs=[], edges=[], indexes=[];
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    if (center>=n || (mode===2 && n<3)) return fail("invalid-selection");
+    for (i=0; i<n; i++) {
+      source=targets[i];
+      if (source.matchName==="ADBE Camera Layer" || source.matchName==="ADBE Light Layer" ||
+          !layerTransformProperty(source,"ADBE Anchor Point")) return fail("connectionAnchor");
+      if (mode===1) {
+        if (i!==center) edges.push([center,i]);
+      } else if (i>0) edges.push([i-1,i]);
+    }
+    if (mode===2) edges.push([n-1,0]);
+    try {
+      app.beginUndoGroup("NYAWORKS · "+names[0]);
+      started=true;
+      shape=comp.layers.addShape();
+      shape.name="Nya "+names[0];
+      shape.startTime=0;
+      shape.inPoint=0;
+      shape.outPoint=comp.duration;
+      // addShape changes all original layer indices. Bind only after insertion.
+      for (i=0; i<n; i++) {
+        control=shape.property("ADBE Effect Parade").addProperty("ADBE Layer Control");
+        control.name=names[1]+" "+(i+1);
+        control.property(1).setValue(targets[i].index);
+        refs.push(control.name);
+      }
+      root=shape.property("ADBE Root Vectors Group");
+      group=root.addProperty("ADBE Vector Group");
+      group.name=names[0];
+      contents=group.property("ADBE Vectors Group");
+      for (i=0; i<edges.length; i++) {
+        node=contents.addProperty("ADBE Vector Shape - Group");
+        node.name=names[2]+" "+(edges[i][0]+1)+" → "+(edges[i][1]+1);
+        indexes.push(node.propertyIndex);
+      }
+      stroke=contents.addProperty("ADBE Vector Graphic - Stroke");
+      stroke.property("ADBE Vector Stroke Color").setValue([((rgb>>16)&255)/255,((rgb>>8)&255)/255,(rgb&255)/255,1]);
+      stroke.property("ADBE Vector Stroke Width").setValue(spec[4]);
+      stroke.property("ADBE Vector Stroke Opacity").setValue(100);
+      if (spec[5]>0) {
+        dashes=stroke.property("ADBE Vector Stroke Dashes");
+        dashes.addProperty("ADBE Vector Stroke Dash 1");
+        dashes.addProperty("ADBE Vector Stroke Gap 1");
+        dashes.property("ADBE Vector Stroke Dash 1").setValue(spec[5]);
+        dashes.property("ADBE Vector Stroke Gap 1").setValue(spec[6]);
+      }
+      // Resolve indexed paths again after adding the shared stroke.
+      for (i=0; i<edges.length; i++) {
+        path=contents.property(indexes[i]).property("ADBE Vector Shape");
+        path.expression=connectionExpression(refs[edges[i][0]],refs[edges[i][1]],style);
+        if (!path.expressionEnabled || path.expressionError) throw new Error("connection-expression");
+      }
+      for (i=0; i<n; i++) targets[i].selected=false;
+      shape.selected=true;
+      return JSON.stringify({ok:true,count:edges.length});
+    } catch (error) {
+      if (shape) {
+        try { shape.remove(); } catch (cleanupError) { cleaned=false; }
+      }
+      for (i=0; i<n; i++) {
+        try { targets[i].selected=true; } catch (selectionError) { cleaned=false; }
+      }
+      return fail(cleaned ? "connectionFailed" : "partial");
+    } finally {
+      if (started) app.endUndoGroup();
+    }
+  }
+
+  function validMirrorSpec(spec, language) {
+    return isSupportedTextEditorLanguage(language) && Object.prototype.toString.call(spec)==="[object Array]" &&
+      spec.length===3 && (spec[0]===0 || spec[0]===1) && (spec[1]===0 || spec[1]===1) &&
+      typeof spec[2]==="number" && isFinite(spec[2]) && spec[2]>=-1 && Math.floor(spec[2])===spec[2];
+  }
+
+  function mirrorPositionProperties(layer) {
+    var p=layerTransformProperty(layer,"ADBE Position");
+    return p.dimensionsSeparated ? [p.getSeparationFollower(0),p.getSeparationFollower(1)] : [p];
+  }
+
+  function mirrorValue(prop, time) { return prop.valueAtTime(time,false); }
+
+  // Evaluate the actual parent chain in comp space before changing the layer stack.
+  function mirrorAnchor(layer, time) {
+    var p=[0,0], first=true, props, pos, anchor, scale, angle, x, y;
+    while (layer) {
+      props=mirrorPositionProperties(layer);
+      pos=props.length===1 ? mirrorValue(props[0],time) : [mirrorValue(props[0],time),mirrorValue(props[1],time)];
+      if (first) { p=[pos[0],pos[1]]; first=false; }
+      else {
+        anchor=mirrorValue(layerTransformProperty(layer,"ADBE Anchor Point"),time);
+        scale=mirrorValue(layerTransformProperty(layer,"ADBE Scale"),time);
+        angle=mirrorValue(layerTransformProperty(layer,"ADBE Rotate Z"),time)*Math.PI/180;
+        x=(p[0]-anchor[0])*scale[0]/100; y=(p[1]-anchor[1])*scale[1]/100;
+        p=[pos[0]+x*Math.cos(angle)-y*Math.sin(angle),pos[1]+x*Math.sin(angle)+y*Math.cos(angle)];
+      }
+      layer=layer.parent;
+    }
+    return p;
+  }
+
+  function mirrorControl(layer, source, label, created) {
+    var effects=layer.property("ADBE Effect Parade"), name="Nya "+label, i=1, control;
+    while (effects.property(name)) name="Nya "+label+" "+(++i);
+    control=effects.addProperty("ADBE Layer Control");
+    if (created) created.push(control);
+    control.name=name;
+    control.property(1).setValue(source.index);
+    return 'thisLayer.effect("'+name+'")(1)';
+  }
+
+  function mirrorExpression(prop, body) {
+    if (!prop || prop.canSetExpression===false) throw new Error("mirror-property");
+    prop.expression="var result=value;\ntry {\n"+body+"\n} catch (err) {result=value;}\nresult;";
+    if (!prop.expressionEnabled || prop.expressionError) throw new Error("mirror-expression");
+  }
+
+  function mirrorAxisCode(layer, reference, axis, label) {
+    if (!reference) return "var axis=thisComp."+(axis===0?"width":"height")+"/2;\n";
+    return "var ref="+mirrorControl(layer,reference,label)+";\nvar axis=ref.toComp(ref.anchorPoint)["+axis+"];\n";
+  }
+
+  function mirrorWritePosition(layer, point) {
+    var props=mirrorPositionProperties(layer);
+    if (props.length===1) props[0].setValue(point);
+    else { props[0].setValue(point[0]); props[1].setValue(point[1]); }
+  }
+
+  function mirrorLinkTransform(layer, original, names, reflected, axis, reference) {
+    var source=mirrorControl(layer,original,names[1]);
+    var axisCode=reflected ? mirrorAxisCode(layer,reference,axis,names[2]) : "";
+    var prefix="var src="+source+";\nif(src && src.index!==thisLayer.index){\n";
+    var props=mirrorPositionProperties(layer), i;
+    var position="var p=src.transform.position;\n"+axisCode;
+    if (reflected) position+="p=["+(axis===0?"2*axis-p[0],p[1]":"p[0],2*axis-p[1]")+"];\n";
+    for (i=0;i<props.length;i++) mirrorExpression(props[i],prefix+position+"result=p"+(props.length===1?"":"["+i+"]")+";\n}");
+    mirrorExpression(layerTransformProperty(layer,"ADBE Anchor Point"),prefix+"result=src.transform.anchorPoint;\n}");
+    mirrorExpression(layerTransformProperty(layer,"ADBE Scale"),prefix+"result=src.transform.scale;\n"+
+      (reflected?"if("+(axis===0?"true":"false")+") result="+(axis===0?"[-result[0],result[1]]":"[result[0],-result[1]]")+";\n":"")+"}");
+    mirrorExpression(layerTransformProperty(layer,"ADBE Rotate Z"),prefix+"result="+(reflected?"-":"")+"src.transform.rotation;\n}");
+    mirrorExpression(layerTransformProperty(layer,"ADBE Opacity"),prefix+"result=src.transform.opacity;\n}");
+  }
+
+  function createLayerMirrors(comp,targets,spec,language) {
+    var names={
+      "zh-CN":["镜像","镜像源","镜像参考","镜像轴","联动镜像","父级"],
+      "zh-TW":["鏡像","鏡像來源","鏡像參考","鏡像軸","連動鏡像","父層"],
+      en:["Mirror","Mirror source","Mirror reference","Mirror axis","Linked mirror","Parent"],
+      ja:["ミラー","ミラー元","ミラー基準","ミラー軸","連動ミラー","親"],
+      ko:["미러","미러 원본","미러 기준","미러 축","연동 미러","부모"]
+    }[language];
+    var axis=spec[0], linked=spec[1]===1, reference=spec[2]===-1?null:targets[spec[2]];
+    var sources=[], copies=[], generated=[], parents=[], proxies=[], rig=null, useRig=false;
+    var i, j, original, copy, node, props, point, pivot, position, code, started=false, cleaned=true;
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    function find(list, target) { for (var k=0;k<list.length;k++) if (list[k]===target) return k; return -1; }
+    function emptyTransform(name) {
+      var layer=comp.layers.addShape();
+      generated.push(layer); layer.name=name; layer.enabled=false; layer.shy=true;
+      layer.startTime=0; layer.inPoint=0; layer.outPoint=comp.duration;
+      return layer;
+    }
+    function parentFor(layer) {
+      if (!layer) return rig;
+      var k=find(sources,layer);
+      if (k!==-1) return copies[k];
+      k=find(parents,layer);
+      return k===-1 ? rig : proxies[k];
+    }
+    if (spec[2]>=targets.length || (reference && targets.length<2)) return fail("invalid-selection");
+    for (i=0;i<targets.length;i++) {
+      original=targets[i];
+      if (original===reference) continue;
+      for (node=original;node;node=node.parent) {
+        if (node.threeDLayer || node.matchName==="ADBE Camera Layer" || node.matchName==="ADBE Light Layer" ||
+            !layerTransformProperty(node,"ADBE Anchor Point") ||
+            (typeof AutoOrientType!=="undefined" && node.autoOrient!==undefined &&
+             node.autoOrient!==AutoOrientType.NO_AUTO_ORIENT)) return fail("mirror2D");
+      }
+      if (layerHasTrackMatteDependency(original)) return fail("matte");
+      if (original.adjustmentLayer || original.hasVideo===false) return fail("mirror2D");
+      sources.push(original);
+      if (original.parent) useRig=true;
+      if (!linked) {
+        props=mirrorPositionProperties(original);
+        props.push(layerTransformProperty(original,"ADBE Scale"),layerTransformProperty(original,"ADBE Rotate Z"));
+        for (j=0;j<props.length;j++) {
+          if (props[j].expressionEnabled) return fail("mirrorExpression");
+          if (props[j].numKeys>0) useRig=true;
+        }
+      }
+    }
+    if (!sources.length) return fail("multi");
+    if (!linked) {
+      pivot=reference ? mirrorAnchor(reference,comp.time)[axis] : (axis===0?comp.width:comp.height)/2;
+      if (!isFinite(pivot)) return fail("mirror2D");
+    }
+    if (useRig) for (i=0;i<sources.length;i++) {
+      for (node=sources[i].parent;node;node=node.parent)
+        if (find(sources,node)===-1 && find(parents,node)===-1) parents.push(node);
+    }
+    // Reverse ancestry so each hidden proxy's own parent proxy already exists.
+    parents.reverse();
+    try {
+      app.beginUndoGroup("NYAWORKS · "+names[linked?4:0]); started=true;
+      for (i=0;i<sources.length;i++) {
+        original=sources[i];copy=original.duplicate();
+        generated.push(copy);copies.push(copy);
+        copy.name=original.name+" · "+names[linked?4:0];
+        if (copy.hasAudio && copy.audioEnabled) copy.audioEnabled=false;
+      }
+      if (useRig) {
+        rig=emptyTransform("Nya "+names[3]);
+        layerTransformProperty(rig,"ADBE Anchor Point").setValue([0,0]);
+        layerTransformProperty(rig,"ADBE Scale").setValue(axis===0?[-100,100]:[100,-100]);
+        position=layerTransformProperty(rig,"ADBE Position");
+        if (position.dimensionsSeparated) position.dimensionsSeparated=false;
+        if (linked) {
+          code=mirrorAxisCode(rig,reference,axis,names[2]);
+          mirrorExpression(position,code+"result="+(axis===0?"[2*axis,0]":"[0,2*axis]")+";");
+        } else mirrorWritePosition(rig,axis===0?[2*pivot,0]:[0,2*pivot]);
+        for (i=0;i<parents.length;i++) proxies.push(emptyTransform("Nya "+names[5]+" · "+parents[i].name));
+        for (i=0;i<parents.length;i++) {
+          proxies[i].setParentWithJump(parentFor(parents[i].parent));
+          mirrorLinkTransform(proxies[i],parents[i],names,false,axis,null);
+        }
+      }
+      for (i=0;i<sources.length;i++) {
+        original=sources[i];copy=copies[i];
+        if (useRig) copy.setParentWithJump(parentFor(original.parent));
+        if (linked) mirrorLinkTransform(copy,original,names,!useRig,axis,reference);
+        else if (!useRig) {
+          props=mirrorPositionProperties(original);
+          point=props.length===1?props[0].value.slice(0):[props[0].value,props[1].value];
+          point[axis]=2*pivot-point[axis];
+          mirrorWritePosition(copy,point);
+          var scale=layerTransformProperty(copy,"ADBE Scale").value.slice(0);
+          scale[axis]=-scale[axis];
+          layerTransformProperty(copy,"ADBE Scale").setValue(scale);
+          var rotation=layerTransformProperty(copy,"ADBE Rotate Z");
+          rotation.setValue(-rotation.value);
+        }
+      }
+      for (i=0;i<targets.length;i++) targets[i].selected=false;
+      for (i=0;i<generated.length;i++) generated[i].selected=false;
+      for (i=0;i<copies.length;i++) copies[i].selected=true;
+      return JSON.stringify({ok:true,count:copies.length,linked:linked,helpers:generated.length-copies.length});
+    } catch (error) {
+      for (i=generated.length-1;i>=0;i--) try { generated[i].remove(); } catch (removeError) { cleaned=false; }
+      for (i=0;i<targets.length;i++) try { targets[i].selected=true; } catch (selectError) { cleaned=false; }
+      return fail(cleaned?"mirrorFailed":"partial");
+    } finally { if (started) app.endUndoGroup(); }
+  }
+
+  // Map all four source corners through the 2D hierarchy. toComp/fromComp
+  // belong to the expression engine and aren't required on JSX layer objects.
+  function distributionBounds(layer, time, axis) {
+    var r=readLayerBounds(layer,time), points, i, a=Infinity, b=-Infinity;
+    if (!r || r.width<0 || r.height<0 || !(r.width || r.height)) return null;
+    points=cropHierarchyCompPoints(layer,[
+      [r.left,r.top],[r.left+r.width,r.top],
+      [r.left+r.width,r.top+r.height],[r.left,r.top+r.height]
+    ],time);
+    if (!points) return null;
+    for (i=0;i<points.length;i++) {
+      a=Math.min(a,points[i][axis]);
+      b=Math.max(b,points[i][axis]);
+    }
+    return isFinite(a) && isFinite(b) ? {start:a,extent:b-a} : null;
+  }
+
+  // Invert the parent's two basis vectors, excluding translation.
+  function distributionStep(parent, time, axis) {
+    if (!parent) return axis===0 ? [1,0] : [0,1];
+    var basis=cropHierarchyCompPoints(parent,[[0,0],[1,0],[0,1]],time);
+    if (!basis) return null;
+    var a=basis[1][0]-basis[0][0], b=basis[1][1]-basis[0][1];
+    var c=basis[2][0]-basis[0][0], d=basis[2][1]-basis[0][1], det=a*d-b*c;
+    if (!isFinite(det) || Math.abs(det)<1e-10) return null;
+    return axis===0 ? [d/det,-b/det] : [-c/det,a/det];
+  }
+
+  function validLayoutSpec(key,s) {
+    if (Object.prototype.toString.call(s)!=="[object Array]" || s.length!==(key==="distributeLayers"?3:4)) return false;
+    for (var i=0;i<s.length;i++) if (typeof s[i]!=="number" || !isFinite(s[i])) return false;
+    if (key==="distributeLayers") return (s[0]===0 || s[0]===1) && (s[1]===0 || s[1]===1) && Math.abs(s[2])<=10000;
+    if (s[3]!==0 && s[3]!==1) return false;
+    if (key==="gridLayers") return s[0]>=1 && s[0]===Math.floor(s[0]) && Math.abs(s[1])<=10000 && Math.abs(s[2])<=10000;
+    return s[0]>0 && s[0]<=100000 && Math.abs(s[1])<=360 && s[2]!==0 && Math.abs(s[2])<=360;
+  }
+
+  // Positions are comp-space centers of transformed source rectangles, independent of anchor placement.
+  function layoutRect(layer,time) {
+    var x=distributionBounds(layer,time,0), y=distributionBounds(layer,time,1);
+    if (!x || !y) return null;
+    return {x:x.start+x.extent/2,y:y.start+y.extent/2,w:x.extent,h:y.extent};
+  }
+
+  function planLayout(items,comp,s,grid) {
+    var i,x=comp.width/2,y=comp.height/2,w=0,h=0,cols=s[0],angle;
+    if (grid) {
+      for (i=0;i<items.length;i++) {
+        w=Math.max(w,items[i].rect.w);
+        h=Math.max(h,items[i].rect.h);
+      }
+      w+=s[1]; h+=s[2];
+      x=s[3] ? x-(cols-1)*w/2 : items[0].rect.x;
+      y=s[3] ? y-(Math.ceil(items.length/cols)-1)*h/2 : items[0].rect.y;
+    }
+    for (i=0;i<items.length;i++) {
+      if (grid) {
+        items[i].x=x+(i%cols)*w;
+        items[i].y=y+Math.floor(i/cols)*h;
+      } else {
+        // A partial arc includes both endpoints. On a full circle the final slot would duplicate the first.
+        angle=(s[1]+s[2]*i/(Math.abs(s[2])===360 ? items.length : items.length-1))*Math.PI/180;
+        items[i].x=x+s[0]*Math.sin(angle);
+        items[i].y=y-s[0]*Math.cos(angle);
+        items[i].angle=angle;
+      }
+      if (!isFinite(items[i].x) || !isFinite(items[i].y)) return false;
+    }
+    return true;
+  }
+
+  function applyLayerDistribution(comp,targets,spec,language,key) {
+    var layout=key!=="distributeLayers", face=key==="radialLayers" && spec[3]===1;
+    var sx,sy,dx,dy,rot,scale,turn;
+    var axis=spec[0], fixed=spec[1]===1, items=[], writes=[], started=false, restored=true;
+    var i,j,k,layer,rect,props,node,depth,step,total=0,gap,cursor,item,delta,offset,p,old,next;
+    var title={"zh-CN":"空间分布","zh-TW":"空間分佈",en:"Distribute layers",ja:"レイヤー分布",ko:"레이어 분배"};
+    if (key==="gridLayers") title={"zh-CN":"网格排列","zh-TW":"網格排列",en:"Grid layout",ja:"グリッド配置",ko:"격자 배치"};
+    if (key==="radialLayers") title={"zh-CN":"环形排列","zh-TW":"環形排列",en:"Radial layout",ja:"円形配置",ko:"원형 배치"};
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    function write(change,value) {
+      if (change.key) change.prop.setValueAtKey(change.key,value);
+      else change.prop.setValue(value);
+    }
+    function update(property,index,before,after) {
+      if (!started) { app.beginUndoGroup("NYAWORKS · "+title[language]); started=true; }
+      var change={prop:property,key:index,old:before};
+      writes.push(change);
+      write(change,after);
+    }
+    try {
+      if (!layout && !fixed && targets.length<3) return fail("distributionMulti");
+      for (i=0;i<targets.length;i++) {
+        layer=targets[i];
+        if (layer.adjustmentLayer || layer.nullLayer || layer.hasVideo===false ||
+            layer.matchName==="ADBE Camera Layer" || layer.matchName==="ADBE Light Layer") return fail("distribution2D");
+        depth=0;
+        for (node=layer;node;node=node.parent) {
+          if (node.threeDLayer || (typeof AutoOrientType!=="undefined" && node.autoOrient!==undefined &&
+              node.autoOrient!==AutoOrientType.NO_AUTO_ORIENT)) return fail("distribution2D");
+          depth++;
+        }
+        props=mirrorPositionProperties(layer);
+        for (j=0;j<props.length;j++) if (!props[j] || props[j].expressionEnabled) return fail("distributionExpression");
+        if (layout) {
+          rect=layoutRect(layer,comp.time);
+          if (!rect || !distributionStep(layer.parent,comp.time,0)) return fail("distributionBounds");
+          rot=face ? layerTransformProperty(layer,"ADBE Rotate Z") : null;
+          if (face && (!rot || rot.expressionEnabled)) return fail("rotationBlocked");
+          items.push({layer:layer,props:props,depth:depth,rect:rect,rotation:rot});
+          continue;
+        }
+        rect=distributionBounds(layer,comp.time,axis);
+        step=distributionStep(layer.parent,comp.time,axis);
+        if (!rect || !step) return fail("distributionBounds");
+        items.push({layer:layer,props:props,depth:depth,step:step,start:rect.start,extent:rect.extent});
+        total+=rect.extent;
+      }
+      if (layout) {
+        if (!planLayout(items,comp,spec,key==="gridLayers")) return fail("distributionBounds");
+      } else {
+        items.sort(function(a,b){ return a.start-b.start || a.layer.index-b.layer.index; });
+        cursor=items[0].start;
+        item=items[items.length-1];
+        gap=fixed ? spec[2] : (item.start+item.extent-cursor-total)/(items.length-1);
+        for (i=0;i<items.length;i++) {
+          items[i].target=cursor;
+          cursor+=items[i].extent+gap;
+        }
+      }
+      // Re-measure children after moving a selected ancestor.
+      items.sort(function(a,b){ return a.depth-b.depth || a.layer.index-b.layer.index; });
+      for (i=0;i<items.length;i++) {
+        item=items[i];
+        if (layout) {
+          sx=distributionStep(item.layer.parent,comp.time,0);
+          sy=distributionStep(item.layer.parent,comp.time,1);
+          if (!sx || !sy) throw new Error("layout-parent");
+          if (face) {
+            // Map the outward direction into parent space, including mirrored/nonuniform parents.
+            dx=Math.sin(item.angle); dy=-Math.cos(item.angle);
+            scale=creationPropertyValueAtTime(layerTransformProperty(item.layer,"ADBE Scale"),comp.time);
+            p=item.rotation;
+            turn=Math.atan2(dx*sx[0]+dy*sy[0],-dx*sx[1]-dy*sy[1])*180/Math.PI +
+              (scale[1]<0?180:0) - creationPropertyValueAtTime(p,comp.time);
+            turn-=360*Math.round(turn/360);
+            if (!isFinite(turn)) throw new Error("layout-rotation");
+            if (Math.abs(turn)>0.000001) {
+              for (k=p.numKeys?1:0;k<=(p.numKeys||0);k++) {
+                old=k ? p.keyValue(k) : p.value;
+                update(p,k,old,old+turn);
+              }
+            }
+          }
+          rect=layoutRect(item.layer,comp.time);
+          dx=item.x-rect.x; dy=item.y-rect.y;
+          if (Math.abs(dx)<0.000001 && Math.abs(dy)<0.000001) continue;
+          offset=[dx*sx[0]+dy*sy[0],dx*sx[1]+dy*sy[1]];
+        } else {
+          delta=item.target-distributionBounds(item.layer,comp.time,axis).start;
+          if (Math.abs(delta)<0.000001) continue;
+          offset=[delta*item.step[0],delta*item.step[1]];
+        }
+        if (!isFinite(offset[0]) || !isFinite(offset[1])) throw new Error("distribution-delta");
+        for (j=0;j<item.props.length;j++) {
+          p=item.props[j];
+          if (item.props.length===2 && Math.abs(offset[j])<1e-8) continue;
+          for (k=p.numKeys?1:0;k<=p.numKeys;k++) {
+            old=k ? p.keyValue(k) : p.value;
+            if (item.props.length===1) {
+              next=old.slice(0);
+              next[0]+=offset[0]; next[1]+=offset[1];
+            } else next=old+offset[j];
+            update(p,k,old,next);
+          }
+        }
+      }
+      for (i=0;i<items.length;i++) {
+        if (layout) {
+          rect=layoutRect(items[i].layer,comp.time);
+          if (!rect || Math.abs(rect.x-items[i].x)>0.01 || Math.abs(rect.y-items[i].y)>0.01) throw new Error("layout-write");
+          continue;
+        }
+        rect=distributionBounds(items[i].layer,comp.time,axis);
+        if (!rect || Math.abs(rect.start-items[i].target)>0.01) throw new Error("distribution-write");
+      }
+      return JSON.stringify({ok:true,count:writes.length?targets.length:0});
+    } catch (error) {
+      for (i=writes.length-1;i>=0;i--) {
+        try { write(writes[i],writes[i].old); } catch (restoreError) { restored=false; }
+      }
+      return fail(restored?"distributionFailed":"partial");
+    } finally { if (started) app.endUndoGroup(); }
+  }
+
+  // In-memory clipboard. A paste uses frozen values, a link uses the original layer identity.
+  var propertyClipboard = null;
+  var propertyNames = ["ADBE Anchor Point","ADBE Position","ADBE Scale","ADBE Rotate Z","ADBE Opacity"];
+  var expressionNames = ["anchorPoint","position","scale","rotation","opacity"];
+
+  function propertyLayer(layer) {
+    return layer && !layer.threeDLayer && layer.hasVideo !== false &&
+      layer.matchName !== "ADBE Camera Layer" && layer.matchName !== "ADBE Light Layer";
+  }
+
+  function transferProperty(layer, index) {
+    var prop=layerTransformProperty(layer,propertyNames[index]);
+    return prop && !(index===1 && prop.dimensionsSeparated) ? prop : null;
+  }
+
+  function readTransformValues(layer,time) {
+    var values=[], selected=0, i, prop, v;
+    for (i=0;i<propertyNames.length;i++) {
+      prop=transferProperty(layer,i);
+      v=null;
+      if (prop) {
+        try {
+          v=prop.valueAtTime(time,false);
+          if (i<3) v=isFinite(v[0]) && isFinite(v[1]) ? [v[0],v[1]] : null;
+          else if (typeof v!=="number" || !isFinite(v)) v=null;
+          if (v!==null && prop.selected) selected|=1<<i;
+        } catch (unavailable) { v=null; }
+      }
+      values.push(v);
+    }
+    return {values:values,selectedMask:selected};
+  }
+
+  function transferLayerProperties(comp,targets,link) {
+    var clip=propertyClipboard, jobs=[], changed=[], controls=[], started=false, restored=true;
+    var i,j,layer,prop,before,next,job,item,sourceProp,effects,ref;
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    if (!clip) return fail("propertyEmpty");
+    if (link) {
+      try {
+        if (clip.comp!==comp || !clip.source.index || comp.layer(clip.source.index)!==clip.source ||
+            !propertyLayer(clip.source)) return fail("propertyMissing");
+        for (i=0;i<propertyNames.length;i++) {
+          if (!(clip.mask & (1<<i))) continue;
+          sourceProp=transferProperty(clip.source,i);
+          if (!sourceProp) return fail("propertyUnsupported");
+          if (sourceProp.expressionEnabled) return fail("propertyExpression");
+        }
+      } catch (missing) { return fail("propertyMissing"); }
+    }
+
+    // Preflight the entire selection before adding effects or touching transform values.
+    for (i=0;i<targets.length;i++) {
+      layer=targets[i];
+      if (layer===clip.source) continue;
+      if (!propertyLayer(layer)) return fail("propertyUnsupported");
+      if (link) {
+        effects=layer.property("ADBE Effect Parade");
+        if (!effects || (effects.canAddProperty && !effects.canAddProperty("ADBE Layer Control"))) return fail("propertyUnsupported");
+      }
+      job={layer:layer,items:[]};
+      for (j=0;j<propertyNames.length;j++) {
+        if (!(clip.mask & (1<<j))) continue;
+        prop=transferProperty(layer,j);
+        if (!prop || (link && !prop.canSetExpression)) return fail("propertyUnsupported");
+        if (prop.numKeys || prop.expressionEnabled || prop.expression) return fail("propertyProtected");
+        before=prop.value;
+        next=clip.values[j];
+        if (j<3 && before.length===3) next=[next[0],next[1],before[2]];
+        if (!link && (j<3 ? next[0]===before[0] && next[1]===before[1] : before===next)) continue;
+        job.items.push({prop:prop,before:before,next:next,index:j});
+      }
+      if (job.items.length) jobs.push(job);
+    }
+    if (targets.length===1 && targets[0]===clip.source) return fail("propertyTarget");
+    if (!jobs.length) return JSON.stringify({ok:true,count:0});
+    try {
+      app.beginUndoGroup(link ? "NYAWORKS · Link properties" : "NYAWORKS · Paste properties");
+      started=true;
+      for (i=0;i<jobs.length;i++) {
+        job=jobs[i];
+        if (link) ref=mirrorControl(job.layer,clip.source,"Property Source",controls);
+        for (j=0;j<job.items.length;j++) {
+          item=job.items[j];
+          changed.push(item);
+          if (link) {
+            mirrorExpression(item.prop,"var src="+ref+";\nif(src && src.index!==thisLayer.index) result=src.transform."+
+              expressionNames[item.index]+";");
+          } else item.prop.setValue(item.next);
+        }
+      }
+      return JSON.stringify({ok:true,count:jobs.length});
+    } catch (writeError) {
+      for (i=changed.length-1;i>=0;i--) {
+        try {
+          if (link) changed[i].prop.expression="";
+          else changed[i].prop.setValue(changed[i].before);
+        } catch (restoreError) { restored=false; }
+      }
+      for (i=controls.length-1;i>=0;i--) {
+        try { controls[i].remove(); } catch (removeError) { restored=false; }
+      }
+      return fail(restored ? "propertyFailed" : "partial");
+    } finally {
+      if (started) app.endUndoGroup();
+    }
+  }
+
+  function runLayerTool(key, token, value, reverse) {
+    // Offset icons submit one delta per selected layer in timeline order.
+    // Retain numeric intervals for older panels that are still open.
+    var planned = key === "offset" && arguments.length === 4 &&
+      (reverse === "playhead" || reverse === "fixed") && Object.prototype.toString.call(value) === "[object Array]";
+    var timing, attempted = -1, restored = true;
+    var comp, i, j, layer, parent, first, last, item, old, rows = [], all = [], targets = [], copies = [];
+    var changes = [], order, count = 0, started = false, allOn = true, prop, before, after, axis, slot;
+    var navigate = key === "locateLayerSource" || key === "openSourceFolder";
+    var move = key === "moveToLayer", destinations = [];
+    var editTime = key === "trimIn" || key === "trimOut" || key === "matchWorkArea" ||
+      key === "setDuration" || key === "splitLayer";
+    var marker = key === "addMarker";
+    var markerOpen = marker && arguments.length === 2 && (token === "edit" || token === "batch");
+    var markerApply = marker && arguments.length === 4 && typeof token === "string" && typeof reverse === "string" &&
+      Object.prototype.toString.call(value) === "[object Array]";
+    var connect = key === "connectLayers";
+    var connectOpen = connect && arguments.length === 2 && token === "settings";
+    var mirror = key === "mirrorLayers";
+    var mirrorOpen = mirror && arguments.length === 2 && token === "settings";
+    var distribute = key === "distributeLayers" || key === "gridLayers" || key === "radialLayers";
+    var distributeOpen = distribute && arguments.length === 3 && token === "settings";
+    var copying=key==="copyProperties", transfer=key==="pasteProperties" || key==="linkProperties";
+    var modal = copying || ((mirror || connect) && token !== "quick") || distribute || markerOpen || markerApply || move || key === "setDuration" || key === "setLabel" || key === "sortLayers" || key === "linkParent" ||
+      key === "chainParent" || key === "offset";
+    var arrange = move || key === "moveUp" || key === "moveDown" || key === "toTop" ||
+      key === "toBottom" || key === "reverseOrder" || key === "sortLayers";
+    var toggle = key === "visibility" ? "enabled" : "";
+    var binding = key === "linkParent" || key === "chainParent" || key === "unlinkParent";
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    function done() { return JSON.stringify({ok:true,count:count}); }
+    function change(target, field, next) {
+      if (target[field] !== next) changes.push({target:target,field:field,next:next});
+    }
+    try {
+      if (key === "soloLayers") {
+        if (arguments.length !== 1 && !(arguments.length === 2 && token === "label")) return fail("invalid-selection");
+        comp = app.project && app.project.activeItem;
+        if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+        return runExclusiveSolo(comp, token === "label");
+      }
+      if (connect && !connectOpen && (arguments.length !== 4 || typeof token !== "string" ||
+          (token !== "quick" && !/^\d+-\d+$/.test(token)) || !validConnectionSpec(value,reverse))) return fail("invalid-selection");
+      if (mirror && !mirrorOpen && (arguments.length !== 4 || typeof token !== "string" ||
+          (token !== "quick" && !/^\d+-\d+$/.test(token)) || !validMirrorSpec(value,reverse) ||
+          (token === "quick" && (value[0]!==0 || value[1]!==0 || value[2]!==-1)))) return fail("invalid-selection");
+      if (distribute && !isSupportedTextEditorLanguage(distributeOpen ? value : reverse)) return fail("invalid-selection");
+      if (distribute && !distributeOpen && (arguments.length !== 4 || typeof token !== "string" || !/^\d+-\d+$/.test(token) ||
+          !validLayoutSpec(key,value))) return fail("invalid-selection");
+      if (typeof key !== "string" || (!transfer && !mirror && !connect && !distribute && !editTime && !navigate && !modal && !arrange && !toggle && !binding &&
+          key !== "duplicateLayer" && key !== "randomLabel" && key !== "addMarker" &&
+          key !== "flipX" && key !== "flipY")) return fail("invalid-selection");
+      if (planned && typeof token !== "string") return fail("invalid-selection");
+      if (!mirror && !connect && !distribute && !planned && !markerOpen && !markerApply && !(marker && arguments.length === 2 && token === "remove") &&
+          arguments.length !== 1 && (!modal || arguments.length !== 4 ||
+          typeof value !== "number" || !isFinite(value) || value !== Math.floor(value) ||
+          typeof reverse !== "boolean" || typeof token !== "string")) return fail("invalid-selection");
+      comp = app.project && app.project.activeItem;
+      if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+      for (i = 1; i <= comp.numLayers; i++) {
+        layer = comp.layer(i);
+        all.push(layer);
+        if (!layer.selected) {
+          if (move) destinations.push({index:i,name:layer.name,locked:layer.locked});
+          continue;
+        }
+        if (!navigate && layer.locked) return fail("locked");
+        targets.push(layer);
+        if (toggle && !layer[toggle]) allOn = false;
+        if (modal) rows.push({index:i,name:layer.name});
+      }
+      if (!targets.length) return fail("no-selected-layer");
+      if (transfer) return transferLayerProperties(comp,targets,key==="linkProperties");
+      if (copying && (targets.length!==1 || !propertyLayer(targets[0]))) return fail("propertySource");
+      if (distribute && targets.length<2) return fail("multi");
+      if (navigate) return navigateLayerSource(comp, targets, key === "openSourceFolder");
+      if (move && !destinations.length) return fail("noDestination");
+      if (targets.length < 2 && (connect || key === "sortLayers" || key === "reverseOrder" ||
+          key === "linkParent" || key === "chainParent")) return fail("multi");
+
+      if (key === "offset") {
+        if (!(comp.frameDuration > 0) || !(comp.duration > 0)) return fail("range");
+        timing = {playhead:comp.time / comp.frameDuration, end:comp.duration / comp.frameDuration,
+          display:typeof comp.displayStartFrame === "number" ? comp.displayStartFrame :
+            Math.round((comp.displayStartTime || 0) / comp.frameDuration)};
+        for (i = 0; i < targets.length; i++) {
+          rows[i].inFrame = targets[i].inPoint / comp.frameDuration;
+          rows[i].outFrame = targets[i].outPoint / comp.frameDuration;
+        }
+      }
+
+      if (modal) {
+        if (arguments.length === 1 || markerOpen || connectOpen || mirrorOpen || distributeOpen) {
+          var markerMode = token;
+          if (key === "setDuration" && !(comp.frameDuration > 0)) return fail("timeSpan");
+          token = String(new Date().getTime()) + "-" + (++toolSerial);
+          toolReview = {token:token, key:key, comp:comp, layers:targets, rows:rows, size:all.length,
+            duration:comp.frameDuration, timing:timing, states:[]};
+          if (move) {
+            toolReview.all = all;
+            toolReview.destinations = destinations;
+          }
+          for (i = 0; i < targets.length; i++) {
+            layer = targets[i];
+            toolReview.states.push([layer.parent,layer.startTime,layer.inPoint,layer.outPoint,layer.label]);
+          }
+          if (copying) {
+            var snapshot=readTransformValues(targets[0],comp.time);
+            toolReview.time=comp.time;
+            toolReview.values=snapshot.values;
+            return JSON.stringify({ok:true,key:key,token:token,compName:comp.name,rows:rows,
+              values:snapshot.values,selectedMask:snapshot.selectedMask});
+          }
+          if (distribute) toolReview.time=comp.time;
+          if (markerOpen) return reviewLayerMarkers(comp,targets,toolReview,markerMode);
+          if (key === "setDuration") {
+            return JSON.stringify({ok:true,key:key,token:token,compName:comp.name,rows:rows,
+              frameDuration:comp.frameDuration,
+              initialFrames:Math.max(1,Math.round((targets[0].outPoint-targets[0].inPoint)/comp.frameDuration))});
+          }
+          return JSON.stringify({ok:true,key:key,token:token,compName:comp.name,rows:rows,timing:timing,
+            destinations:move ? destinations : undefined});
+        }
+        old = toolReview;
+        if (!old || old.comp !== comp || old.token !== token || old.key !== key || old.size !== all.length ||
+            old.duration !== comp.frameDuration || old.layers.length !== targets.length) return fail("stale");
+        if ((copying || distribute) && old.time!==comp.time) return fail("stale");
+        if (planned && (!old.timing || timing.end !== old.timing.end || timing.display !== old.timing.display ||
+            (reverse === "playhead" && timing.playhead !== old.timing.playhead))) return fail("stale");
+        if (planned && value.length !== targets.length) return fail("invalid-selection");
+        if (move) {
+          for (i = 0; i < destinations.length; i++) {
+            item = destinations[i];
+            if (old.all[item.index - 1] !== all[item.index - 1] ||
+                old.destinations[i].index !== item.index || old.destinations[i].name !== item.name ||
+                old.destinations[i].locked !== item.locked) return fail("stale");
+          }
+          if (value < 1 || value > all.length || all[value - 1].selected) return fail("invalid-selection");
+        }
+        for (i = 0; i < targets.length; i++) {
+          item = old.states[i]; layer = targets[i];
+          if (old.layers[i] !== layer || old.rows[i].index !== layer.index || old.rows[i].name !== layer.name ||
+              item[0] !== layer.parent || item[1] !== layer.startTime || item[2] !== layer.inPoint ||
+              item[3] !== layer.outPoint || item[4] !== layer.label) return fail("stale");
+        }
+        if ((key === "setDuration" && (value < 1 || reverse)) ||
+            (key === "setLabel" && (value < 0 || value > 16 || reverse)) ||
+            (key === "sortLayers" && (value < 0 || value > 5 || (value === 5 && reverse))) ||
+            (key === "linkParent" && (value < 0 || value >= targets.length || reverse)) ||
+            (key === "chainParent" && value !== 0) ||
+            (key === "offset" && !planned && (value === 0 || Math.abs(value) > 99999))) return fail("invalid-selection");
+        toolReview = null;
+      }
+
+      if (copying) {
+        if (value<1 || value>31 || reverse) return fail("invalid-selection");
+        var current=readTransformValues(targets[0],comp.time);
+        for (i=0;i<propertyNames.length;i++) {
+          if (!(value & (1<<i))) continue;
+          if (old.values[i]===null) return fail("propertyUnsupported");
+          if (JSON.stringify(current.values[i])!==JSON.stringify(old.values[i])) return fail("stale");
+          count++;
+        }
+        propertyClipboard={comp:comp,source:targets[0],mask:value,values:old.values};
+        return done();
+      }
+      if (distribute) {
+        if (key==="gridLayers" && value[0]>targets.length) return fail("invalid-selection");
+        return applyLayerDistribution(comp,targets,value,reverse,key);
+      }
+      if (mirror) return createLayerMirrors(comp,targets,value,reverse);
+      if (connect) return createLayerConnections(comp,targets,value,reverse);
+      if (marker) return writeLayerMarkers(comp,targets,token || "add",value,reverse,old);
+      if (editTime) return runLayerTiming(comp,targets,key,value);
+      if (arrange) {
+        order = layerToolOrder(key, all, targets, value, reverse);
+        first = all.length; last = -1;
+        for (i = 0; i < all.length; i++) {
+          if (order[i] === all[i]) continue;
+          first = Math.min(first,i); last = i;
+          if (order[i].selected) count++;
+        }
+        if (!count) return done();
+        for (i = first; i <= last; i++) if (layerHasTrackMatteDependency(all[i])) return fail("matte");
+      } else if (key === "duplicateLayer") {
+        for (i = 0; i < targets.length; i++) {
+          if (layerHasTrackMatteDependency(targets[i])) return fail("matte");
+        }
+      } else if (binding) {
+        if (key === "chainParent" && reverse) targets.reverse();
+        first = key === "linkParent" ? targets[value] : targets[0];
+        if (key !== "unlinkParent") {
+          // The retained root must not already descend from a proposed child.
+          for (parent = first.parent; parent; parent = parent.parent) {
+            if (parent.selected) return fail("cycle");
+          }
+        }
+        for (i = 0; i < targets.length; i++) {
+          layer = targets[i];
+          if (key !== "unlinkParent" && layer === first) continue;
+          parent = key === "unlinkParent" ? null : key === "linkParent" ? first : targets[i-1];
+          change(layer,"parent",parent);
+        }
+      } else {
+        for (i = 0; i < targets.length; i++) {
+          layer = targets[i];
+          if (toggle) change(layer,toggle,!allOn);
+          else if (key === "setLabel") change(layer,"label",value);
+          else if (key === "randomLabel") {
+            slot = 1 + Math.floor(Math.random() * (layer.label ? 15 : 16));
+            if (layer.label && slot >= layer.label) slot++;
+            change(layer,"label",slot);
+          } else if (key === "offset") {
+            var delta = planned ? value[i] : (reverse ? targets.length - 1 - i : i) * value;
+            if (typeof delta !== "number" || !isFinite(delta)) return fail("invalid-selection");
+            if (Math.abs(delta) < 0.0000001) continue;
+            after = layer.startTime + delta * comp.frameDuration;
+            if (!isFinite(after) || Math.abs(after) > 10800) return fail("range");
+            changes.push({target:layer,field:"startTime",next:after,before:layer.startTime});
+          } else {
+            prop = layer.property("ADBE Transform Group");
+            prop = prop && prop.property("ADBE Scale");
+            if (!prop || prop.numKeys || prop.expressionEnabled) return fail("scale");
+            before = prop.value; axis = key === "flipX" ? 0 : 1;
+            if (!before || before.length < 2 || !isFinite(before[axis])) return fail("scale");
+            after = before.slice(0); after[axis] *= -1;
+            if (after[axis] !== before[axis]) changes.push({scale:prop,next:after});
+          }
+        }
+      }
+      if (!arrange && key !== "duplicateLayer" && !changes.length) return done();
+      app.beginUndoGroup("NYAWORKS " + key);
+      started = true;
+      if (arrange) {
+        // Work backwards from stable neighbours. Never call a move method on an unselected layer.
+        for (i = order.length - 1; i >= 0; i--) {
+          layer = order[i];
+          if (!layer.selected) continue;
+          if (i === order.length - 1) {
+            if (layer.index !== order.length) layer.moveToEnd();
+          } else if (layer.index + 1 !== order[i+1].index) layer.moveBefore(order[i+1]);
+        }
+        for (i = 0; i < order.length; i++) if (order[i].index !== i+1) return fail("partial");
+      } else if (key === "duplicateLayer") {
+        for (i = targets.length - 1; i >= 0; i--) copies.push(targets[i].duplicate());
+        for (i = 0; i < targets.length; i++) targets[i].selected = false;
+        for (i = 0; i < copies.length; i++) copies[i].selected = true;
+        count = copies.length;
+      } else {
+        for (j = 0; j < changes.length; j++) {
+          item = changes[j];
+          if (item.scale) item.scale.setValue(item.next);
+          else {
+            attempted = j;
+            item.target[item.field] = item.next;
+            if (key === "offset" && Math.abs(item.target.startTime - item.next) > 0.000001) throw new Error("offset-write");
+          }
+          count++;
+        }
+      }
+      return done();
+    } catch (error) {
+      if (started && key === "offset") {
+        for (; attempted >= 0; attempted--) {
+          item = changes[attempted];
+          try {
+            if (item.target.startTime !== item.before) item.target.startTime = item.before;
+            if (Math.abs(item.target.startTime - item.before) > 0.000001) restored = false;
+          } catch (restoreError) { restored = false; }
+        }
+        return fail(restored ? "host-error" : "partial");
+      }
+      return fail(started ? "partial" : "host-error");
+    } finally {
+      if (started) app.endUndoGroup();
+    }
+  }
+
+  var renameReview = null, renameSerial = 0;
+  function runLayerRename(token, encodedNames) {
+    var comp, layer, old, row, i, name, parts, review, rows = [], changes = [];
+    var applying = arguments.length > 0, started = false, attempted = 0, restored = true;
+    function fail(reason) { return JSON.stringify({ok:false, reason:reason}); }
+    try {
+      comp = app.project && app.project.activeItem;
+      if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+      if (applying) {
+        review = renameReview;
+        if (!review || review.token !== token || review.comp !== comp || review.id !== comp.id ||
+            review.rows.length !== comp.numLayers) return fail("stale-rename");
+        if (typeof encodedNames !== "string" || !encodedNames) return fail("invalid-rename");
+        parts = encodedNames.split("|");
+      }
+      var target = 0;
+      for (i = 1; i <= comp.numLayers; i++) {
+        layer = comp.layer(i);
+        if (!(layer.id > 0)) return fail("missing-layer-id");
+        row = {id:layer.id, index:i, name:layer.name, selected:!!layer.selected, locked:!!layer.locked};
+        if (!applying) {
+          rows.push(row);
+          continue;
+        }
+        old = review.rows[i-1];
+        if (old.id !== row.id || old.name !== row.name || old.selected !== row.selected ||
+            old.locked !== row.locked) return fail("stale-rename");
+        if (!row.selected || row.locked) continue;
+        if (target >= parts.length) return fail("invalid-rename");
+        name = decodeURIComponent(parts[target++]);
+        if (name === row.name) continue;
+        if (!/\S/.test(name) || /[\x00-\x1f\u2028\u2029]/.test(name)) return fail("invalid-rename");
+        changes.push({layer:layer, before:row.name, after:name});
+      }
+      if (!applying) {
+        token = String(new Date().getTime()) + "-" + (++renameSerial);
+        renameReview = {comp:comp, id:comp.id, token:token, rows:rows};
+        return JSON.stringify({ok:true, token:token, compName:comp.name, rows:rows});
+      }
+      if (target !== parts.length || !changes.length) return fail("invalid-rename");
+      renameReview = null;
+      app.beginUndoGroup("NYAWORKS Batch Rename");
+      started = true;
+      for (i = 0; i < changes.length; i++) {
+        attempted++;
+        changes[i].layer.name = changes[i].after;
+        if (changes[i].layer.name !== changes[i].after) throw new Error("rename-write");
+      }
+      return JSON.stringify({ok:true, count:changes.length});
+    } catch (error) {
+      for (i = attempted - 1; i >= 0; i--) {
+        try {
+          if (changes[i].layer.name !== changes[i].before) changes[i].layer.name = changes[i].before;
+          if (changes[i].layer.name !== changes[i].before) restored = false;
+        } catch (restoreError) { restored = false; }
+      }
+      return fail(restored ? "rename-failed" : "rename-rollback-failed");
+    } finally {
+      if (started) app.endUndoGroup();
+    }
+  }
+
+  var reviewedLockComp = null;
+  function runLayerLocks(kind, compId, ids, select) {
+    var locking = kind === "lockSelected", apply = typeof ids !== "undefined";
+    var comp, layer, i, key, parts, wanted = {}, rows = [], targets = [], selected = [];
+    var undoStarted = false, attempted = 0;
+    function fail(reason) { return JSON.stringify({ok:false, reason:reason}); }
+    function setSelection(item, value) {
+      item.selected = value;
+      if (item.selected !== value) throw new Error("selection-write");
+    }
+    if (!locking && kind !== "locked" && kind !== "unlockAll") return fail("invalid-selection");
+    try {
+      comp = app.project && app.project.activeItem;
+      if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+      if (apply) {
+        if (locking || typeof ids !== "string" || !ids || typeof select !== "boolean") return fail("invalid-selection");
+        if (comp !== reviewedLockComp || comp.id !== compId) return fail("stale-locks");
+        parts = ids.split(",");
+        for (i = 0; i < parts.length; i++) {
+          key = "id" + parts[i];
+          if (!/^[1-9][0-9]*$/.test(parts[i]) || wanted[key]) return fail("invalid-selection");
+          wanted[key] = true;
+        }
+      }
+      for (i = 1; i <= comp.numLayers; i++) {
+        layer = comp.layer(i);
+        if (layer.locked) {
+          if (locking) continue;
+          if (apply) {
+            if (wanted["id" + layer.id]) targets.push(layer);
+          } else {
+            if (!(layer.id > 0)) return fail("lock-failed");
+            rows.push({id:layer.id, index:i, name:layer.name});
+          }
+        } else if ((locking || select) && layer.selected) {
+          if (locking) targets.push(layer);
+          else selected.push(layer);
+        }
+      }
+      if (!locking && !apply) {
+        reviewedLockComp = comp;
+        if (!rows.length) return fail("no-locked");
+        return JSON.stringify({ok:true, compId:comp.id, compName:comp.name, layers:rows});
+      }
+      if (apply && targets.length !== parts.length) return fail("stale-locks");
+      if (!targets.length) return fail("no-selected-layer");
+      app.beginUndoGroup(locking ? "NYAWORKS Lock Layers" : "NYAWORKS Unlock Layers");
+      undoStarted = true;
+      for (i = 0; i < targets.length; i++) {
+        layer = targets[i];
+        attempted++;
+        if (locking) setSelection(layer, false);
+        layer.locked = locking;
+        if (layer.locked !== locking) throw new Error("lock-write");
+        if (!locking && select) setSelection(layer, true);
+      }
+      for (i = 0; i < selected.length; i++) setSelection(selected[i], false);
+      reviewedLockComp = null;
+      return JSON.stringify({ok:true, count:targets.length});
+    } catch (error) {
+      for (i = attempted - 1; i >= 0; i--) {
+        layer = targets[i];
+        try { if (!locking && select && layer.selected) layer.selected = false; } catch (ignoredClear) {}
+        try { if (layer.locked === locking) layer.locked = !locking; } catch (ignoredLock) {}
+        try { if (locking) layer.selected = true; } catch (ignoredRestore) {}
+      }
+      if (undoStarted) {
+        for (i = 0; i < selected.length; i++) {
+          try { selected[i].selected = true; } catch (ignoredSelection) {}
+        }
+      }
+      return fail("lock-failed");
+    } finally {
+      if (undoStarted) app.endUndoGroup();
+    }
+  }
+
+  function runLayerSelection(kind, mode) {
+    var allowed = "|text|solid|shape|adjustment|null|camera|light|precomp|all|invert|clear|current|before|after|work|image|video|audio|source|label|threeD|twoD|guide|parent|ancestors|children|descendants|siblings|family|root|keys|expression|effect|mask|blur|remap|collapse|solo|hidden|";
+    var layers = [null], previous = [false], desired = [false], changed = [], seeds = 0;
+    var comp, layer, i, match, matches = 0, count = 0, refs = {}, index;
+    function fail(reason) { return JSON.stringify({ok:false, reason:reason}); }
+    if (typeof kind !== "string" || !/^[a-zA-Z]+$/.test(kind) || allowed.indexOf("|" + kind + "|") < 0 ||
+        (mode !== "replace" && mode !== "add" && mode !== "remove" && mode !== "filter") ||
+        ((kind === "clear" || kind === "invert") && mode !== "replace")) return fail("invalid-selection");
+    try {
+      comp = app.project && app.project.activeItem;
+      if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+      for (i = 1; i <= comp.numLayers; i++) {
+        layer = comp.layer(i);
+        layers[i] = layer;
+        previous[i] = !!layer.selected;
+        if (previous[i] && !layer.locked) seeds++;
+      }
+      if (/^(source|label|parent|ancestors|children|descendants|siblings|family)$/.test(kind)) {
+        if (!seeds) return fail("no-selected-layer");
+        refs = selectionReferences(layers, previous, kind);
+      }
+      if ((mode === "filter" || mode === "remove") && !seeds) return fail("no-selected-layer");
+      for (i = 1; i < layers.length; i++) {
+        layer = layers[i];
+        if (layer.locked) {
+          if (kind === "family" && refs["i" + i]) return fail("family-locked");
+          desired[i] = previous[i];
+        } else {
+          match = !!selectionMatches(layer, kind, comp, refs);
+          if (match && ((mode !== "filter" && mode !== "remove") || previous[i])) matches++;
+          // ExtendScript can miscompile chained conditional expressions.
+          if (kind === "clear") desired[i] = false;
+          else if (kind === "invert") desired[i] = !previous[i];
+          else if (mode === "add") desired[i] = previous[i] || match;
+          else if (mode === "remove") desired[i] = previous[i] && !match;
+          else if (mode === "filter") desired[i] = previous[i] && match;
+          else desired[i] = match;
+        }
+        if (desired[i]) count++;
+      }
+      if (!matches && kind !== "clear") return fail("no-match");
+      // Add first so the entire current selection is never cleared on a partial failure.
+      for (var pass = 0; pass < 2; pass++) {
+        for (i = 1; i < layers.length; i++) {
+          if (previous[i] === desired[i] || desired[i] !== (pass === 0)) continue;
+          changed.push(i);
+          layers[i].selected = desired[i];
+          if (layers[i].selected !== desired[i]) throw new Error("selection-write");
+        }
+      }
+      return JSON.stringify({ok:true, count:count});
+    } catch (error) {
+      for (i = changed.length - 1; i >= 0; i--) {
+        index = changed[i];
+        try { layers[index].selected = previous[index]; } catch (ignored) {}
+      }
+      return fail("selection-failed");
     }
   }
 
@@ -4688,7 +6398,7 @@
   }
 
   $.global.NYAWORKS = {
-    version: "0.1.0-alpha.1-dev",
+    version: "0.1.10",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,
@@ -4707,6 +6417,10 @@
     ,addSearchEffect: addSearchEffect
     ,setAnchorPoint: setAnchorPoint
     ,getActionContext: getActionContext
+    ,runLayerSelection: runLayerSelection
+    ,runLayerTool: runLayerTool
+    ,runLayerRename: runLayerRename
+    ,runLayerLocks: runLayerLocks
     ,runLayerAction: runLayerAction
     ,getHostRevision: getHostRevision
     ,getLastShapePseudoTrace: getLastShapePseudoTrace

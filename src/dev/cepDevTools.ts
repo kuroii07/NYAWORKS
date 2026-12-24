@@ -14,8 +14,6 @@ type ReloadableCepEnvironment = {
   };
 };
 
-const EXPECTED_HOST_REVISION = "precompose-copy-host-20261018-4";
-
 export function reloadCepHostScript(
   environment: ReloadableCepEnvironment =
     typeof window === "undefined"
@@ -31,10 +29,23 @@ export function reloadCepHostScript(
   return new Promise((resolve) => {
     try {
       const path = encodeURIComponent(root);
-      const script = `(function(){try{` +
-        `$.evalFile(new File(decodeURIComponent("${path}") + "/host/index.jsx"));` +
-        `return JSON.stringify({ok:NYAWORKS.getHostRevision()==="${EXPECTED_HOST_REVISION}"});` +
-        `}catch(error){return '{"ok":false}';}}())`;
+      // The in-memory panel can be older than the files on disk. Verify that
+      // this evaluation installed a fresh Host API, even on same-version reloads.
+      const script = `(function(){try{
+        var previous = $.global.NYAWORKS;
+        var file = new File(decodeURIComponent("${path}") + "/host/index.jsx");
+        if (!file.exists) return '{"ok":false}';
+        $.evalFile(file);
+        var host = $.global.NYAWORKS;
+        var ok = !!host && host !== previous &&
+          typeof host.getHostRevision === "function" &&
+          typeof host.getActionContext === "function" &&
+          typeof host.runLayerRename === "function" &&
+          typeof host.runLayerTool === "function" &&
+          typeof host.runLayerLocks === "function" &&
+          typeof host.runLayerSelection === "function";
+        return ok ? '{"ok":true}' : '{"ok":false}';
+      }catch(error){return '{"ok":false}';}}())`;
       runtime.evalScript(script, (result) => {
         try {
           resolve((JSON.parse(result) as { ok?: unknown }).ok === true);

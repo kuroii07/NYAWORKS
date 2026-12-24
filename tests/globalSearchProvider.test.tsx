@@ -318,6 +318,40 @@ describe("GlobalSearchProvider", () => {
     expect(bridgeActions).toEqual([]);
   });
 
+  it("routes marker modifiers and sorting aliases through the existing actions", async () => {
+    const runs: unknown[]=[];
+    const value=await renderProviders(createSearchBridge(),new MemoryStorage(),{
+      run:async(actionId,options)=>{runs.push({actionId,options});return {success:true,message:"ok"};}
+    });
+    for(const name of ["按标签排序","按类型排序","随机排列"]) {
+      expect(value.search(name).some(item=>item.actionId==="layer.tools.sortLayers")).toBe(true);
+    }
+    const connector=value.search("放射连线").find(i=>i.actionId==="layer.tools.connectLayers")!;
+    expect(connector).toBeTruthy();
+    await act(async()=>{await value.executeItem(connector,false,undefined,true);});
+    expect(runs.pop()).toMatchObject({actionId:"layer.tools.connectLayers",options:{layerTool:{connection:"settings"}}});
+    const mirror=value.search("联动镜像").find(item=>item.actionId==="layer.tools.mirrorLayers")!;
+    expect(mirror).toBeTruthy();
+    await act(async()=>{await value.executeItem(mirror,false,undefined,true);});
+    expect(runs.pop()).toMatchObject({actionId:"layer.tools.mirrorLayers",options:{layerTool:{mirror:"settings"}}});
+    const item=value.search("图层标记").find(i=>i.actionId==="layer.tools.addMarker")!;
+    await act(async()=>{await value.executeItem(item,false,"batch");});
+    expect(runs).toEqual([{actionId:"layer.tools.addMarker",options:{layerTool:{marker:"batch"}}}]);
+  });
+
+  it("passes Ctrl to the same solo command from search", async () => {
+    const runs: unknown[] = [];
+    const value = await renderProviders(createSearchBridge(), new MemoryStorage(), {
+      run: async (actionId, options) => {
+        runs.push({actionId,options});
+        return { success:true, message:"ok" };
+      }
+    });
+    const item = value.index.items.find(i => i.actionId === "layer.tools.soloLayers")!;
+    await act(async () => { await value.executeItem(item,true); });
+    expect(runs).toEqual([{actionId:"layer.tools.soloLayers", options:{layerModifier:"ctrl"}}]);
+  });
+
   it("discovers alignment actions and executes them in smart mode", async () => {
     const storage = new MemoryStorage();
     const runs: Array<{ actionId: string; options: unknown }> = [];
