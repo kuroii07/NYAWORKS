@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useActionService } from "../actions/ActionServiceProvider";
 import { getLayerFailureMessage } from "../actions/layerFeedback";
-import { layerToolId, needsDialog, toolGroups } from "../actions/definitions/layerTools";
+import { layerToolId, needsDialog, toolGroups, isPropertyDialog } from "../actions/definitions/layerTools";
 import { isToolReview, markerShortcut, type LayerToolOptions, type LayerToolReview } from "../actions/layerTools";
 import type { ActionResult } from "../actions/types";
 import { layerToolIcons } from "../icons/actionIcons";
@@ -64,6 +64,11 @@ export function useLayerTools(onChanged?:()=>void) {
       return;
     }
     if (typeof count !== "number") return toast.error(copy.home.layerFeedback.hostError);
+    if (isPropertyDialog(key) && key!=="copyProperties") {
+      toast.info((count ? propertyCopy.done[key] : layerToolCopy.unchanged)[locale].replace("{n}",String(count)));
+      if (count) onChanged?.();
+      return;
+    }
     if (key==="copyProperties" || key==="pasteProperties" || key==="linkProperties") {
       const message=key==="copyProperties" ? propertyCopy.copied :
         !count ? layerToolCopy.unchanged : key==="pasteProperties" ? propertyCopy.pasted : propertyCopy.linked;
@@ -130,9 +135,9 @@ export function useLayerTools(onChanged?:()=>void) {
   const dialog = review && (review.key==="distributeLayers" || review.key==="gridLayers" || review.key==="radialLayers"
     ? <LayerDistributionDialog key={review.token} review={review} pending={pending} onClose={close}
         onApply={options=>run(review.key,options)}/>
-    : review.key==="copyProperties"
+    : "values" in review
     ? <LayerPropertyDialog key={review.token} review={review} pending={pending} onClose={close}
-        onApply={options=>run("copyProperties",options)}/>
+        onApply={options=>run(review.key,options)}/>
     : review.key==="offset"
     ? <LayerOffsetDialog key={review.token} review={review} pending={pending} trigger={offsetTrigger.current}
         onClose={close} onRun={options=>run("offset",options)}/>
@@ -241,6 +246,7 @@ function LayerOptions({review,pending,onClose,onApply}:{
   const valid=choice>=0;
   const direction = key==="sortLayers" ? [t("asc"),t("desc")] : [t("first"),t("last")];
   const ordered=reverse ? [...rows].reverse() : rows;
+  const sortOrder=review.key==="sortLayers" ? review.orders[choice][reverse && choice!==5 ? 1 : 0] : null;
   const selected=layerPageCopy.selected[locale].replace("{n}",String(rows.length));
   if (review.key==="moveToLayer") {
     const term=query.trim().toLowerCase();
@@ -267,7 +273,7 @@ function LayerOptions({review,pending,onClose,onApply}:{
       </div>
     </AppDialog>;
   }
-  return <AppDialog className="layer-options" title={layerToolLabels[key][locale]}
+  return <AppDialog className={sortOrder?"layer-options layer-sort":"layer-options"} title={layerToolLabels[key][locale]}
     description={layerToolHints[key]?.[locale]} onClose={onClose}
     secondaryAction={{label:selectionCopy.cancel[locale],onClick:onClose}}
     primaryAction={{label:t("apply"),disabled:pending || !valid,
@@ -285,8 +291,9 @@ function LayerOptions({review,pending,onClose,onApply}:{
       </button>)}
     </div>}
     {key==="sortLayers" && <div className="layer-options__sort">
-      {([t("name"),t("inPoint"),t("outPoint"),t("byLabel"),t("byType"),t("shuffle")]).map((label,i)=>
-        <button key={i} type="button" aria-pressed={choice===i} onClick={()=>setChoice(i)}>{label}</button>)}
+      {([t("name"),t("inPoint"),t("outPoint"),t("byLabel"),t("byType"),t("shuffle"),
+        t("byNumber"),t("byLength"),t("bySource")]).map((label,i)=>
+        <button key={i} type="button" disabled={pending} aria-pressed={choice===i} onClick={()=>setChoice(i)}>{label}</button>)}
     </div>}
     {key==="sortLayers" && (choice===3 || choice===4) &&
       <div className="layer-options__note">{choice===3?t("labelOrder"):
@@ -294,6 +301,16 @@ function LayerOptions({review,pending,onClose,onApply}:{
     {key!=="linkParent" && key!=="setLabel" && !(key==="sortLayers" && choice===5) && <div className="layer-options__choices">
       {direction.map((label,i)=><button type="button" key={i} aria-pressed={reverse===!!i} onClick={()=>setReverse(!!i)}>{label}</button>)}
     </div>}
+    {sortOrder && (choice===6 || choice===8) && <div className="layer-options__note">{t(choice===6?"numberOrder":"sourceOrder")}</div>}
+    {sortOrder && <section className="layer-sort__preview" aria-label={t("sortPreview")}>
+      <header><strong>{t("sortPreview")}</strong><span>{t("sortIndex")}</span></header>
+      <div key={choice+"-"+reverse} className="layer-options__rows" tabIndex={0}>
+        {sortOrder.map((source,dest)=><div key={source} className={source===dest?"":"is-moved"}>
+          <span title={rows[source].name}>{rows[source].name}</span>
+          <small>#{rows[source].index}</small> → <b>#{rows[dest].index}</b>
+        </div>)}
+      </div>
+    </section>}
     {key==="chainParent" && <div className="layer-options__rows">
       {ordered.map((row,i)=><div key={row.index}><small>{row.index}</small><span title={row.name}>{row.name}</span>
         <b>{i ? "← #"+ordered[i-1].index : "—"}</b>

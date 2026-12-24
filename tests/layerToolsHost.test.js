@@ -8,6 +8,7 @@ import { createActionRunner } from "../src/actions/runner";
 import { createCepHostExecutor } from "../src/actions/executors";
 import { layerTools,layerToolId,toolGroups } from "../src/actions/definitions/layerTools";
 import { offsetPlan } from "../src/layers/offset";
+import { isToolReview } from "../src/actions/layerTools";
 const source=readFileSync("public/host/index.jsx","utf8");
 describe("native connections",()=>{
   function setup(selected="BDE",fault=""){
@@ -158,6 +159,77 @@ describe("transform clipboard",()=>{
     const select=names=>f.layers.forEach(l=>{l.selected=names.includes(l.name);});
     return {...f,effects,prop,select,copy:mask=>f.apply("copyProperties",mask)};
   }
+  it("unlinks only exact generated expressions and freezes evaluated values",()=>{
+    const {call,copy,apply,select,prop,layers:[a,b,c,d,e],undo}=setup();
+    copy(10);select("CE");call("linkProperties");
+    const rotation=prop(c,rot);
+    rotation.valueAtTime=(t,raw)=>raw?0:58;
+    prop(e,rot).expression+=" // custom";
+    prop(e,opacity).expression="value * 0.5";
+    expect(call("unlinkProperties")).toMatchObject({values:[null,[30,15,0].slice(0,2),null,58,null],counts:[0,2,0,1,0]});
+    expect(apply("unlinkProperties",8)).toEqual({ok:true,count:1});
+    expect(rotation.value).toBe(58);expect(rotation.expression).toBe("");
+    expect(prop(e,rot).expressionEnabled).toBe(true);
+    expect(prop(c,pos).expressionEnabled).toBe(true);
+    expect(apply("unlinkProperties",2)).toEqual({ok:true,count:2});
+    expect(call("unlinkProperties").reason).toBe("propertyNoLinks");
+    expect(undo).toEqual([1,0,1,0,1,0]);
+  });
+  it("resets only common static fields, including parent and layer-specific defaults",()=>{
+    const {call,apply,select,prop,layers:[a,b,c],undo}=setup();
+    a.width=140;a.height=80;c.parent=a;c.nullLayer=true;
+    select("AC");
+    prop(c,opacity).expression="value";prop(c,opacity).expressionEnabled=false;
+    prop(c,rot).value=27;
+    expect(call("resetProperties")).toMatchObject({values:[[70,40],[150,100],[100,100],0,null],mixedMask:3});
+    expect(apply("resetProperties",18).reason).toBe("invalid-selection");
+    expect(apply("resetProperties",3).count).toBe(2);
+    expect(prop(a,pos).value).toEqual([150,100,0]);
+    expect(prop(c,pos).value).toEqual([0,0,0]);
+    expect(prop(c,rot).value).toBe(27);
+    expect(apply("resetProperties",3).count).toBe(0);
+    expect(undo).toEqual([1,0]);
+    select("AB");expect(call("resetProperties").values[1]).toBeNull();
+    select("AD");expect(call("resetProperties").values[1]).toBeNull();
+  });
+  it("requires exactly two layers, previews both and swaps selected static fields",()=>{
+    const {call,apply,select,prop,layers:[a,b,c],undo}=setup();
+    expect(call("swapProperties").reason).toBe("propertyPair");
+    select("ACE");expect(call("swapProperties").reason).toBe("propertyPair");
+    select("AC");prop(a,opacity).value=55;prop(a,rot).value=90;
+    const review=call("swapProperties");
+    expect(review.values[1]).toEqual([10,5]);expect(review.other[1]).toEqual([30,15]);
+    expect(call("swapProperties",review.token,18,false)).toEqual({ok:true,count:2});
+    expect(prop(a,pos).value).toEqual([30,15,0]);expect(prop(c,pos).value).toEqual([10,5,0]);
+    expect(prop(c,opacity).value).toBe(55);expect(prop(a,rot).value).toBe(90);
+    expect(apply("swapProperties",4).count).toBe(0);
+    expect(undo).toEqual([1,0]);
+  });
+  it.each(["resetProperties","swapProperties","unlinkProperties"])("rejects stale, invalid and replayed %s edits",key=>{
+    const {call,select,copy,prop,layers:[a,b,c],comp}=setup();
+    copy(2);select("CE");if(key==="unlinkProperties")call("linkProperties");
+    const open=()=>call(key).token;
+    let token=open();comp.time++;
+    expect(call(key,token,2,false).reason).toBe("stale");
+    token=open();prop(c,pos).value[0]++;
+    expect(call(key,token,2,false).reason).toBe("stale");
+    for (const v of [0,32,1.2,-2]) expect(call(key,open(),v,false).reason).toBe("invalid-selection");
+    token=open();expect(call(key,token,2,false).ok).toBe(true);
+    expect(call(key,token,2,false).reason).toBe("stale");
+    c.locked=true;expect(call(key).reason).toBe("locked");
+    c.locked=false;c.threeDLayer=true;expect(call(key).reason).toBe("propertyUnsupported");
+  });
+  it.each(["resetProperties","swapProperties","unlinkProperties"])("rolls back %s on a late write failure",key=>{
+    const {call,select,copy,apply,prop,layers:[a,b,c,d,e],undo}=setup();
+    copy(2);select("CE");if(key==="unlinkProperties")call("linkProperties");
+    const p=prop(e,pos),old=p.setValue;
+    p.setValue=function(){this.setValue=old;throw Error("write");};
+    expect(apply(key,2).reason).toBe("propertyFailed");
+    expect(prop(c,pos).value).toEqual([30,15,0]);
+    expect(prop(c,pos).expressionEnabled).toBe(key==="unlinkProperties");
+    expect(p.expressionEnabled).toBe(key==="unlinkProperties");
+    expect(undo.slice(-2)).toEqual([1,0]);
+  });
   it("freezes only chosen values, skips the source and supports repeated pastes",()=>{
     const {layers:[a,b,c,d,e],call,prop,select,copy,undo}=setup();
     prop(a,rot).value=37;
@@ -277,6 +349,49 @@ describe("advanced markers and ordering",()=>{
     expect(b.keyTime(2)).toBe(1.75);
     expect(b.keyValue(2)).toEqual(a.keyValue(2));
   });
+  it("aligns marker copies to selected in points and respects occupied, layer and comp boundaries",()=>{
+    const f=fixture("ACD"),[a,fixed,b,c]=f.layers;
+    a.inPoint=1;b.inPoint=2;b.outPoint=3;c.inPoint=7.5;c.outPoint=9;
+    [0.5,1,1.25,1.5,2].forEach(t=>a.marker.setValueAtTime(t,{comment:"M"+t,label:3,duration:.2,url:"page"}));
+    b.marker.setValueAtTime(2.25,new MarkerValue("keep"));
+    const copy=()=>f.call("addMarker",f.call("addMarker","batch").token,[5,0,0,1,1,0],"");
+    expect(copy()).toMatchObject({count:4,skipped:6});
+    expect(b.marker.keyTime(1)).toBe(2);
+    expect(b.marker.keyValue(2).comment).toBe("keep");
+    expect(b.marker.keyValue(3)).toEqual(a.marker.keyValue(4));
+    expect(c.marker.keyTime(2)).toBe(7.75);
+    expect(fixed.marker.numKeys).toBe(0);
+    expect(copy()).toMatchObject({count:0,skipped:10});
+    expect(f.undo).toEqual([1,0]);
+  });
+  it("numbers per time slot across layers through the CEP bridge, preserving padding and conflicts",async()=>{
+    const f=fixture("AC"),[a,,c]=f.layers;
+    a.marker.setValueAtTime(1.4,new MarkerValue("keep"));
+    const evalScript=(script,cb)=>cb(runInNewContext(script,{NYAWORKS:f.host}));
+    const runner=createActionRunner({registry:coreActionRegistry,executors:{host:createCepHostExecutor({__adobe_cep__:{evalScript}})}});
+    const context={hostAvailable:true,activeComp:true,selectedLayers:2,selectedKeys:0};
+    const run=layerTool=>runner.run(layerToolId("addMarker"),context,{layerTool});
+    const review=await run({marker:"batch"});
+    const opts={marker:"apply",token:review.data.token,mode:"interval",comment:"拍_",label:6,frames:5,step:10,count:3};
+    for(const numberStart of ["","1.2","0000000","-1"]) expect((await run({...opts,numberStart})).success).toBe(false);
+    expect((await run({...opts,numberStart:"009"})).data).toMatchObject({count:5,skipped:1});
+    expect(a.marker.v).toMatchObject({comment:"拍_009",label:6,duration:.2});
+    expect(a.marker.keyValue(2).comment).toBe("keep");
+    expect(c.marker.keyValue(2).comment).toBe("拍_010");
+    for (const l of [a,c]) expect(l.marker.keyValue(3).comment).toBe("拍_011");
+  });
+  it("rejects invalid numbering and stale in points before writing",()=>{
+    const f=fixture("AB");
+    f.layers[0].marker.setValueAtTime(2,new MarkerValue("source"));
+    const token=f.call("addMarker","batch").token;
+    for(const args of [[1,0,0,1,1,0,-1,2],[1,0,0,1,1,0,100,2],[1,0,0,1,1,0,1,7],[5,0,0,1,1,0,1,1]]) {
+      expect(f.call("addMarker",token,args,"").ok).toBe(false);
+    }
+    const next=f.call("addMarker","batch").token;
+    f.layers[1].inPoint=.5;
+    expect(f.call("addMarker",next,[5,0,0,1,1,0],"").reason).toBe("stale");
+    expect(f.undo).toEqual([]);
+  });
   it("places regular, in-point and last-frame markers without replacing existing keys",()=>{
     const f=fixture("B"), m=f.layers[1].marker;
     const apply=(mode,count=1)=>f.call("addMarker",f.call("addMarker","batch").token,[mode,2,0,10,count,0],"X");
@@ -309,6 +424,54 @@ describe("advanced markers and ordering",()=>{
     expect(f.call("addMarker",token,[0,1,0,1,1,0],"new").ok).toBe(false);
     expect(f.layers[0].marker.v.comment).toBe("original");
     expect(f.undo).toEqual([1,0]);
+  });
+  it("compares the final digit run without rounding, keeps ties stable and leaves missing numbers last",()=>{
+    const f=fixture("ABCDEF");
+    const names=["Logo 10","v3 cut 02","Logo 2","Title","9007199254740993","9007199254740992"];
+    f.layers.forEach((l,i)=>l.name=names[i]);
+    const review=f.call("sortLayers");
+    expect(review.orders[6]).toEqual([[1,2,0,5,4,3],[4,5,0,1,2,3]]);
+    expect(f.undo).toEqual([]);
+    expect(f.call("sortLayers",review.token,6,false).ok).toBe(true);
+    expect(f.layers.map(l=>l.name)).toEqual(review.orders[6][0].map(i=>names[i]));
+  });
+  it("uses duration instead of out point and ignores floating point noise",()=>{
+    const f=fixture("BDE");
+    Object.assign(f.layers[1],{inPoint:1,outPoint:4});
+    Object.assign(f.layers[3],{inPoint:4.1,outPoint:5.1});
+    Object.assign(f.layers[4],{inPoint:0,outPoint:1});
+    expect(f.apply("sortLayers",7).ok).toBe(true);
+    expect(f.names()).toBe("ADCEBF");
+  });
+  it("uses project source names, keeps sourceless layers last and rejects stale previews",()=>{
+    const f=fixture("BDE");
+    f.layers[3].source={name:"z"};
+    f.layers[4].source={name:"A"};
+    const review=f.call("sortLayers");
+    expect(review.orders[8]).toEqual([[2,1,0],[1,2,0]]);
+    f.layers[3].source.name="a";
+    expect(f.call("sortLayers",review.token,8,false).reason).toBe("stale");
+    expect(f.undo).toEqual([]);
+    expect(f.apply("sortLayers",8).ok).toBe(true);
+    expect(f.names()).toBe("ADCEBF");
+  });
+  it("rejects changed types, malformed permutations and invalid modes",()=>{
+    const f=fixture("AB"),review=f.call("sortLayers");
+    expect(isToolReview(review)).toBe(true);
+    review.orders[0][0]=[0,0];
+    expect(isToolReview(review)).toBe(false);
+    f.layers[0].nullLayer=true;
+    expect(f.call("sortLayers",review.token,4,false).reason).toBe("stale");
+    expect(f.apply("sortLayers",9).reason).toBe("invalid-selection");
+    expect(f.undo).toEqual([]);
+  });
+  it("applies the exact preview even for shuffle across noncontiguous slots",()=>{
+    const f=fixture("BDEF"),review=f.call("sortLayers");
+    const selected=f.layers.filter(l=>l.selected);
+    const expected=review.orders[5][0].map(i=>selected[i]);
+    expect(f.call("sortLayers",review.token,5,false).ok).toBe(true);
+    expect(f.layers.filter(l=>l.selected)).toEqual(expected);
+    expect(f.layers[2].name).toBe("C");
   });
   it("uses numeric labels with stable ties even in descending order",()=>{
     const f=fixture("BDE");
@@ -495,6 +658,58 @@ describe("visible-bound layer distribution",()=>{
 });
 
 describe("layer timing",()=>{
+  it.each([["extendToStart",0,4],["extendToEnd",1,8],["extendBoth",0,8]])("extends only the requested ends with %s",(key,start,end)=>{
+    const f=fixture("ACD");
+    f.comp.displayStartTime=3600;
+    f.comp.time=3.2;
+    Object.assign(f.layers[0],{startTime:-2,inPoint:1});
+    Object.assign(f.layers[2],{inPoint:-1,outPoint:10});
+    Object.assign(f.layers[3],{inPoint:1,outPoint:4});
+    expect(f.call(key)).toMatchObject({ok:true,count:2});
+    expect(f.layers[0]).toMatchObject({inPoint:start,outPoint:end,startTime:-2,selected:true});
+    expect(f.layers[1]).toMatchObject({inPoint:0,outPoint:4,selected:false});
+    expect(f.layers[2]).toMatchObject({inPoint:-1,outPoint:10});
+    expect(f.layers[3]).toMatchObject({inPoint:start,outPoint:end});
+    expect(f.call(key)).toMatchObject({ok:true,count:0});
+    expect(f.undo).toEqual([1,0]);
+  });
+  it("retains either overhang and uses the exact exclusive end at fractional rates",()=>{
+    const f=fixture("AB");
+    f.comp.frameDuration=1001/30000;
+    f.comp.duration=245*f.comp.frameDuration;
+    f.layers[0].inPoint=-2;
+    Object.assign(f.layers[1],{inPoint:1,outPoint:10});
+    expect(f.call("extendBoth").count).toBe(2);
+    expect(f.layers[0]).toMatchObject({inPoint:-2,outPoint:f.comp.duration});
+    expect(f.layers[1]).toMatchObject({inPoint:0,outPoint:10});
+  });
+  it.each([[1,8,100],[0,7,100],[0,8,-100]])("rejects insufficient or reversed source spans (%s, %s, %s) before writing",(startTime,duration,stretch)=>{
+    const f=fixture("AB");
+    Object.assign(f.layers[1],{inPoint:2,startTime,stretch,source:{duration}});
+    expect(f.call("extendBoth").reason).toBe("sourceRange");
+    expect(f.layers[0].outPoint).toBe(4);
+    expect(f.undo).toEqual([]);
+  });
+  it("extends stills, time-remapped layers and stretched sources within range",()=>{
+    const f=fixture("ABC");
+    f.layers[0].source={duration:1,mainSource:{isStill:true}};
+    Object.assign(f.layers[1],{source:{duration:1},timeRemapEnabled:true});
+    Object.assign(f.layers[2],{source:{duration:4},stretch:200});
+    expect(f.call("extendBoth").count).toBe(3);
+    expect(f.layers.slice(0,3).every(l=>l.outPoint===8)).toBe(true);
+  });
+  it("checks locks and rolls back both endpoints when a later write fails",()=>{
+    const f=fixture("AB");
+    for(const layer of f.layers.slice(0,2)) layer.inPoint=1;
+    f.layers[1].locked=true;
+    expect(f.call("extendBoth").reason).toBe("locked");
+    expect(f.undo).toEqual([]);
+    f.layers[1].locked=false;
+    Object.defineProperty(f.layers[1],"outPoint",{get:()=>4,set:()=>{}});
+    expect(f.call("extendBoth").reason).toBe("timeWrite");
+    expect(f.layers.slice(0,2).every(l=>l.inPoint===1 && l.outPoint===4)).toBe(true);
+    expect(f.undo).toEqual([1,0]);
+  });
   it.each([["trimIn",1,4],["trimOut",0,1.04],["matchWorkArea",1,3]])("applies %s to selected layers without shifting their content",(key,start,end)=>{
     const f=fixture("AC");
     f.layers[0].startTime=-2;
@@ -922,16 +1137,18 @@ describe("layer tools in the ExtendScript host",()=>{
   });
   it("routes all layer tools from the registry through the real executor into the mock host",async()=>{
     expect(Object.values(toolGroups).flat().sort()).toEqual([...layerTools].sort());
-    expect(layerTools.length).toBe(34);
+    expect(layerTools.length).toBe(40);
     const context={hostAvailable:true,activeComp:true,selectedLayers:3,selectedKeys:0};
     for(const key of layerTools){
       const properties=toolGroups.properties.includes(key);
-      const {host,layers,comp,apply}=properties?fixture("A"):toolGroups.arrangement.includes(key)?spatial("BDE"):fixture();
+      const {host,layers,comp,apply,call}=properties?fixture("A"):toolGroups.arrangement.includes(key)?spatial("BDE"):fixture();
       if(properties){
         installMirrorFixture(comp,layers);
         if(key!=="copyProperties"){
           expect(apply("copyProperties",2).ok).toBe(true);
           layers[0].selected=false;layers[2].selected=true;
+          if(key==="swapProperties") layers[4].selected=true;
+          if(key==="unlinkProperties") expect(call("linkProperties").count).toBe(1);
         }
       } else if(key==="mirrorLayers") installMirrorFixture(comp,layers);
       else if(!toolGroups.arrangement.includes(key)) installShapeFixture(comp,layers);
@@ -941,8 +1158,8 @@ describe("layer tools in the ExtendScript host",()=>{
       const result=await runner.run(layerToolId(key),context);
       expect(result.success,key+" "+JSON.stringify(result.error)).toBe(true);
       if(result.data.token){
-        const next=await runner.run(layerToolId(key),context,{layerTool:key==="copyProperties"
-          ? {propertyMask:14,token:result.data.token}
+        const next=await runner.run(layerToolId(key),context,{layerTool:properties
+          ? {propertyMask:2,token:result.data.token}
           : key==="distributeLayers"
           ? {distribution:"apply",axis:"x",mode:"fixed",spacing:16,token:result.data.token}
           : key==="gridLayers" ? {arrange:key,token:result.data.token,columns:2,gapX:12,gapY:4,center:true}
@@ -968,6 +1185,63 @@ describe("layer tools in the ExtendScript host",()=>{
     expect(f.layers.filter(l=>l.name==="C"||l.name==="E")).toHaveLength(2);
     expect(f.layers.filter(l=>l.selected).map(l=>l.name)).toEqual(["C · 镜像","E · 镜像"]);
     expect(f.undo).toEqual([1,0]);
+  });
+  it("sends a fractional axis shift through CEP and reflects about the reference anchor",async()=>{
+    const f=fixture("CE"),mock=installMirrorFixture(f.comp,f.layers);
+    const evalScript=(script,cb)=>cb(runInNewContext(script,{NYAWORKS:f.host}));
+    const runner=createActionRunner({registry:coreActionRegistry,executors:{host:createCepHostExecutor({__adobe_cep__:{evalScript}})}});
+    const context={hostAvailable:true,activeComp:true,selectedLayers:2,selectedKeys:0};
+    const run=layerTool=>runner.run(layerToolId("mirrorLayers"),context,{languageId:"en",layerTool});
+    const review=await run({mirror:"settings"});
+    const opts={mirror:"create",token:review.data.token,axis:"x",linked:false,reference:1};
+    for(const offset of [NaN,Infinity,30001,null,"1",1.123]) expect((await run({...opts,offset})).success).toBe(false);
+    expect((await run({...opts,offset:-12.25})).success).toBe(true);
+    const copy=f.layers.find(l=>l.selected);
+    expect(mock.transforms.get(copy)["ADBE Position"].value).toEqual([45.5,15,0]);
+    expect(f.undo).toEqual([1,0]);
+  });
+  it("offsets the reflection parent once for keyframed layers",()=>{
+    const f=fixture("B"),mock=installMirrorFixture(f.comp,f.layers);
+    const review=f.call("mirrorLayers","settings");
+    expect(f.call("mirrorLayers",review.token,[1,0,-1,15.5],"en").helpers).toBe(1);
+    const rig=f.layers.find(l=>l.name==="Nya Mirror axis");
+    expect(rig.property("ADBE Transform Group").property("ADBE Position").value).toEqual([0,231]);
+  });
+  it("evaluates linked vertical reflection, including scale and a moving reference",()=>{
+    const f=fixture("CE"),mock=installMirrorFixture(f.comp,f.layers);
+    const review=f.call("mirrorLayers","settings");
+    expect(f.call("mirrorLayers",review.token,[1,1,1,-20],"en").ok).toBe(true);
+    const tr=mock.transforms.get(f.layers.find(l=>l.selected));
+    let y=100;
+    const env={value:null,thisLayer:{index:1,effect:name=>()=>name.includes("reference")?{toComp:()=>[0,y]}:
+      {index:2,transform:{position:[10,30],scale:[90,110]}}}};
+    const read=name=>runInNewContext(tr["ADBE "+name].expression,env);
+    expect(read("Position")).toEqual([10,130]);
+    expect(read("Scale")).toEqual([90,-110]);
+    y=80;expect(read("Position")).toEqual([10,90]);
+  });
+  it("applies linked comp offsets only on the root of the mirrored hierarchy",()=>{
+    const f=fixture("CE"),mock=installMirrorFixture(f.comp,f.layers);
+    f.layers[4].parent=f.layers[2];
+    const review=f.call("mirrorLayers","settings");
+    expect(f.call("mirrorLayers",review.token,[0,1,-1,7.5],"en").ok).toBe(true);
+    const [parent,child]=f.layers.filter(l=>l.selected);
+    expect(child.parent).toBe(parent);
+    const pos=l=>l.property("ADBE Transform Group").property("ADBE Position").expression;
+    expect(runInNewContext(pos(parent.parent),{value:null,thisComp:{width:300}})).toEqual([315,0]);
+    expect(pos(child)).not.toContain("axis");
+  });
+  it("rejects malformed axis offsets and unsupported references before duplicating",()=>{
+    const f=fixture("CE");installMirrorFixture(f.comp,f.layers);
+    for (const offset of [Infinity,NaN,"1",null,-30001,.001]) {
+      const r=f.call("mirrorLayers","settings");
+      expect(f.call("mirrorLayers",r.token,[0,0,-1,offset],"en").reason).toBe("invalid-selection");
+    }
+    expect(f.call("mirrorLayers","quick",[0,0,-1,5],"en").ok).toBe(false);
+    f.layers[4].threeDLayer=true;
+    const r=f.call("mirrorLayers","settings");
+    expect(f.call("mirrorLayers",r.token,[0,1,1,5],"en").reason).toBe("mirror2D");
+    expect(f.undo).toEqual([]);
   });
   it("opens settings and creates linked mirrors with stable layer controls",()=>{
     const f=fixture("BDE"),mock=installMirrorFixture(f.comp,f.layers);

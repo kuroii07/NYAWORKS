@@ -56,7 +56,7 @@ it("keeps all commands in a section in one grid, including the final partial row
 it("pins every type of layer action to the active layout and runs shortcuts after remount",async()=>{
   const calls=await render();
   const ids=Array.from(document.querySelectorAll<HTMLElement>(".layer-group [data-home-tool]"),el=>el.dataset.homeTool);
-  expect(new Set(ids).size).toBe(67);
+  expect(new Set(ids).size).toBe(73);
   for(const id of ids) {
     if (!isKnownHomeToolId(id)) throw Error("Missing "+id);
     for(const lang of LANGUAGE_IDS) expect(UI_COPY[lang].home.toolLabels[id]).toBeTruthy();
@@ -83,11 +83,13 @@ it("inserts timing after order without resetting an existing layout or duplicati
     .toEqual(["create","order","time","display","manage","transform","arrangement","properties","spatial"]);
   expect(ui("[data-layer-section=display]").hasAttribute("open")).toBe(false);
   expect(document.querySelectorAll("[data-home-tool=offset]")).toHaveLength(1);
-  const ids=["trimIn","trimOut","matchWorkArea","setDuration","splitLayer","offset"];
+  const ids=["trimIn","trimOut","matchWorkArea","setDuration","splitLayer","offset","extendToStart","extendToEnd","extendBoth"];
   expect(Array.from(document.querySelectorAll<HTMLElement>("[data-layer-section=time] [data-home-tool]"),el=>el.dataset.homeTool)).toEqual(ids);
   for(const id of ids) await pin(id);
   const run=await render(true);
-  for(const button of Array.from(document.querySelectorAll<HTMLButtonElement>(".tool-group:first-child .tool-button"))){
+  const favorites=Array.from(document.querySelectorAll(".tool-group")).slice(0,2);
+  expect(favorites.map(group=>group.querySelectorAll(".tool-button").length)).toEqual([8,1]);
+  for(const button of favorites.flatMap(group=>Array.from(group.querySelectorAll<HTMLButtonElement>(".tool-button")))){
     await act(async()=>button.click());
   }
   expect(run.mock.calls.map(([id])=>id)).toEqual(ids.map(id=>"layer.tools."+id));
@@ -147,6 +149,28 @@ it("connects immediately, opens settings on right click and passes the chosen ce
   const home=await render(true);
   await act(async()=>{ui(".tool-group:first-child .tool-button").dispatchEvent(new MouseEvent("click",{bubbles:true,shiftKey:true}));});
   expect(home).toHaveBeenCalledWith("layer.tools.connectLayers",{languageId:"zh-CN",layerTool:{connection:"settings"}});
+});
+
+it("previews signed mirror shifts, validates, resets and submits axis offsets",async()=>{
+  const run=await render();
+  run.mockResolvedValueOnce({success:true,message:"",data:{key:"mirrorLayers",token:"16-1",compName:"Comp",
+    rows:[{index:1,name:"Title"}]}});
+  await act(async()=>ui("[data-home-tool=mirrorLayers]").dispatchEvent(new MouseEvent("click",{bubbles:true,shiftKey:true})));
+  const apply=ui(".layer-mirror .app-dialog__button--primary") as HTMLButtonElement;
+  const input=ui(".layer-mirror__offset input") as HTMLInputElement;
+  const change=(v:string)=>act(()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,v);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  for(const v of ["","-","1e3","0.005","30001"]) {change(v);expect(apply.disabled).toBe(true);}
+  change("+0.29");expect(ui(".layer-mirror__delta strong").textContent).toBe("→ 0.58 px");
+  act(()=>ui(".layer-mirror__offset button").click());
+  expect(input.value).toBe("0");
+  change("-20.25");act(()=>ui(".layer-mirror__group button:nth-child(2)").click());
+  expect(ui(".layer-mirror__delta strong").textContent).toBe("↑ 40.5 px");
+  await act(async()=>apply.click());
+  expect(run).toHaveBeenCalledWith("layer.tools.mirrorLayers",{languageId:"zh-CN",layerTool:{
+    mirror:"create",token:"16-1",axis:"y",linked:false,reference:-1,offset:-20.25}});
 });
 
 it("opens mirror settings on Shift-click and right-click, then creates linked copies",async()=>{
@@ -214,6 +238,40 @@ it("blocks invalid batches and disables copying without a marker source",async()
   expect(run).toHaveBeenCalledWith("layer.tools.addMarker",{layerTool:{marker:"apply",token:"15-1",mode:"out",step:1,count:1,label:0,frames:0,comment:""}});
 });
 
+async function openBatchMarkers() {
+  const run=await render();
+  run.mockResolvedValueOnce({success:true,message:"",data:{key:"addMarker",mode:"batch",token:"15-1",
+    compName:"Main",rows:[{index:1,name:"A"},{index:2,name:"B"}],sourceCount:2,common:{label:0,frames:0,comment:""}}});
+  await act(async()=>{ui("[data-home-tool=addMarker]").dispatchEvent(new MouseEvent("click",{bubbles:true,altKey:true}));});
+  return run;
+}
+
+it("previews numbered marker names and validates the start",async()=>{
+  const run=await openBatchMarkers();
+  const start=ui(".layer-markers__number input") as HTMLInputElement;
+  const apply=ui(".layer-markers .app-dialog__button--primary") as HTMLButtonElement;
+  expect(start.disabled).toBe(true);
+  act(()=>ui(".layer-markers__number button").click());
+  const change=(value:string)=>act(()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(start,value);
+    start.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  change("1.5");expect(apply.disabled).toBe(true);
+  change("099");expect(ui(".layer-markers__sample").textContent).toBe("099→101");
+  await act(async()=>apply.click());
+  expect(run).toHaveBeenLastCalledWith("layer.tools.addMarker",{layerTool:expect.objectContaining({numberStart:"099",mode:"interval"})});
+});
+
+it("defaults to comp time and sends only relative copy when selected",async()=>{
+  const run=await openBatchMarkers();
+  act(()=>ui(".layer-markers__number button").click());
+  act(()=>ui(".layer-markers__modes button:last-child").click());
+  expect(ui(".layer-markers__alignment button").getAttribute("aria-pressed")).toBe("true");
+  act(()=>ui(".layer-markers__alignment button:last-child").click());
+  await act(async()=>ui(".layer-markers .app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("layer.tools.addMarker",{layerTool:{marker:"apply",token:"15-1",mode:"copyIn",step:1,count:1,label:0,frames:0,comment:""}});
+});
+
 it("keeps mixed fields untouched when editing only the marker color",async()=>{
   const run=await render();
   run.mockResolvedValueOnce({success:true,message:"",data:{key:"addMarker",mode:"edit",token:"14-1",
@@ -224,14 +282,19 @@ it("keeps mixed fields untouched when editing only the marker color",async()=>{
   expect(run).toHaveBeenCalledWith("layer.tools.addMarker",{layerTool:{marker:"apply",token:"14-1",mode:"edit",step:1,count:1,label:1,frames:-1,comment:null}});
 });
 
-it("offers 6 sorting criteria and removes direction for shuffle",async()=>{
+it("previews selected slots, switches direction and applies the displayed shuffle",async()=>{
   const run=await render();
-  run.mockResolvedValueOnce({success:true,message:"",data:{key:"sortLayers",token:"14-2",compName:"Main",rows:[{index:1,name:"A"},{index:2,name:"B"}]}});
+  const orders=Array.from({length:9},(_,i)=>i===5?[[1,0]]:[[0,1],[1,0]]);
+  run.mockResolvedValueOnce({success:true,message:"",data:{key:"sortLayers",token:"14-2",compName:"Main",orders,rows:[{index:1,name:"A"},{index:4,name:"B"}]}});
   await act(async()=>ui("[data-home-tool=sortLayers]").click());
-  expect(document.querySelectorAll(".layer-options__sort button")).toHaveLength(6);
+  expect(document.querySelectorAll(".layer-options__sort button")).toHaveLength(9);
+  act(()=>ui(".layer-options__sort button:nth-child(7)").click());
+  expect(ui(".layer-sort__preview .layer-options__rows span").textContent).toBe("A");
   act(()=>ui(".layer-options__choices button:last-child").click());
-  act(()=>ui(".layer-options__sort button:last-child").click());
+  expect(ui(".layer-sort__preview .layer-options__rows .is-moved").textContent).toBe("B#4 → #1");
+  act(()=>ui(".layer-options__sort button:nth-child(6)").click());
   expect(ui(".layer-options__choices")).toBeNull();
+  expect(ui(".layer-sort__preview .layer-options__rows span").textContent).toBe("B");
   await act(async()=>ui(".app-dialog__button--primary").click());
   expect(run).toHaveBeenCalledWith("layer.tools.sortLayers",{layerTool:{token:"14-2",value:5,reverse:false}});
 });
@@ -353,7 +416,7 @@ it("runs fixed spacing directly from Home, leaving equal gaps disabled for a pai
 it("opens a preselected property list from favorites and submits only checked transforms",async()=>{
   await render();
   expect(Array.from(document.querySelectorAll<HTMLElement>("[data-layer-section=properties] .layer-tile"),b=>b.dataset.homeTool))
-    .toEqual(["copyProperties","pasteProperties","linkProperties"]);
+    .toEqual(["copyProperties","pasteProperties","linkProperties","unlinkProperties","resetProperties","swapProperties"]);
   await pin("copyProperties");
   const run=await render(true);
   run.mockResolvedValueOnce({success:true,message:"",data:{key:"copyProperties",token:"10-1",compName:"Test",
@@ -370,6 +433,24 @@ it("opens a preselected property list from favorites and submits only checked tr
   await act(async()=>rows[0].click());
   await act(async()=>apply.click());
   expect(run).toHaveBeenLastCalledWith("layer.tools.copyProperties",{layerTool:{token:"10-1",propertyMask:28}});
+  expect(ui(".layer-properties")).toBeNull();
+});
+
+it.each(["resetProperties","swapProperties","unlinkProperties"])("previews protected fields and runs %s from home",async key=>{
+  await render();await pin(key);
+  const run=await render(true);
+  run.mockResolvedValueOnce({success:true,message:"",data:{key,token:"11-1",compName:"Test",
+    rows:[{index:1,name:"Left"},{index:2,name:"Right"}],values:[null,[30,15],null,45,null],
+    other:key==="swapProperties"?[null,[60,30],null,0,null]:[],counts:[0,2,0,1,0],selectedMask:2,mixedMask:0}});
+  await act(async()=>ui(".tool-group:first-child .tool-button").click());
+  const rows=document.querySelectorAll<HTMLButtonElement>(".layer-properties .layer-options__rows button");
+  expect(rows).toHaveLength(5);expect(rows[0].disabled).toBe(true);
+  expect(rows[1].getAttribute("aria-pressed")).toBe("true");
+  if(key==="swapProperties") expect(rows[1].textContent).toContain("60, 30 px");
+  if(key==="unlinkProperties") expect(rows[3].textContent).toContain("1 层");
+  await act(async()=>rows[3].click());
+  await act(async()=>ui(".layer-properties .app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("layer.tools."+key,{layerTool:{token:"11-1",propertyMask:10}});
   expect(ui(".layer-properties")).toBeNull();
 });
 

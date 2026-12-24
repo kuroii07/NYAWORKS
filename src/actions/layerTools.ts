@@ -1,6 +1,6 @@
 import { evaluateHostScript, type CepEnvironment } from "../host/cepBridge";
 import type { ActionResult } from "./types";
-import { isLayerTool, needsDialog, type DialogTool } from "./definitions/layerTools";
+import { isLayerTool, needsDialog, isPropertyDialog, type PropertyDialogKey, type DialogTool } from "./definitions/layerTools";
 import type { OffsetRow, OffsetTiming } from "../layers/offset";
 
 import { LANGUAGE_IDS, type LanguageId } from "../i18n/languages";
@@ -12,18 +12,44 @@ export const validSize=(value:number)=>Number.isFinite(value) && value>=0.1 && v
 export const validStroke=(color:string)=>typeof color==="string" && /^#[0-9a-f]{6}$/i.test(color);
 
 type LayerRow = {index:number;name:string};
-export const markerModes=["edit","interval","in","out","copy"] as const;
+export const validMirrorOffset=(n:number)=>Number.isFinite(n) && Math.abs(n)<=30000 && Math.round(n*100)/100===n;
+export const markerModes=["edit","interval","in","out","copy","copyIn"] as const;
 export type MarkerShortcut="edit"|"batch"|"remove";
 export function markerShortcut(event:{shiftKey?:boolean;altKey?:boolean;ctrlKey?:boolean;metaKey?:boolean}):MarkerShortcut|undefined {
   if (event.altKey) return "batch";
   if (event.shiftKey) return "edit";
   if (event.ctrlKey || event.metaKey) return "remove";
 }
+type PropertyValues=(number|number[]|null)[];
+export type PropertyReview={key:PropertyDialogKey;rows:LayerRow[];values:PropertyValues;selectedMask:number;
+  counts?:number[];other?:PropertyValues;mixedMask?:number};
+
+function validPropertyReview(r:PropertyReview) {
+  const validValues=(list?:PropertyValues)=>Array.isArray(list) && list.length===5 && list.some(v=>v!==null) &&
+    list.every((v,i)=>v===null || (i<3 ? Array.isArray(v) && v.length===2 && v.every(Number.isFinite) : Number.isFinite(v)));
+  if (!Number.isInteger(r.selectedMask) || r.selectedMask<0 || r.selectedMask>31 || !validValues(r.values)) return false;
+  if (r.key==="copyProperties") return r.rows.length===1;
+  if (!Array.isArray(r.counts) || r.counts.length!==5 ||
+      !r.counts.every(n=>Number.isInteger(n) && n>=0 && n<=r.rows.length) ||
+      typeof r.mixedMask!=="number" || !Number.isInteger(r.mixedMask) || r.mixedMask<0 || r.mixedMask>31) return false;
+  return r.key!=="swapProperties" || (r.rows.length===2 && validValues(r.other) &&
+    r.other!.every((v,i)=>(v===null)===(r.values[i]===null)));
+}
+
+type SortReview = {key:"sortLayers";rows:LayerRow[];orders:number[][][]};
+function validSortReview({orders,rows}:SortReview) {
+  return rows.length>=2 && Array.isArray(orders) && orders.length===9 &&
+    orders.every((directions,mode)=>Array.isArray(directions) && directions.length===(mode===5?1:2) &&
+      directions.every(order=>Array.isArray(order) && order.length===rows.length &&
+        order.every(i=>Number.isSafeInteger(i) && i>=0 && i<rows.length) && new Set(order).size===rows.length));
+}
+
 export type LayerToolReview = {
   token:string;
   compName:string;
-} & ({key:Exclude<DialogTool,"copyProperties"|"offset"|"moveToLayer"|"setDuration"|"distributeLayers"|"gridLayers"|"radialLayers">;rows:LayerRow[]}
-  | {key:"copyProperties";rows:LayerRow[];values:(number|number[]|null)[];selectedMask:number}
+} & ({key:Exclude<DialogTool,PropertyDialogKey|"sortLayers"|"offset"|"moveToLayer"|"setDuration"|"distributeLayers"|"gridLayers"|"radialLayers">;rows:LayerRow[]}
+  | SortReview
+  | PropertyReview
   | {key:"setDuration";rows:LayerRow[];frameDuration:number;initialFrames:number}
   | {key:"moveToLayer";rows:LayerRow[];destinations:LayerRow[]}
   | {key:"mirrorLayers";rows:LayerRow[]}
@@ -36,7 +62,7 @@ export type LayerToolReview = {
 export type LayerToolOptions = {token:string;propertyMask:number}
   | {token:string;value:number;reverse:boolean}
   | {mirror:"settings"}
-  | {mirror:"create";token:string;axis:"x"|"y";linked:boolean;reference:number}
+  | {mirror:"create";token:string;axis:"x"|"y";linked:boolean;reference:number;offset?:number}
   | {arrange:"gridLayers";token:string;columns:number;gapX:number;gapY:number;center:boolean}
   | {arrange:"radialLayers";token:string;radius:number;start:number;sweep:number;outward:boolean}
   | {distribution:"apply";token:string;axis:"x"|"y";mode:"equal"|"fixed";spacing:number}
@@ -44,7 +70,7 @@ export type LayerToolOptions = {token:string;propertyMask:number}
   | {connection:"create";token:string;mode:typeof connectionModes[number];path:typeof connectionPaths[number];
       center:number;color:string;width:number;dash:number;gap:number}
   | {marker:MarkerShortcut}
-  | {marker:"apply";token:string;mode:typeof markerModes[number];comment:string|null;label:number;frames:number;step:number;count:number}
+  | {marker:"apply";token:string;mode:typeof markerModes[number];comment:string|null;label:number;frames:number;step:number;count:number;numberStart?:string}
   | {token:string;deltas:number[];playhead:boolean};
 
 export function isToolReview(data:unknown):data is LayerToolReview {
@@ -53,9 +79,8 @@ export function isToolReview(data:unknown):data is LayerToolReview {
     typeof r.token==="string" && /^\d+-\d+$/.test(r.token) && Array.isArray(r.rows) && r.rows.length>0 && (r.key!=="connectLayers" || r.rows.length>=2) &&
     r.rows.every(row=>row && Number.isSafeInteger(row.index) && row.index>0 && typeof row.name==="string") &&
     (!["gridLayers","radialLayers","distributeLayers"].includes(r.key) || r.rows.length>=2) &&
-    (r.key!=="copyProperties" || (r.rows.length===1 && Number.isInteger(r.selectedMask) && r.selectedMask>=0 &&
-      r.selectedMask<=31 && Array.isArray(r.values) && r.values.length===5 && r.values.some(v=>v!==null) &&
-      r.values.every((v,i)=>v===null || (i<3 ? Array.isArray(v) && v.length===2 && v.every(Number.isFinite) : Number.isFinite(v))))) &&
+    (!isPropertyDialog(r.key) || ("values" in r && validPropertyReview(r))) &&
+    (r.key!=="sortLayers" || validSortReview(r)) &&
     (r.key!=="addMarker" || ((r.mode==="batch" || r.mode==="edit") && Number.isSafeInteger(r.sourceCount) &&
       !!r.common && (r.common.comment===null || typeof r.common.comment==="string") &&
       (r.common.frames===null || Number.isSafeInteger(r.common.frames)) &&
@@ -75,7 +100,7 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
   const args:(string|number|boolean|number[])[]=[key];
   if (key==="soloLayers" && byLabel) args.push("label");
   let review=needsDialog(key) && !options;
-  if (key==="copyProperties") {
+  if (isPropertyDialog(key)) {
     if (options!==undefined) {
       if (!options || !("propertyMask" in options) || !Number.isInteger(options.propertyMask) ||
           options.propertyMask<1 || options.propertyMask>31 || typeof options.token!=="string" ||
@@ -116,11 +141,13 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
       review=true;
       args.push("settings");
     } else {
-      const {token,axis,linked,reference}=options;
+      const {token,axis,linked,reference,offset=0}=options;
       if (options.mirror!=="create" || typeof token!=="string" || !/^\d+-\d+$/.test(token) ||
           (axis!=="x" && axis!=="y") || typeof linked!=="boolean" ||
-          !Number.isSafeInteger(reference) || reference< -1) return fail("invalid-selection");
-      args.push(token,[axis==="x"?0:1,Number(linked),reference],language);
+          !validMirrorOffset(offset) || !Number.isSafeInteger(reference) || reference< -1) return fail("invalid-selection");
+      const spec=[axis==="x"?0:1,Number(linked),reference];
+      if (offset) spec.push(offset);
+      args.push(token,spec,language);
     }
   } else if (options && "mirror" in options) return fail("invalid-selection");
   else if (key==="connectLayers") {
@@ -148,7 +175,13 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
       const index=markerModes.indexOf(mode);
       if (index<0 || !/^\d+-\d+$/.test(token) || ![label,frames,step,count].every(Number.isSafeInteger) ||
           (comment!==null && typeof comment!=="string")) return fail("invalid-selection");
-      args.push(token,[index,label,frames,step,count,Number(comment===null)],encodeURIComponent(comment ?? ""));
+      const argsList=[index,label,frames,step,count,Number(comment===null)];
+      if (options.numberStart!==undefined) {
+        const start=options.numberStart;
+        if (mode!=="interval" || typeof start!=="string" || !/^\d{1,6}$/.test(start)) return fail("invalid-selection");
+        argsList.push(Number(start),start.length);
+      }
+      args.push(token,argsList,encodeURIComponent(comment ?? ""));
     } else {
       if (!["edit","batch","remove"].includes(options.marker)) return fail("invalid-selection");
       review=options.marker!=="remove";

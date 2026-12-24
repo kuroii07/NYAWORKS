@@ -1,5 +1,230 @@
 [
   {
+    "version": "0.1.15",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层镜像可按合成中心或参考层偏移镜像轴，并显示副本位移方向和距离。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "修复上下联动镜像未翻转纵向缩放的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "圖層鏡像可依合成中心或參考圖層偏移鏡像軸，並顯示副本位移方向與距離。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "修正上下連動鏡像未翻轉垂直縮放的問題。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Offset the mirror axis from the comp center or a reference layer and see how far the copy shifts."
+        ],
+        "improvements": [],
+        "fixes": [
+          "Fixed vertical scale inversion on linked top/bottom mirrors."
+        ]
+      },
+      "ja": {
+        "features": [
+          "コンポ中央または参照レイヤーを基準にミラー軸をずらし、コピーの移動方向と距離を確認できます。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "上下の連動ミラーで縦のスケールが反転しない問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "컴포지션 중앙 또는 기준 레이어에서 미러 축을 이동하고 복사본의 이동 방향과 거리를 확인하세요."
+        ],
+        "improvements": [],
+        "fixes": [
+          "상하 연동 미러에서 세로 비율이 반전되지 않던 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "6f5625633f56ae4779655b26f41a01f09274e53e4697504672987995b1c7ca4b"
+  },
+  {
+    "version": "0.1.14",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "批量标记支持按入点对齐复制。等间隔添加时可设置起始编号并预览名称，已有标记会保留。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "批次標記支援依入點對齊複製。等間隔新增時可設定起始編號並預覽名稱，保留既有標記。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Copy markers relative to each layer’s in point. Auto-number interval markers and preview their names while keeping existing markers."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "イン点を基準にマーカーをコピーできます。等間隔の追加時は開始番号を指定して名前を確認でき、既存のマーカーは保持されます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 시작점에 맞춰 마커를 복사하세요. 일정 간격으로 추가할 때 시작 번호를 지정하고 이름을 미리 볼 수 있습니다. 기존 마커는 유지됩니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "e402ba2d4114ca33fa9e472338abd0c7c26e1ed2bb3571f7025c135f710f1ac9"
+  },
+  {
+    "version": "0.1.13",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层排序新增名称编号、图层时长和源名称。九种排序都能预览原层号和新层号，随机排列按预览结果应用。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層排序新增名稱編號、圖層長度和來源名稱。九種排序皆可預覽原層號和新層號，隨機排列依預覽結果套用。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Sort by number in the layer name, duration or source name. Preview old and new indices for all nine modes, including shuffle."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "名前の番号、長さ、ソース名で並べ替えられます。シャッフルを含む全9種類で変更前後のレイヤー番号を確認できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "이름 번호, 레이어 길이, 소스 이름 정렬을 추가했습니다. 무작위를 포함한 9가지 정렬에서 변경 전후 번호를 미리 확인하세요."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "e44ccd2a08c2fd2e2da0034a788abfa39ab300b6054c718fd0d776895c5bd400"
+  },
+  {
+    "version": "0.1.12",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "图层时间控制新增延至开头、延至结尾和延至两端。可批量延长图层，保留合成范围外的片段和原有关键帧时间。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "圖層時間控制新增延至開頭、延至結尾和延至兩端。可批次延長圖層，保留合成範圍外的片段和原有關鍵影格時間。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Extend selected layers to the start, end or both ends of the composition. Existing overhangs and keyframe times are preserved."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "選択したレイヤーをコンポの先頭、末尾、または両端まで一括延長できます。範囲外の部分とキーフレームの時刻は維持されます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "선택한 레이어를 컴포지션의 시작, 끝 또는 양쪽으로 일괄 연장합니다. 범위 밖 구간과 키프레임 시간은 유지됩니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "f5ae010f3f08ba415fe18438b1e45d44240a252ccbeea64d11c4bb6eda96a137"
+  },
+  {
+    "version": "0.1.11",
+    "releaseDate": "2026-12-24",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增解除链接，按属性断开 NYAWORKS 联动，保留当前帧数值。",
+          "重置属性可预览默认值，交换属性可对照两层数值后再勾选。带关键帧或表达式的属性受保护。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增解除連結，可逐項解除 NYAWORKS 連結並保留目前影格數值。",
+          "重設前可預覽預設值，交換前可對照兩層的數值。含關鍵影格或運算式的屬性受到保護。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Unlink individual NYAWORKS properties while keeping their current values.",
+          "Preview reset values or compare two layers before swapping transforms. Keyframes and expressions are protected."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "現在の値を保ったまま NYAWORKS のリンクを項目ごとに解除できます。",
+          "初期値を確認してリセットしたり、2つのレイヤーの値を比較して交換したりできます。キーや式は保護されます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "현재 값을 유지하며 NYAWORKS 속성 연결을 개별 해제할 수 있습니다.",
+          "기본값을 확인하고 재설정하거나 두 레이어의 값을 비교한 후 교환하세요. 키프레임과 표현식은 보호됩니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "e38764abdef5ef6f4a27934aac76ed736dd62bfb7bd5d489098d9ae24e91d620"
+  },
+  {
     "version": "0.1.10",
     "releaseDate": "2026-12-24",
     "notes": {

@@ -5,10 +5,10 @@ export const toolGroups = {
   sources:["locateLayerSource","openSourceFolder"],
   display:["setLabel","randomLabel","addMarker","duplicateLayer","soloLayers","visibility"],
   order:["moveUp","moveDown","reverseOrder","toTop","toBottom","sortLayers","moveToLayer"],
-  time:["trimIn","trimOut","matchWorkArea","setDuration","splitLayer","offset"],
+  time:["trimIn","trimOut","matchWorkArea","setDuration","splitLayer","offset","extendToStart","extendToEnd","extendBoth"],
   transform:["linkParent","chainParent","unlinkParent","flipX","flipY","connectLayers","mirrorLayers"],
   arrangement:["distributeLayers","gridLayers","radialLayers"],
-  properties:["copyProperties","pasteProperties","linkProperties"]
+  properties:["copyProperties","pasteProperties","linkProperties","unlinkProperties","resetProperties","swapProperties"]
 } as const satisfies Record<string,readonly LayerTool[]>;
 
 export const layerTools = Object.keys(layerToolLabels) as LayerTool[];
@@ -19,7 +19,12 @@ export function layerToolId(key:LayerTool) { return "layer.tools."+key; }
 export function toolForId(id?:string) {
   return layerTools.find(key=>layerToolId(key)===id);
 }
-export const dialogTools = ["setLabel","sortLayers","linkParent","chainParent","offset","moveToLayer","setDuration","copyProperties",...toolGroups.arrangement] as const;
+export const propertyDialogs=["copyProperties","unlinkProperties","resetProperties","swapProperties"] as const;
+export type PropertyDialogKey=typeof propertyDialogs[number];
+export function isPropertyDialog(key:LayerTool):key is PropertyDialogKey {
+  return propertyDialogs.some(k=>key===k);
+}
+export const dialogTools = ["setLabel","sortLayers","linkParent","chainParent","offset","moveToLayer","setDuration",...propertyDialogs,...toolGroups.arrangement] as const;
 export type DialogTool = typeof dialogTools[number];
 export function needsDialog(key:LayerTool):key is DialogTool {
   return dialogTools.some(k=>k===key);

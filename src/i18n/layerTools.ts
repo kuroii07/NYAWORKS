@@ -8,6 +8,9 @@ export const layerToolLabels = {
   trimIn:t("入点修剪","裁切入點","Trim in","イン点を調整","시작점 자르기"),
   trimOut:t("出点修剪","裁切出點","Trim out","アウト点を調整","종료점 자르기"),
   matchWorkArea:t("匹配工作区","符合工作區","Fit work area","作業領域に合わせる","작업 영역 맞춤"),
+  extendToStart:t("延至开头","延至開頭","Extend to start","先頭まで延長","시작까지 연장"),
+  extendToEnd:t("延至结尾","延至結尾","Extend to end","末尾まで延長","끝까지 연장"),
+  extendBoth:t("延至两端","延至兩端","Extend both ends","両端まで延長","양쪽 연장"),
   setDuration:t("图层时长","圖層長度","Duration","デュレーション","레이어 길이"),
   splitLayer:t("分割图层","分割圖層","Split layers","レイヤー分割","레이어 분할"),
   locateLayerSource:t("定位图层源","定位圖層來源","Locate source","ソースを表示","소스 찾기"),
@@ -33,6 +36,9 @@ export const layerToolLabels = {
   connectLayers:t("图层连线","圖層連線","Connect layers","レイヤー接続","레이어 연결"),
   flipY:t("垂直翻转","垂直翻轉","Flip vertical","上下反転","세로 뒤집기"),
   offset:t("图层偏移","圖層偏移","Layer offset","レイヤーの時間移動","레이어 오프셋"),
+  unlinkProperties:t("解除链接","解除連結","Unlink","リンク解除","연결 해제"),
+  resetProperties:t("重置属性","重設屬性","Reset properties","プロパティをリセット","속성 재설정"),
+  swapProperties:t("交换属性","交換屬性","Swap properties","プロパティを交換","속성 교환"),
   copyProperties:t("复制属性","複製屬性","Copy properties","プロパティをコピー","속성 복사"),
   pasteProperties:t("粘贴属性","貼上屬性","Paste properties","プロパティを貼付","속성 붙여넣기"),
   linkProperties:t("链接属性","連結屬性","Link properties","プロパティをリンク","속성 연결"),
@@ -43,6 +49,24 @@ export const layerToolLabels = {
 export type LayerTool = keyof typeof layerToolLabels;
 
 export const propertyCopy = {
+  actions:{
+    unlinkProperties:t("解除","解除","Unlink","解除","해제"),
+    resetProperties:t("重置","重設","Reset","リセット","재설정"),
+    swapProperties:t("交换","交換","Swap","交換","교환")
+  },
+  done:{
+    unlinkProperties:t("已解除 {n} 层的链接，保留当前值","已解除 {n} 層的連結，保留目前值","Unlinked {n} layers at their current values","{n} レイヤーのリンクを解除し現在値を維持","레이어 {n}개 연결 해제 및 현재 값 유지"),
+    resetProperties:t("已重置 {n} 层的所选属性","已重設 {n} 層的所選屬性","Reset properties on {n} layers","{n} レイヤーのプロパティをリセット","레이어 {n}개 속성 재설정"),
+    swapProperties:t("已交换两层的所选属性","已交換兩層的所選屬性","Swapped selected properties","選択したプロパティを交換しました","선택한 속성을 교환했습니다")
+  },
+  notes:{
+    unlinkProperties:t("仅解除 NYAWORKS 链接，保留当前帧数值。","僅解除 NYAWORKS 連結，保留目前影格數值。","Keep current values. Only NYAWORKS links are removed.","NYAWORKS のリンクのみ解除し、現在値を維持します。","NYAWORKS 연결만 해제하고 현재 값을 유지합니다."),
+    resetProperties:t("右侧为重置后的值。带动画或表达式的属性已禁用。","右側為重設後的值。動畫或運算式屬性已停用。","New values shown. Animated properties and expressions are protected.","リセット後の値を表示。キーや式がある項目は保護されます。","재설정 값을 표시합니다. 키와 표현식은 보호됩니다."),
+    swapProperties:t("按图层顺序显示当前值，仅交换勾选项。","按圖層順序顯示目前值，僅交換勾選項。","Current values in layer order. Only checked items swap.","レイヤー順に現在値を表示。選択項目のみ交換します。","레이어 순서의 현재 값입니다. 선택 항목만 교환합니다.")
+  },
+  mixed:t("各层不同","各層不同","Mixed","複数の値","다른 값"),
+  layers:t("{n} 层","{n} 層","{n} layers","{n} レイヤー","레이어 {n}개"),
+  noLink:t("未链接","未連結","No link","リンクなし","연결 없음"),
   fields:[
     t("锚点","錨點","Anchor point","アンカーポイント","기준점"),
     t("位置","位置","Position","位置","위치"),
@@ -59,6 +83,9 @@ export const propertyCopy = {
   linked:t("已链接 {n} 层","已連結 {n} 層","Linked {n} layers","{n} レイヤーをリンクしました","레이어 {n}개 연결됨")
 };
 export const propertyErrors = {
+  propertyPair:t("请选择两个二维图层交换属性","請選取兩個二維圖層交換屬性","Select exactly two 2D layers to swap","2D レイヤーを2つ選択してください","교환할 2D 레이어 두 개를 선택하세요"),
+  propertyNoLinks:t("没有可解除的 NYAWORKS 属性链接","沒有可解除的 NYAWORKS 屬性連結","No editable NYAWORKS property links","解除できる NYAWORKS リンクがありません","해제할 NYAWORKS 속성 연결이 없습니다"),
+  propertyNoEditable:t("没有可共同编辑的静态属性","沒有可共同編輯的靜態屬性","No shared editable static properties","共通の編集可能な静的プロパティがありません","공통으로 편집할 정적 속성이 없습니다"),
   propertySource:t("请只选一个二维源图层","請只選一個二維來源圖層","Select one 2D source layer","2D の元レイヤーを1つ選択してください","2D 원본 레이어 하나만 선택하세요"),
   propertyEmpty:t("请先从源图层复制属性","請先從來源圖層複製屬性","Copy properties from a source layer first","先にプロパティをコピーしてください","먼저 원본 속성을 복사하세요"),
   propertyMissing:t("请在当前合成重新复制源层属性","請在目前合成重新複製來源圖層屬性","Copy from a source in this composition again","このコンポでコピーし直してください","현재 컴포지션에서 다시 복사하세요"),
@@ -70,6 +97,10 @@ export const propertyErrors = {
 };
 
 export const mirrorCopy = {
+  offset:t("镜像轴偏移","鏡像軸偏移","Axis offset","ミラー軸の移動","미러 축 이동"),
+  reset:t("归零","歸零","Reset","リセット","초기화"),
+  shift:t("副本相对零偏移的位移","副本相對零偏移的位移","Copy shift from zero offset","オフセット 0 からの移動量","오프셋 0 기준 복사본 이동량"),
+  invalidOffset:t("请输入 −30000 到 30000，最多两位小数","請輸入 −30000 到 30000，最多兩位小數","Use −30000 to 30000 with up to two decimal places.","−30000～30000 の数値を小数第 2 位まで入力してください。","−30000~30000 사이의 값을 소수점 둘째 자리까지 입력하세요."),
   settings:t("镜像设置","鏡像設定","Mirror settings","ミラー設定","미러 설정"),
   x:t("左右镜像","左右鏡像","Left / right","左右ミラー","좌우 미러"),
   y:t("上下镜像","上下鏡像","Top / bottom","上下ミラー","상하 미러"),
@@ -147,6 +178,13 @@ export const layerToolCopy = {
   connectionAnchor:t("请选择带锚点的图层，排除摄像机和灯光","請選取具有錨點的圖層，排除攝影機與燈光","Choose layers with anchors, excluding cameras and lights","カメラとライトを除き、アンカーポイントのあるレイヤーを選択してください","카메라와 조명을 제외하고 기준점이 있는 레이어를 선택하세요"),
   connectionFailed:t("创建连线失败，请检查 AE 的路径表达式和描边支持","建立連線失敗，請檢查 AE 的路徑運算式與描邊支援","Could not create connections. Check AE path expression and stroke support.","接続できません。AE のパス式と線の対応状況をご確認ください","연결 실패. AE의 패스 표현식과 선 지원 여부를 확인하세요"),
   byLabel:t("标签色","標籤色","Label","ラベル","레이블"),
+  byNumber:t("名称编号","名稱編號","Number","名前の番号","이름 번호"),
+  byLength:t("图层时长","圖層長度","Duration","長さ","길이"),
+  bySource:t("源名称","來源名稱","Source","ソース名","소스 이름"),
+  numberOrder:t("取名称中最后一组数字，无编号的层排在最后","取名稱中最後一組數字，無編號的圖層排在最後","Last number in the name. Unnumbered layers stay last.","名前の最後の数字で並べ替え、数字のないレイヤーは末尾へ","이름의 마지막 숫자로 정렬하며 숫자가 없으면 맨 뒤에 배치"),
+  sourceOrder:t("按项目面板中的源名称排序，无源的层排在最后","依專案面板中的來源名稱排序，無來源的圖層排在最後","Use Project panel names. Layers without a source stay last.","プロジェクトのソース名順。ソースのないレイヤーは末尾へ","프로젝트 소스 이름으로 정렬하며 소스가 없으면 맨 뒤에 배치"),
+  sortPreview:t("层序预览","圖層順序預覽","Order preview","並び順","순서 미리보기"),
+  sortIndex:t("原层号 → 新层号","原層號 → 新層號","Old → New","変更前 → 変更後","기존 → 변경"),
   byType:t("图层类型","圖層類型","Layer type","種類","레이어 유형"),
   shuffle:t("随机排列","隨機排列","Shuffle","シャッフル","무작위"),
   labelOrder:t("按 AE 标签编号排列，相同标签保持原顺序","依 AE 標籤編號排序，相同標籤保留原順序","By AE label number. Equal labels keep their order.","ラベル番号順。同じ番号は元の順序を維持","레이블 번호순으로 정렬하며 같은 번호는 기존 순서 유지"),
@@ -208,10 +246,13 @@ export const layerToolCopy = {
 };
 
 export const layerToolHints: Partial<Record<LayerTool, LocalizedActionText>> = {
-  mirrorLayers:t("单击沿合成中心左右镜像\nShift 单击设置方向、参考层与联动","點按依合成中心左右鏡像\nShift 點按設定方向、參考層與連動","Mirror left/right at comp center\nShift-click for direction, reference and linking","コンポ中央で左右に複製\nShift＋クリックで方向・参照・連動を設定","컴포지션 중앙에서 좌우 미러\nShift 클릭으로 방향, 기준 및 연동 설정"),
+  mirrorLayers:t("单击沿合成中心左右镜像\nShift 单击设置方向、参考层、轴偏移与联动","點按依合成中心左右鏡像\nShift 點按設定方向、參考層、軸偏移與連動","Mirror left/right at comp center\nShift-click for direction, reference, offset and linking","コンポ中央で左右に複製\nShift＋クリックで方向・参照・軸移動・連動を設定","컴포지션 중앙에서 좌우 미러\nShift 클릭으로 방향, 기준, 축 이동 및 연동 설정"),
   copyProperties:t("选择一个二维图层，勾选要复制的当前帧属性","選取一個二維圖層，勾選要複製的目前影格屬性","Choose current-frame transforms from one 2D layer","2D レイヤーを1つ選び、現在の値をコピー","2D 레이어 하나에서 현재 프레임의 변형 값 선택"),
   pasteProperties:t("将复制时的数值写入所选图层","將複製時的數值寫入所選圖層","Apply the copied values to selected layers","コピー時の値を選択レイヤーに適用","복사 당시 값을 선택 레이어에 적용"),
   linkProperties:t("用表达式让所选图层跟随同一合成中的源层","用運算式讓所選圖層跟隨同一合成中的來源圖層","Follow the source in this composition via expressions","式で同じコンポの元レイヤーに連動","표현식으로 같은 컴포지션의 원본에 연결"),
+  unlinkProperties:propertyCopy.notes.unlinkProperties,
+  resetProperties:t("将所选二维图层的指定属性恢复为默认值","將指定屬性恢復為預設值","Reset chosen transforms on 2D layers","2D レイヤーの変形を選んで初期化","2D 레이어의 선택한 변형 값 재설정"),
+  swapProperties:t("在两个二维图层间交换指定变换值","在兩個二維圖層間交換指定變換值","Exchange transforms between two 2D layers","2つの 2D レイヤーの変形値を交換","두 2D 레이어의 변형 값 교환"),
   gridLayers:layoutCopy.gridHint,
   radialLayers:layoutCopy.radialHint,
   distributeLayers:t("按图层边界水平或垂直排列\n支持等距和固定间距","依圖層邊界水平或垂直排列\n支援等距與固定間距","Arrange horizontally or vertically by layer bounds\nEqual or fixed spacing","レイヤーの表示範囲で均等または間隔を指定","레이어 표시 경계를 기준으로 균등 또는 고정 간격 배치"),
@@ -219,6 +260,9 @@ export const layerToolHints: Partial<Record<LayerTool, LocalizedActionText>> = {
   trimIn:t("将入点设为当前帧，保留出点","將入點設為目前影格，保留出點","Start on the current frame. Keep the out point.","現在のフレームから開始。終了位置は維持","현재 프레임부터 시작하고 종료점 유지"),
   trimOut:t("以当前帧为最后一帧，保留入点","以目前影格為最後一格，保留入點","End after the current frame. Keep the in point.","現在のフレームを含めて終了。開始位置は維持","현재 프레임까지 포함하고 시작점 유지"),
   matchWorkArea:t("将入点和出点设为工作区边界，不移动图层内容","將入點與出點設為工作區邊界，保留內容位置","Fit both ends to the work area without shifting content.","内容を移動せず、両端を作業領域に合わせます","내용을 이동하지 않고 작업 영역에 양 끝 맞춤"),
+  extendToStart:t("向前延长至合成开头，保留出点","向前延長至合成開頭，保留出點","Extend to the start of the comp. Keep the out point.","終了位置を保ち、コンポの先頭まで延長","종료점을 유지하고 컴포지션 시작까지 연장"),
+  extendToEnd:t("向后延长至合成结尾，保留入点","向後延長至合成結尾，保留入點","Extend to the end of the comp. Keep the in point.","開始位置を保ち、コンポの末尾まで延長","시작점을 유지하고 컴포지션 끝까지 연장"),
+  extendBoth:t("向两端延长至覆盖整个合成，保留超出合成的部分","向兩端延長至涵蓋整個合成，保留超出合成的部分","Extend to cover the comp. Keep any extra length on either side.","コンポ全体に延長し、範囲外の部分も保持","컴포지션 전체로 연장하고 범위 밖 구간도 유지"),
   setDuration:t("保留各层入点，秒数按帧率四舍五入到整帧","保留各層入點，秒數依幀率四捨五入至整格","Keep each in point. Seconds round to the nearest frame.","開始位置を維持。秒数はフレーム単位に丸めます","시작점을 유지하고 초 단위는 가장 가까운 프레임으로 반올림합니다"),
   splitLayer:t("在播放头处分割，当前帧归后半段并选中后半段","在播放頭處分割，目前影格歸後段並選取後段","Split at the playhead and select the later segments, starting on this frame.","現在のフレームで分割し、後半を選択","현재 프레임에서 분할하고 뒷부분 선택"),
   locateLayerSource:t("在项目面板选中源素材或预合成，文字、形状等定位到当前合成","在專案面板選取來源素材或預合成，文字、形狀等定位到目前合成","Select footage or precomps in Project. Text and shapes select the current comp.","素材やプリコンポを選択。テキストやシェイプでは現在のコンポを選択","원본 푸티지나 프리컴프를 선택합니다. 텍스트와 모양은 현재 컴포지션을 선택합니다"),
@@ -228,13 +272,20 @@ export const layerToolHints: Partial<Record<LayerTool, LocalizedActionText>> = {
   addMarker:t("单击添加，保留已有标记\nShift 编辑 · Alt 批量\nCtrl 删除当前帧标记","按一下新增，保留既有標記\nShift 編輯 · Alt 批次\nCtrl 刪除目前影格標記","Click to add without replacing\nShift edit · Alt batch\nCtrl remove at playhead","クリックで追加、既存は保持\nShift 編集 · Alt 一括\nCtrl 現在位置のマーカーを削除","클릭으로 추가, 기존 마커 유지\nShift 편집 · Alt 일괄\nCtrl 현재 마커 삭제"),
   soloLayers:t("只独显所选层，再点恢复\nCtrl + 点击按标签色独显","只獨顯所選圖層，再按還原\nCtrl + 點擊依標籤色獨顯","Solo only selected layers. Click again to restore.\nCtrl + click to match label colors.","選択レイヤーのみソロ。再クリックで復元\nCtrl + クリックで同じラベル色をソロ","선택한 레이어만 솔로. 다시 클릭하여 복원\nCtrl + 클릭으로 같은 레이블 색상 솔로"),
   visibility:t("全部可见时隐藏，否则显示所有所选层","全部可見時隱藏，否則顯示所有所選圖層","Hide if all visible, otherwise show selected layers","全て表示中なら非表示、それ以外は表示","모두 표시 중이면 숨기고 아니면 선택 항목 표시"),
-  sortLayers:t("按名称、时间、标签色、类型或随机排序，仅交换所选层的位置","依名稱、時間、標籤色、類型或隨機排序，只交換所選圖層位置","Sort selected slots by name, time, label or type, or shuffle.","名前、時間、ラベル、種類またはランダムで選択レイヤーのみ並べ替え","선택한 위치에서 이름, 시간, 레이블, 유형 또는 무작위로 정렬"),
+  sortLayers:t("预览排序结果，只交换选中图层的位置","預覽排序結果，只交換所選圖層位置","Preview the order. Only selected slots change.","並び順を確認し、選択レイヤーの位置のみ変更","정렬 결과를 미리 보고 선택한 레이어 위치만 변경"),
   linkParent:t("选择父级，其余所选层将直接绑定到它","選擇父層，其餘所選圖層將直接連結到它","Choose the parent for the other selected layers","他の選択レイヤーの親を選択","나머지 선택 레이어의 부모 지정"),
   chainParent:t("首层保留原父级，其余依次绑定到上一层","首層保留原父層，其餘依序連結到上一層","Keep the first parent. Parent each next layer to the previous one.","先頭の親は維持し、順に直前のレイヤーと連結","첫 부모는 유지하고 다음 레이어를 이전 레이어에 연결"),
   offset:t("对齐入点或出点，按组偏移或首尾接续","對齊入點或出點，分組偏移或首尾接續","Align, stagger or sequence layers","イン点・アウト点の整列、時間差、シーケンス","시작점과 끝점 정렬, 그룹 이동 및 순차 배치")
 };
 
 export const markerCopy = {
+  number:t("自动编号","自動編號","Auto-number","自動連番","자동 번호"),
+  start:t("起始编号","起始編號","Start number","開始番号","시작 번호"),
+  prefix:t("名称前缀","名稱前綴","Name prefix","名前の接頭辞","이름 접두사"),
+  startError:t("请输入 1 至 6 位数字，例如 001","請輸入 1 至 6 位數字，例如 001","Enter 1–6 digits, e.g. 001.","1〜6 桁の数字を入力（例 001）","숫자 1~6자리를 입력하세요 (예 001)"),
+  absolute:t("原合成时间","原合成時間","Comp time","元の時間","원래 시간"),
+  relative:t("按入点对齐","依入點對齊","Align in points","イン点基準","시작점 정렬"),
+  relativeHint:t("按最上层标记距入点的时间复制，跳过已有标记及目标层或合成范围外的位置","依最上層標記距入點的時間複製，略過既有標記及目標圖層或合成範圍外的位置","Keep offsets from the top selected layer’s in point. Skip occupied times and positions outside the target layer or comp.","最上位の選択レイヤーのイン点からの時間差を維持。既存の位置とコピー先のレイヤー・コンポの範囲外は除外","선택한 맨 위 레이어의 시작점 기준으로 복사합니다. 기존 마커와 대상 레이어 또는 컴포지션 범위 밖은 건너뜁니다."),
   edit:t("编辑标记","編輯標記","Edit marker","マーカー編集","마커 편집"),
   batch:t("批量标记","批次標記","Batch markers","一括マーカー","일괄 마커"),
   remove:t("删除当前标记","刪除目前標記","Remove at playhead","現在位置を削除","현재 마커 삭제"),
@@ -252,7 +303,7 @@ export const markerCopy = {
   copyHint:t("将所选最上层的标记按原时间复制到其余所选层，跳过已有标记","依原時間將所選最上層標記複製到其餘所選圖層，略過已有標記","Copy markers from the top selected layer to the others at the same times. Skip existing markers.","選択中の最上位レイヤーから同じ時間にコピー。既存は保持","선택한 맨 위 레이어의 마커를 같은 시간에 복사하고 기존 마커 유지"),
   changed:t("已写入 {n} 个标记","已寫入 {n} 個標記","Wrote {n} markers","マーカー {n} 個を設定","마커 {n}개 설정"),
   removed:t("已删除 {n} 个标记","已刪除 {n} 個標記","Removed {n} markers","マーカー {n} 個を削除","마커 {n}개 삭제"),
-  skipped:t("跳过 {n} 个已有标记","略過 {n} 個既有標記","Skipped {n} existing markers","既存の {n} 個をスキップ","기존 마커 {n}개 건너뜀"),
+  skipped:t("跳过 {n} 个位置","略過 {n} 個位置","Skipped {n} positions","{n} 箇所をスキップ","위치 {n}개 건너뜀"),
   empty:t("播放头处没有标记","播放頭處沒有標記","No marker at the playhead","現在位置にマーカーがありません","재생 헤드에 마커가 없습니다"),
   keep:t("保持原值","保留原值","Keep","維持","유지"),
   invalid:t("请输入整数，间隔和数量至少为 1","請輸入整數，間隔和數量至少為 1","Use integers. Spacing and count must be at least 1.","整数を入力。間隔と個数は 1 以上です","정수로 입력하세요. 간격과 개수는 1 이상입니다")

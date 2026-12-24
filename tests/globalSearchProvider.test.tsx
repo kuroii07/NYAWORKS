@@ -323,7 +323,7 @@ describe("GlobalSearchProvider", () => {
     const value=await renderProviders(createSearchBridge(),new MemoryStorage(),{
       run:async(actionId,options)=>{runs.push({actionId,options});return {success:true,message:"ok"};}
     });
-    for(const name of ["按标签排序","按类型排序","随机排列"]) {
+    for(const name of ["按标签排序","按类型排序","随机排列","按编号排序","按时长排序","按源名称排序"]) {
       expect(value.search(name).some(item=>item.actionId==="layer.tools.sortLayers")).toBe(true);
     }
     const connector=value.search("放射连线").find(i=>i.actionId==="layer.tools.connectLayers")!;

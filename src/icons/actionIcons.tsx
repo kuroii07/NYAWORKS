@@ -1,5 +1,5 @@
-import { Copy, ClipboardText, LinkSimple, GridNine, CircleDashed, ArrowsOutLineHorizontal, Columns, TextAa, Tag, Shuffle, BookmarkSimple, CopySimple, RadioButton, Eye, ArrowUp, ArrowDown,
-  ArrowLineLeft, ArrowLineRight, BracketsSquare, Timer, Scissors,
+import { LinkSimpleBreak, ArrowCounterClockwise, Swap, Copy, ClipboardText, LinkSimple, GridNine, CircleDashed, ArrowsOutLineHorizontal, Columns, TextAa, Tag, Shuffle, BookmarkSimple, CopySimple, RadioButton, Eye, ArrowUp, ArrowDown,
+  ArrowFatLineLeft, ArrowFatLineRight, ArrowsHorizontal, ArrowLineLeft, ArrowLineRight, BracketsSquare, Timer, Scissors,
   ArrowsDownUp, ArrowLineUp, ArrowLineDown, SortAscending, Link, LinkBreak, TreeStructure,
   FileMagnifyingGlass, FolderOpen, ArrowsOutLineVertical, FlipHorizontal, FlipVertical, Steps, Graph } from "@phosphor-icons/react";
 import { layerToolId, layerTools } from "../actions/definitions/layerTools";
@@ -17,6 +17,7 @@ import { ALIGNMENT_ACTIONS, AlignGridIcon, AnchorGridIcon } from "./spatialIcons
 // The action registry stays independent of React. Search and the grids share glyphs.
 const actionIcons = new Map<string, LayerCreationIcon>();
 export const layerToolIcons:Record<LayerTool,LayerCreationIcon> = {
+  extendToStart:ArrowFatLineLeft, extendToEnd:ArrowFatLineRight, extendBoth:ArrowsHorizontal,
   trimIn:ArrowLineLeft, trimOut:ArrowLineRight, matchWorkArea:BracketsSquare, setDuration:Timer, splitLayer:Scissors,
   locateLayerSource:FileMagnifyingGlass, openSourceFolder:FolderOpen, moveToLayer:ArrowsOutLineVertical,
   setLabel:Tag, randomLabel:Shuffle, addMarker:BookmarkSimple, duplicateLayer:CopySimple,
@@ -24,7 +25,8 @@ export const layerToolIcons:Record<LayerTool,LayerCreationIcon> = {
   toTop:ArrowLineUp, toBottom:ArrowLineDown, sortLayers:SortAscending, linkParent:Link,
   chainParent:TreeStructure, unlinkParent:LinkBreak, flipX:FlipHorizontal, flipY:FlipVertical, offset:Steps, connectLayers:Graph,
   mirrorLayers:Columns, distributeLayers:ArrowsOutLineHorizontal, gridLayers:GridNine, radialLayers:CircleDashed,
-  copyProperties:Copy, pasteProperties:ClipboardText, linkProperties:LinkSimple
+  copyProperties:Copy, pasteProperties:ClipboardText, linkProperties:LinkSimple,
+  unlinkProperties:LinkSimpleBreak, resetProperties:ArrowCounterClockwise, swapProperties:Swap
 };
 for (const key of layerTools) actionIcons.set(layerToolId(key),layerToolIcons[key]);
 actionIcons.set(RENAME_ID, TextAa);

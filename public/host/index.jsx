@@ -4064,7 +4064,48 @@
     return source.mainSource && source.mainSource.isStill ? 3 : 4;
   }
 
-  function layerToolOrder(key, all, targets, value, reverse) {
+  // Store permutations of selected row offsets on the host. Applying never re-rolls a shuffle.
+  function layerSortKeys(layer) {
+    var name = layer.name, source = layer.source, digits = name.match(/([0-9]+)[^0-9]*$/);
+    return [name.toLowerCase(),layer.inPoint,layer.outPoint,layer.label,layerSortType(layer),null,
+      digits ? digits[1].replace(/^0+(?=[0-9])/,"") : null,
+      Math.round((layer.outPoint-layer.inPoint)*1000000),
+      source && source.name ? source.name.toLowerCase() : null];
+  }
+
+  function layerSortOrders(keys) {
+    var base = [], orders = [], i, j, temp, pick, random;
+    function sorted(mode, descending) {
+      var order = base.slice(0);
+      order.sort(function(a,b) {
+        var x = keys[a][mode], y = keys[b][mode], delta;
+        if (x === y) return a-b;
+        if (x === null || y === null) return x === null ? 1 : -1;
+        // Compare digit strings without losing precision on long identifiers.
+        delta = mode === 6 && x.length !== y.length ? x.length-y.length : (x < y ? -1 : 1);
+        return descending ? -delta : delta;
+      });
+      return order;
+    }
+    for (i = 0; i < keys.length; i++) base.push(i);
+    for (i = 0; i < keys[0].length; i++) {
+      if (i !== 5) {
+        orders.push([sorted(i,false),sorted(i,true)]);
+        continue;
+      }
+      random = base.slice(0);
+      for (j = random.length-1; j > 0; j--) {
+        pick = Math.floor(Math.random()*(j+1));
+        temp = random[j]; random[j] = random[pick]; random[pick] = temp;
+      }
+      for (j = 0; j < random.length && random[j] === j; j++) {}
+      if (j === random.length) random.push(random.shift());
+      orders.push([random]);
+    }
+    return orders;
+  }
+
+  function layerToolOrder(key, all, targets, value, reverse, sortOrder) {
     var i, j, k, temp, order = all.slice(0), sorted = targets.slice(0), rest = [];
     if (key === "moveUp" || key === "moveDown") {
       var step = key === "moveUp" ? 1 : -1;
@@ -4085,28 +4126,7 @@
       order = key === "toTop" ? targets.concat(rest) : rest.concat(targets);
     } else {
       if (key === "reverseOrder") sorted.reverse();
-      else if (value === 5) {
-        for (i = sorted.length - 1; i > 0; i--) {
-          j = Math.floor(Math.random() * (i+1));
-          temp = sorted[i]; sorted[i] = sorted[j]; sorted[j] = temp;
-        }
-        for (i = 0; i < sorted.length && sorted[i] === targets[i]; i++) {}
-        if (i === sorted.length) sorted.push(sorted.shift());
-      } else {
-        // Cache host properties once. Equal keys retain their original order in both directions.
-        var keys = [], target;
-        for (i = 0; i < targets.length; i++) {
-          target = targets[i];
-          keys[target.index] = value === 0 ? target.name.toLowerCase() :
-            value === 1 ? target.inPoint : value === 2 ? target.outPoint :
-            value === 3 ? target.label : layerSortType(target);
-        }
-        sorted.sort(function (a,b) {
-          var x = keys[a.index], y = keys[b.index];
-          if (x === y) return a.index - b.index;
-          return (x < y ? -1 : 1) * (reverse ? -1 : 1);
-        });
-      }
+      else for (i = 0; i < targets.length; i++) sorted[i] = targets[sortOrder[i]];
       for (k = 0; k < targets.length; k++) order[targets[k].index - 1] = sorted[k];
     }
     return order;
@@ -4285,6 +4305,11 @@
       else if (key === "matchWorkArea") {
         start = comp.workAreaStart;
         end = start + comp.workAreaDuration;
+      } else if (key === "extendToStart" || key === "extendToEnd" || key === "extendBoth") {
+        // Timeline endpoints are comp-relative even with a custom display start time.
+        // Preserve handles outside the comp and never move the source or keyframes.
+        if (key !== "extendToEnd") start = Math.min(start,0);
+        if (key !== "extendToStart") end = Math.max(end,comp.duration);
       } else if (key === "setDuration") end = start + frames * fd;
       else return fail("invalid-selection");
       if (!isFinite(start) || !isFinite(end) || end-start < fd-epsilon ||
@@ -4368,28 +4393,31 @@
     function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
     if (review) {
       if (review.markerTime !== time || !review.markers) return fail("stale");
-      // [mode, label, duration in frames, interval in frames, count, preserve comment]
-      if (options.length !== 6) return fail("invalid-selection");
+      // Optional start and zero-padding width follow the six legacy fields.
+      var numbered = options.length === 8;
+      if (options.length !== 6 && !numbered) return fail("invalid-selection");
       for (i = 0; i < options.length; i++) {
         if (typeof options[i] !== "number" || !isFinite(options[i]) || options[i] !== Math.floor(options[i])) return fail("invalid-selection");
       }
-      mode = ["edit","interval","in","out","copy"][options[0]];
+      mode = ["edit","interval","in","out","copy","copyIn"][options[0]];
       label = options[1]; frames = options[2]; step = options[3]; count = options[4];
       if (!mode || (mode === "edit" ? "edit" : "batch") !== review.markerMode ||
           label < -1 || label > 16 || frames < -1 || frames*fd > 10800 ||
           step < 1 || step*fd > 10800 || count < 1 || options[5] < 0 || options[5] > 1 ||
           (mode !== "edit" && (label < 0 || frames < 0 || options[5]))) return fail("invalid-selection");
+      if (numbered && (mode !== "interval" || options[6] < 0 || options[7] < 1 ||
+          options[7] > 6 || options[6] >= Math.pow(10,options[7]))) return fail("invalid-selection");
       comment = options[5] ? null : decodeURIComponent(encodedName);
-      if (mode === "copy") {
+      if (mode === "copy" || mode === "copyIn") {
         if (targets.length < 2) return fail("multi");
         source = targets[0].property("ADBE Marker");
         if (!source || !source.numKeys) return fail("noSourceMarkers");
       }
     }
-    var total = mode === "copy" ? source.numKeys*(targets.length-1) :
+    var total = source ? source.numKeys*(targets.length-1) :
       targets.length*(mode === "interval" ? count : 1);
     if (total > 5000) return fail("markerLimit");
-    function plan(at, copied) {
+    function plan(at, copied, ordinal) {
       if (!isFinite(at) || Math.abs(at)>10800) return false;
       var key = markerAt(prop,at);
       if (mode === "remove" ? !key : (mode !== "edit" && key)) { skipped++; return true; }
@@ -4399,7 +4427,11 @@
         if (copied) next = copied;
         else {
           next = key ? prop.keyValue(key) : new MarkerValue("");
-          if (comment !== null) next.comment = comment;
+          if (numbered) {
+            var suffix = String(options[6]+ordinal);
+            while (suffix.length < options[7]) suffix = "0"+suffix;
+            next.comment = comment+suffix;
+          } else if (comment !== null) next.comment = comment;
           if (label >= 0) next.label = label;
           if (frames >= 0) next.duration = frames*fd;
           if (before && before.comment === next.comment && before.label === next.label &&
@@ -4413,14 +4445,20 @@
       prop = targets[i].property("ADBE Marker");
       if (!prop) return fail("unsupported-layer-type");
       if (review && JSON.stringify(markerState(prop,time,fd)) !== JSON.stringify(review.markers[i])) return fail("stale");
-      if (mode === "copy") {
+      if (source) {
         if (i) for (j = 1; j <= source.numKeys; j++) {
-          if (!plan(source.keyTime(j),source.keyValue(j))) return fail("markerRange");
+          var dest = source.keyTime(j);
+          if (mode === "copyIn") {
+            dest = targets[i].inPoint + (dest - targets[0].inPoint);
+            if (dest < Math.max(0,targets[i].inPoint)-0.000001 ||
+                dest >= Math.min(comp.duration,targets[i].outPoint)-0.000001) { skipped++; continue; }
+          }
+          if (!plan(dest,source.keyValue(j))) return fail("markerRange");
         }
       } else if (mode === "interval") {
         for (j = 0; j < count; j++) {
           var at = time + j*step*fd;
-          if (at >= comp.duration-0.000001 || !plan(at,null)) return fail("markerRange");
+          if (at >= comp.duration-0.000001 || !plan(at,null,j)) return fail("markerRange");
         }
       } else if (!plan(mode === "in" ? targets[i].inPoint :
           mode === "out" ? Math.max(targets[i].inPoint,targets[i].outPoint-fd) : time,null)) return fail("markerRange");
@@ -4559,7 +4597,9 @@
 
   function validMirrorSpec(spec, language) {
     return isSupportedTextEditorLanguage(language) && Object.prototype.toString.call(spec)==="[object Array]" &&
-      spec.length===3 && (spec[0]===0 || spec[0]===1) && (spec[1]===0 || spec[1]===1) &&
+      (spec.length===3 || (spec.length===4 && typeof spec[3]==="number" && isFinite(spec[3]) &&
+        Math.abs(spec[3])<=30000 && Math.round(spec[3]*100)/100===spec[3])) &&
+      (spec[0]===0 || spec[0]===1) && (spec[1]===0 || spec[1]===1) &&
       typeof spec[2]==="number" && isFinite(spec[2]) && spec[2]>=-1 && Math.floor(spec[2])===spec[2];
   }
 
@@ -4599,15 +4639,20 @@
     return 'thisLayer.effect("'+name+'")(1)';
   }
 
+  function wrappedExpression(body) {
+    return "var result=value;\ntry {\n"+body+"\n} catch (err) {result=value;}\nresult;";
+  }
+
   function mirrorExpression(prop, body) {
     if (!prop || prop.canSetExpression===false) throw new Error("mirror-property");
-    prop.expression="var result=value;\ntry {\n"+body+"\n} catch (err) {result=value;}\nresult;";
+    prop.expression=wrappedExpression(body);
     if (!prop.expressionEnabled || prop.expressionError) throw new Error("mirror-expression");
   }
 
-  function mirrorAxisCode(layer, reference, axis, label) {
-    if (!reference) return "var axis=thisComp."+(axis===0?"width":"height")+"/2;\n";
-    return "var ref="+mirrorControl(layer,reference,label)+";\nvar axis=ref.toComp(ref.anchorPoint)["+axis+"];\n";
+  function mirrorAxisCode(layer, reference, axis, label, offset) {
+    var shift=offset ? "axis+=("+offset+");\n" : "";
+    if (!reference) return "var axis=thisComp."+(axis===0?"width":"height")+"/2;\n"+shift;
+    return "var ref="+mirrorControl(layer,reference,label)+";\nvar axis=ref.toComp(ref.anchorPoint)["+axis+"];\n"+shift;
   }
 
   function mirrorWritePosition(layer, point) {
@@ -4616,9 +4661,9 @@
     else { props[0].setValue(point[0]); props[1].setValue(point[1]); }
   }
 
-  function mirrorLinkTransform(layer, original, names, reflected, axis, reference) {
+  function mirrorLinkTransform(layer, original, names, reflected, axis, reference, offset) {
     var source=mirrorControl(layer,original,names[1]);
-    var axisCode=reflected ? mirrorAxisCode(layer,reference,axis,names[2]) : "";
+    var axisCode=reflected ? mirrorAxisCode(layer,reference,axis,names[2],offset) : "";
     var prefix="var src="+source+";\nif(src && src.index!==thisLayer.index){\n";
     var props=mirrorPositionProperties(layer), i;
     var position="var p=src.transform.position;\n"+axisCode;
@@ -4626,7 +4671,7 @@
     for (i=0;i<props.length;i++) mirrorExpression(props[i],prefix+position+"result=p"+(props.length===1?"":"["+i+"]")+";\n}");
     mirrorExpression(layerTransformProperty(layer,"ADBE Anchor Point"),prefix+"result=src.transform.anchorPoint;\n}");
     mirrorExpression(layerTransformProperty(layer,"ADBE Scale"),prefix+"result=src.transform.scale;\n"+
-      (reflected?"if("+(axis===0?"true":"false")+") result="+(axis===0?"[-result[0],result[1]]":"[result[0],-result[1]]")+";\n":"")+"}");
+      (reflected?"result="+(axis===0?"[-result[0],result[1]]":"[result[0],-result[1]]")+";\n":"")+"}");
     mirrorExpression(layerTransformProperty(layer,"ADBE Rotate Z"),prefix+"result="+(reflected?"-":"")+"src.transform.rotation;\n}");
     mirrorExpression(layerTransformProperty(layer,"ADBE Opacity"),prefix+"result=src.transform.opacity;\n}");
   }
@@ -4639,6 +4684,7 @@
       ja:["ミラー","ミラー元","ミラー基準","ミラー軸","連動ミラー","親"],
       ko:["미러","미러 원본","미러 기준","미러 축","연동 미러","부모"]
     }[language];
+    var offset=spec.length===4 ? spec[3] : 0;
     var axis=spec[0], linked=spec[1]===1, reference=spec[2]===-1?null:targets[spec[2]];
     var sources=[], copies=[], generated=[], parents=[], proxies=[], rig=null, useRig=false;
     var i, j, original, copy, node, props, point, pivot, position, code, started=false, cleaned=true;
@@ -4660,13 +4706,13 @@
     if (spec[2]>=targets.length || (reference && targets.length<2)) return fail("invalid-selection");
     for (i=0;i<targets.length;i++) {
       original=targets[i];
-      if (original===reference) continue;
       for (node=original;node;node=node.parent) {
         if (node.threeDLayer || node.matchName==="ADBE Camera Layer" || node.matchName==="ADBE Light Layer" ||
             !layerTransformProperty(node,"ADBE Anchor Point") ||
             (typeof AutoOrientType!=="undefined" && node.autoOrient!==undefined &&
              node.autoOrient!==AutoOrientType.NO_AUTO_ORIENT)) return fail("mirror2D");
       }
+      if (original===reference) continue;
       if (layerHasTrackMatteDependency(original)) return fail("matte");
       if (original.adjustmentLayer || original.hasVideo===false) return fail("mirror2D");
       sources.push(original);
@@ -4682,7 +4728,7 @@
     }
     if (!sources.length) return fail("multi");
     if (!linked) {
-      pivot=reference ? mirrorAnchor(reference,comp.time)[axis] : (axis===0?comp.width:comp.height)/2;
+      pivot=(reference ? mirrorAnchor(reference,comp.time)[axis] : (axis===0?comp.width:comp.height)/2)+offset;
       if (!isFinite(pivot)) return fail("mirror2D");
     }
     if (useRig) for (i=0;i<sources.length;i++) {
@@ -4706,7 +4752,7 @@
         position=layerTransformProperty(rig,"ADBE Position");
         if (position.dimensionsSeparated) position.dimensionsSeparated=false;
         if (linked) {
-          code=mirrorAxisCode(rig,reference,axis,names[2]);
+          code=mirrorAxisCode(rig,reference,axis,names[2],offset);
           mirrorExpression(position,code+"result="+(axis===0?"[2*axis,0]":"[0,2*axis]")+";");
         } else mirrorWritePosition(rig,axis===0?[2*pivot,0]:[0,2*pivot]);
         for (i=0;i<parents.length;i++) proxies.push(emptyTransform("Nya "+names[5]+" · "+parents[i].name));
@@ -4718,7 +4764,7 @@
       for (i=0;i<sources.length;i++) {
         original=sources[i];copy=copies[i];
         if (useRig) copy.setParentWithJump(parentFor(original.parent));
-        if (linked) mirrorLinkTransform(copy,original,names,!useRig,axis,reference);
+        if (linked) mirrorLinkTransform(copy,original,names,!useRig,axis,reference,offset);
         else if (!useRig) {
           props=mirrorPositionProperties(original);
           point=props.length===1?props[0].value.slice(0):[props[0].value,props[1].value];
@@ -4970,6 +5016,131 @@
     return {values:values,selectedMask:selected};
   }
 
+  function linkedTransformBody(ref,index) {
+    return "var src="+ref+";\nif(src && src.index!==thisLayer.index) result=src.transform."+expressionNames[index]+";";
+  }
+
+  // Match the exact expression shipped in 0.1.10, including the numbered control name.
+  // Leave effects in place: other properties or user expressions may still use them.
+  function isPropertyLink(prop,index) {
+    if (!prop.expressionEnabled || !prop.expression || prop.expressionError) return false;
+    var text=prop.expression.replace(/\r\n?/g,"\n");
+    var ref=text.match(/thisLayer\.effect\("Nya Property Source(?: [0-9]+)?"\)\(1\)/);
+    return !!ref && text===wrappedExpression(linkedTransformBody(ref[0],index));
+  }
+
+  function resetTransformValue(comp,layer,index) {
+    if (index===0) {
+      if (layer.nullLayer || layer.matchName==="ADBE Text Layer" || layer.matchName==="ADBE Vector Layer") return [0,0];
+      return isFinite(layer.width) && isFinite(layer.height) ? [layer.width/2,layer.height/2] : null;
+    }
+    if (index===1) return layer.parent ? [0,0] : [comp.width/2,comp.height/2];
+    if (index===2) return [100,100];
+    return index===3 ? 0 : 100;
+  }
+
+  // Collect every before/after pair before writing. A protected property on either
+  // side disables that entire field, while unlink only operates on recognized links.
+  function planPropertyEdit(key,comp,layers) {
+    var unlink=key==="unlinkProperties", swap=key==="swapProperties";
+    var rows=[], counts=[0,0,0,0,0], available=0, selected=0, mixed=0;
+    var i,j,layer,snapshot,prop,entry,row,first,display;
+    for (i=0;i<layers.length;i++) {
+      layer=layers[i];
+      if (!propertyLayer(layer)) return {reason:"propertyUnsupported"};
+      snapshot=readTransformValues(layer,comp.time);
+      selected|=snapshot.selectedMask;
+      row=[];
+      for (j=0;j<propertyNames.length;j++) {
+        prop=transferProperty(layer,j);
+        entry=null;
+        if (prop && snapshot.values[j]!==null && !prop.numKeys &&
+            (unlink ? isPropertyLink(prop,j) : !prop.expressionEnabled && !prop.expression)) {
+          entry={before:snapshot.values[j],expression:unlink ? prop.expression : "",
+            next:unlink || swap ? snapshot.values[j] : resetTransformValue(comp,layer,j)};
+          if (entry.next===null) entry=null;
+        }
+        if (entry) counts[j]++;
+        row.push(entry);
+      }
+      rows.push(row);
+    }
+    var values=[],other=[];
+    for (j=0;j<propertyNames.length;j++) {
+      display=null;
+      if (unlink ? counts[j]>0 : counts[j]===layers.length) {
+        available|=1<<j;
+        if (swap) {
+          rows[0][j].next=rows[1][j].before;
+          rows[1][j].next=rows[0][j].before;
+        }
+        first=null;
+        for (i=0;i<rows.length;i++) {
+          entry=rows[i][j];
+          if (!entry) continue;
+          if (!first) first=entry;
+          if (JSON.stringify(first.next)!==JSON.stringify(entry.next)) mixed|=1<<j;
+        }
+        display=swap ? first.before : first.next;
+      }
+      values.push(display);
+      if (swap) other.push(display===null ? null : rows[1][j].before);
+    }
+    if (!available) return {reason:unlink ? "propertyNoLinks" : "propertyNoEditable"};
+    return {rows:rows,values:values,other:other,counts:counts,mixedMask:mixed,
+      available:available,selectedMask:selected & available};
+  }
+
+  function applyPropertyEdit(key,comp,layers,mask,review) {
+    var plan=planPropertyEdit(key,comp,layers), unlink=key==="unlinkProperties";
+    var changes=[],started=false,restored=true,attempt=-1,count=0;
+    var i,j,row,entry,prop,before,next,item,changed;
+    function fail(reason) { return JSON.stringify({ok:false,reason:reason}); }
+    if (mask & ~review.available) return fail("invalid-selection");
+    if (plan.reason || (mask & ~plan.available)) return fail("stale");
+    for (i=0;i<layers.length;i++) {
+      changed=false;
+      row=plan.rows[i];
+      for (j=0;j<propertyNames.length;j++) {
+        if (!(mask & (1<<j))) continue;
+        entry=row[j];
+        if (JSON.stringify(entry)!==JSON.stringify(review.rows[i][j])) return fail("stale");
+        if (!entry || (!unlink && JSON.stringify(entry.before)===JSON.stringify(entry.next))) continue;
+        prop=transferProperty(layers[i],j);
+        before=unlink ? prop.valueAtTime(comp.time,true) : prop.value;
+        next=entry.next;
+        if (j<3 && before.length===3) next=[next[0],next[1],before[2]];
+        changes.push({prop:prop,before:before,next:next,expression:entry.expression});
+        changed=true;
+      }
+      if (changed) count++;
+    }
+    if (!changes.length) return JSON.stringify({ok:true,count:0});
+    try {
+      app.beginUndoGroup("NYAWORKS · "+(unlink ? "Unlink properties" :
+        key==="swapProperties" ? "Swap properties" : "Reset properties"));
+      started=true;
+      for (i=0;i<changes.length;i++) {
+        item=changes[i];
+        attempt=i;
+        if (unlink) item.prop.expression="";
+        item.prop.setValue(item.next);
+      }
+      return JSON.stringify({ok:true,count:count});
+    } catch (writeError) {
+      for (i=attempt;i>=0;i--) {
+        item=changes[i];
+        try { item.prop.setValue(item.before); } catch (restoreValue) { restored=false; }
+        if (unlink) {
+          try { item.prop.expression=item.expression; } catch (restoreLink) { restored=false; }
+        }
+      }
+      return fail(restored ? "propertyFailed" : "partial");
+    } finally {
+      if (started) app.endUndoGroup();
+    }
+  }
+
   function transferLayerProperties(comp,targets,link) {
     var clip=propertyClipboard, jobs=[], changed=[], controls=[], started=false, restored=true;
     var i,j,layer,prop,before,next,job,item,sourceProp,effects,ref;
@@ -5023,8 +5194,7 @@
           item=job.items[j];
           changed.push(item);
           if (link) {
-            mirrorExpression(item.prop,"var src="+ref+";\nif(src && src.index!==thisLayer.index) result=src.transform."+
-              expressionNames[item.index]+";");
+            mirrorExpression(item.prop,linkedTransformBody(ref,item.index));
           } else item.prop.setValue(item.next);
         }
       }
@@ -5056,6 +5226,7 @@
     var navigate = key === "locateLayerSource" || key === "openSourceFolder";
     var move = key === "moveToLayer", destinations = [];
     var editTime = key === "trimIn" || key === "trimOut" || key === "matchWorkArea" ||
+      key === "extendToStart" || key === "extendToEnd" || key === "extendBoth" ||
       key === "setDuration" || key === "splitLayer";
     var marker = key === "addMarker";
     var markerOpen = marker && arguments.length === 2 && (token === "edit" || token === "batch");
@@ -5068,7 +5239,8 @@
     var distribute = key === "distributeLayers" || key === "gridLayers" || key === "radialLayers";
     var distributeOpen = distribute && arguments.length === 3 && token === "settings";
     var copying=key==="copyProperties", transfer=key==="pasteProperties" || key==="linkProperties";
-    var modal = copying || ((mirror || connect) && token !== "quick") || distribute || markerOpen || markerApply || move || key === "setDuration" || key === "setLabel" || key === "sortLayers" || key === "linkParent" ||
+    var propertyEdit=key==="unlinkProperties" || key==="resetProperties" || key==="swapProperties";
+    var modal = propertyEdit || copying || ((mirror || connect) && token !== "quick") || distribute || markerOpen || markerApply || move || key === "setDuration" || key === "setLabel" || key === "sortLayers" || key === "linkParent" ||
       key === "chainParent" || key === "offset";
     var arrange = move || key === "moveUp" || key === "moveDown" || key === "toTop" ||
       key === "toBottom" || key === "reverseOrder" || key === "sortLayers";
@@ -5090,7 +5262,7 @@
           (token !== "quick" && !/^\d+-\d+$/.test(token)) || !validConnectionSpec(value,reverse))) return fail("invalid-selection");
       if (mirror && !mirrorOpen && (arguments.length !== 4 || typeof token !== "string" ||
           (token !== "quick" && !/^\d+-\d+$/.test(token)) || !validMirrorSpec(value,reverse) ||
-          (token === "quick" && (value[0]!==0 || value[1]!==0 || value[2]!==-1)))) return fail("invalid-selection");
+          (token === "quick" && (value.length!==3 || value[0]!==0 || value[1]!==0 || value[2]!==-1)))) return fail("invalid-selection");
       if (distribute && !isSupportedTextEditorLanguage(distributeOpen ? value : reverse)) return fail("invalid-selection");
       if (distribute && !distributeOpen && (arguments.length !== 4 || typeof token !== "string" || !/^\d+-\d+$/.test(token) ||
           !validLayoutSpec(key,value))) return fail("invalid-selection");
@@ -5117,6 +5289,7 @@
         if (modal) rows.push({index:i,name:layer.name});
       }
       if (!targets.length) return fail("no-selected-layer");
+      if (key==="swapProperties" && targets.length!==2) return fail("propertyPair");
       if (transfer) return transferLayerProperties(comp,targets,key==="linkProperties");
       if (copying && (targets.length!==1 || !propertyLayer(targets[0]))) return fail("propertySource");
       if (distribute && targets.length<2) return fail("multi");
@@ -5151,6 +5324,21 @@
             layer = targets[i];
             toolReview.states.push([layer.parent,layer.startTime,layer.inPoint,layer.outPoint,layer.label]);
           }
+          if (key === "sortLayers") {
+            toolReview.sortKeys = [];
+            for (i = 0; i < targets.length; i++) toolReview.sortKeys.push(layerSortKeys(targets[i]));
+            toolReview.orders = layerSortOrders(toolReview.sortKeys);
+            return JSON.stringify({ok:true,key:key,token:token,compName:comp.name,rows:rows,orders:toolReview.orders});
+          }
+          if (propertyEdit) {
+            var editPlan=planPropertyEdit(key,comp,targets);
+            if (editPlan.reason) { toolReview=null; return fail(editPlan.reason); }
+            toolReview.time=comp.time;
+            toolReview.editPlan=editPlan;
+            return JSON.stringify({ok:true,key:key,token:token,compName:comp.name,rows:rows,
+              values:editPlan.values,other:editPlan.other,selectedMask:editPlan.selectedMask,
+              mixedMask:editPlan.mixedMask,counts:editPlan.counts});
+          }
           if (copying) {
             var snapshot=readTransformValues(targets[0],comp.time);
             toolReview.time=comp.time;
@@ -5171,7 +5359,7 @@
         old = toolReview;
         if (!old || old.comp !== comp || old.token !== token || old.key !== key || old.size !== all.length ||
             old.duration !== comp.frameDuration || old.layers.length !== targets.length) return fail("stale");
-        if ((copying || distribute) && old.time!==comp.time) return fail("stale");
+        if ((propertyEdit || copying || distribute) && old.time!==comp.time) return fail("stale");
         if (planned && (!old.timing || timing.end !== old.timing.end || timing.display !== old.timing.display ||
             (reverse === "playhead" && timing.playhead !== old.timing.playhead))) return fail("stale");
         if (planned && value.length !== targets.length) return fail("invalid-selection");
@@ -5192,15 +5380,16 @@
         }
         if ((key === "setDuration" && (value < 1 || reverse)) ||
             (key === "setLabel" && (value < 0 || value > 16 || reverse)) ||
-            (key === "sortLayers" && (value < 0 || value > 5 || (value === 5 && reverse))) ||
+            (key === "sortLayers" && (value < 0 || value > 8 || (value === 5 && reverse))) ||
             (key === "linkParent" && (value < 0 || value >= targets.length || reverse)) ||
             (key === "chainParent" && value !== 0) ||
             (key === "offset" && !planned && (value === 0 || Math.abs(value) > 99999))) return fail("invalid-selection");
         toolReview = null;
       }
 
+      if ((copying || propertyEdit) && (value<1 || value>31 || reverse)) return fail("invalid-selection");
+      if (propertyEdit) return applyPropertyEdit(key,comp,targets,value,old.editPlan);
       if (copying) {
-        if (value<1 || value>31 || reverse) return fail("invalid-selection");
         var current=readTransformValues(targets[0],comp.time);
         for (i=0;i<propertyNames.length;i++) {
           if (!(value & (1<<i))) continue;
@@ -5220,7 +5409,13 @@
       if (marker) return writeLayerMarkers(comp,targets,token || "add",value,reverse,old);
       if (editTime) return runLayerTiming(comp,targets,key,value);
       if (arrange) {
-        order = layerToolOrder(key, all, targets, value, reverse);
+        if (key === "sortLayers" && (value === 4 || value === 8)) {
+          for (i = 0; i < targets.length; i++) {
+            if (old.sortKeys[i][value] !== layerSortKeys(targets[i])[value]) return fail("stale");
+          }
+        }
+        order = layerToolOrder(key, all, targets, value, reverse,
+          key === "sortLayers" ? old.orders[value][reverse ? 1 : 0] : null);
         first = all.length; last = -1;
         for (i = 0; i < all.length; i++) {
           if (order[i] === all[i]) continue;
@@ -6398,7 +6593,7 @@
   }
 
   $.global.NYAWORKS = {
-    version: "0.1.10",
+    version: "0.1.15",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,
