@@ -34,8 +34,11 @@ git pull --ff-only origin feat/camera-controller-pseudo
 ```powershell
 npm.cmd ci
 npm.cmd run release:check
+$env:NYAWORKS_PACKAGE_MANAGER = 'npm'
 npm.cmd run dev:cep
 ```
+
+如果电脑上也装了 pnpm，开发脚本默认会优先调用它，可能重新安装依赖。上面的环境变量让脚本沿用 npm，仅在当前 PowerShell 窗口生效。以后新开窗口启动面板时，重跑最后两行即可。
 
 检查版本输出为 `0.2.2`。等待首次构建完成，保持终端运行，启动或重启 AE，从「窗口 → 扩展 → NYAWORKS」进入「动画」。首次加载未签名开发版需为对应 CEP 版本开启调试模式。开发命令会自动配置扩展目录链接，若链接指向其他工作树，会切换到当前项目。详见 [CEP 配置](docs/testing/cep-development-mode.md)。
 
@@ -235,14 +238,15 @@ npm.cmd run dev:cep
 在 Windows 项目根目录安装依赖。只预览界面时，运行以下命令并打开终端显示的本地地址。
 
 ```powershell
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
 需要操作真实合成时，在项目根目录启动 CEP 开发模式。
 
 ```powershell
-npm run dev:cep
+$env:NYAWORKS_PACKAGE_MANAGER = 'npm'
+npm.cmd run dev:cep
 ```
 
 开发脚本将 `%APPDATA%\Adobe\CEP\extensions\com.kuroii.nyaworks.panel` 链接到项目的 `dev-extension/`。如果目标位置已有真实文件夹，脚本会拒绝覆盖。启动 AE 后从「窗口 → 扩展」打开 NYAWORKS。
