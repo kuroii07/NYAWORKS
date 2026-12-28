@@ -5215,7 +5215,431 @@
     }
   }
 
+  // The clipboard holds values and interpolation data, never live AE properties.
+  var animationClipboard = null;
+  function editAnimationKeys(command,curve,scale) {
+    var comp = app.project && app.project.activeItem;
+    var align=command==="alignEndKeys", atIn=command==="pasteInKeys";
+    var retime=align || command==="spaceKeys" || command==="scaleKeys";
+    var copy=command==="copyKeys", clone=command==="cloneKeys" || command==="reverseClone";
+    var reverse=command==="reverseClone" || command==="pasteReversedKeys";
+    var readCurve=command==="read", curves=readCurve || command==="apply";
+    var existing=curves || command==="ease" || command==="values";
+    var layers = [], jobs = [], started = false, touched = false;
+    var i, j, n, p, layer, track, clip, time, entry, target;
+    function fail(code) {
+      return JSON.stringify({ok:false,reason:code,layer:layer ? layer.index : 0,property:p ? p.name : ""});
+    }
+    function outcome() {
+      return JSON.stringify({ok:true,count:clip.count*(clip.groups.length===1 && !copy ? layers.length : 1),
+        layers:copy ? clip.groups.length : layers.length,frames:Math.round((clip.end-clip.start)/comp.frameDuration)});
+    }
+    function validLayer(l) {
+      return !l.locked && !l.threeDLayer && l.matchName!=="ADBE Camera Layer" && l.matchName!=="ADBE Light Layer";
+    }
+    function supported(prop) {
+      return prop && /^(ADBE Position|ADBE Scale|ADBE Rotate Z|ADBE Opacity)$/.test(prop.matchName) &&
+        !prop.expression && !(prop.matchName==="ADBE Position" && prop.dimensionsSeparated);
+    }
+    function snapshot(prop,k) {
+      var bez = KeyframeInterpolationType.BEZIER;
+      var a = {time:prop.keyTime(k),value:prop.keyValue(k),
+        incoming:prop.keyInInterpolationType(k),outgoing:prop.keyOutInterpolationType(k),
+        label:typeof prop.keyLabel==="function" ? prop.keyLabel(k) : null};
+      if (curves || a.incoming===bez || a.outgoing===bez) {
+        a.easeIn=prop.keyInTemporalEase(k);
+        a.easeOut=prop.keyOutTemporalEase(k);
+        a.auto=prop.keyTemporalAutoBezier(k);
+        a.continuous=prop.keyTemporalContinuous(k);
+      }
+      if (prop.isSpatial) {
+        a.tin=prop.keyInSpatialTangent(k);
+        a.tout=prop.keyOutSpatialTangent(k);
+        a.spatialAuto=prop.keySpatialAutoBezier(k);
+        a.spatialContinuous=prop.keySpatialContinuous(k);
+      }
+      return a;
+    }
+    function ease(values,spatial) {
+      var result=[],q;
+      for(q=0;q<values.length;q++) result.push(new KeyframeEase(
+        reverse && !spatial ? -values[q].speed : values[q].speed,values[q].influence));
+      return result;
+    }
+    function restore(prop,k,a,temporalOnly) {
+      var inType=reverse?a.outgoing:a.incoming, outType=reverse?a.incoming:a.outgoing;
+      var both=inType===KeyframeInterpolationType.BEZIER && outType===inType;
+      prop.setInterpolationTypeAtKey(k,inType,outType);
+      if(a.easeIn) {
+        if(both) {
+          prop.setTemporalAutoBezierAtKey(k,false);
+          prop.setTemporalContinuousAtKey(k,false);
+        }
+        prop.setTemporalEaseAtKey(k,ease(reverse?a.easeOut:a.easeIn,prop.isSpatial),
+          ease(reverse?a.easeIn:a.easeOut,prop.isSpatial));
+        prop.setInterpolationTypeAtKey(k,inType,outType);
+        if (both && a.continuous) prop.setTemporalContinuousAtKey(k,true);
+        if (both && a.auto) prop.setTemporalAutoBezierAtKey(k,true);
+      }
+      if(temporalOnly) return;
+      if(a.tin) {
+        prop.setSpatialAutoBezierAtKey(k,false);
+        prop.setSpatialContinuousAtKey(k,false);
+        prop.setSpatialTangentsAtKey(k,reverse?a.tout:a.tin,reverse?a.tin:a.tout);
+        if(a.spatialContinuous) prop.setSpatialContinuousAtKey(k,true);
+        if(a.spatialAuto) prop.setSpatialAutoBezierAtKey(k,true);
+      }
+      if(a.label!==null) prop.setLabelAtKey(k,a.label);
+      prop.setSelectedAtKey(k,true);
+    }
+    // Normalize the two temporal handles against each segment's duration and displacement.
+    function rates(a,b) {
+      var dt=b.time-a.time, result=[],d;
+      if (!a.tout) {
+        if(typeof a.value==="number") return [(b.value-a.value)/dt];
+        for(d=0;d<a.easeOut.length;d++) result.push((b.value[d]-a.value[d])/dt);
+        return result;
+      }
+      // Position speed is distance along the motion path, not a component velocity.
+      var last=a.value, length=0,step,u,v,next,sq;
+      for(step=1;step<=64;step++) {
+        u=step/64; v=1-u; next=[]; sq=0;
+        for(d=0;d<2;d++) {
+          next[d]=v*v*v*a.value[d]+3*v*v*u*(a.value[d]+a.tout[d])+
+            3*v*u*u*(b.value[d]+b.tin[d])+u*u*u*b.value[d];
+          sq+=(next[d]-last[d])*(next[d]-last[d]);
+        }
+        length+=Math.sqrt(sq); last=next;
+      }
+      return [length/dt];
+    }
+    function validCurve(c) {
+      if(!c || c.length!==4) return false;
+      for(var h=0;h<4;h++) if(typeof c[h]!=="number" || !isFinite(c[h])) return false;
+      return c[0]>=0.001 && c[0]<=1 && c[2]>=0 && c[2]<=0.999 &&
+        c[1]>=-2 && c[1]<=3 && c[3]>=-2 && c[3]<=3;
+    }
+    function segment(a,b) {
+      var bez=KeyframeInterpolationType.BEZIER,hold=KeyframeInterpolationType.HOLD;
+      if(a.outgoing===hold || b.incoming===hold) return null;
+      var rate=rates(a,b),out=[],incoming=[],result=null,d,x,y,r,s;
+      for(d=0;d<rate.length;d++) {
+        if(readCurve) {
+          if(Math.abs(rate[d])<1e-8) continue;
+          x=a.outgoing===bez ? a.easeOut[d].influence/100 : 1/3;
+          y=b.incoming===bez ? b.easeIn[d].influence/100 : 1/3;
+          r=a.outgoing===bez ? a.easeOut[d].speed/rate[d] : 1;
+          s=b.incoming===bez ? b.easeIn[d].speed/rate[d] : 1;
+          var candidate=[x,x*r,1-y,1-y*s];
+          if(!validCurve(candidate)) return null;
+          if(result) for(var h=0;h<4;h++) if(Math.abs(result[h]-candidate[h])>0.001) return null;
+          result=candidate;
+        } else {
+          if(a.tout && (curve[1]<0 || curve[3]>1)) return null;
+          if(Math.abs(rate[d])>=1e-8) result=curve;
+          out.push(new KeyframeEase(rate[d]*curve[1]/curve[0],curve[0]*100));
+          incoming.push(new KeyframeEase(rate[d]*(1-curve[3])/(1-curve[2]),(1-curve[2])*100));
+        }
+      }
+      if(!readCurve) {
+        a.outgoing=b.incoming=bez;
+        a.easeOut=out; b.easeIn=incoming;
+        a.auto=b.auto=a.continuous=b.continuous=false;
+      }
+      return result;
+    }
+    function updateExisting() {
+      var src=animationClipboard,match,source,values=command==="values",c,m;
+      if(!curves) {
+        if(!src || src.comp!==comp.id) return fail("keysClipboard");
+        if(src.groups.length!==1 && src.groups.length!==layers.length) return fail("keysPair");
+      }
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i];group=clip.groups[i];
+        if(!curves) {
+          source=src.groups[src.groups.length===1?0:i];
+          if(source.length!==group.length) return fail("keysMismatch");
+        }
+        for(j=0;j<group.length;j++) {
+          track=group[j];
+          p=layer.property("ADBE Transform Group").property(track.match);
+          if(curves) {
+            if(track.keys.length<2 || (readCurve && clip.count!==2)) return fail("keysCurve");
+            for(n=1;n<track.keys.length;n++) {
+              c=segment(track.keys[n-1],track.keys[n]);
+              if(!c) return fail("keysCurve");
+            }
+            if(readCurve) return JSON.stringify({ok:true,count:2,layers:1,curve:c});
+            match=track;
+          } else {
+            match=null;
+            for(m=0;m<source.length;m++) if(source[m].match===track.match) match=source[m];
+            if(!match || match.keys.length!==track.keys.length) return fail("keysMismatch");
+          }
+          jobs.push({prop:p,indices:track.indices,items:match.keys});
+        }
+      }
+      app.beginUndoGroup("NYAWORKS - "+command); started=true;
+      for(i=0;i<jobs.length;i++) {
+        p=jobs[i].prop;
+        for(j=0;j<jobs[i].indices.length;j++) {
+          k=jobs[i].indices[j];entry=jobs[i].items[j];touched=true;
+          if(values) p.setValueAtKey(k,entry.value);
+          else restore(p,k,entry,true);
+        }
+      }
+      return outcome();
+    }
+    function retimeSelection() {
+      var spacing=command==="spaceKeys", fd=comp.frameDuration, span=clip.end-clip.start;
+      var points=[], times=[], rows=[], signature=[], changed=false, cursor, first, last, m, q, task;
+      if(!align && span<eps) return fail(spacing?"keysThree":"keysSpan");
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i];
+        rows.push({index:layer.index,name:layer.name});
+        group=clip.groups[i];
+        for(j=0;j<group.length;j++) {
+          track=group[j];
+          p=layer.property("ADBE Transform Group").property(track.match);
+          task={layer:layer,prop:p,items:track.keys,first:track.indices[0],last:track.indices[track.indices.length-1]};
+          jobs.push(task);
+          signature.push([layer.index,track.match,track.indices]);
+          for(n=0;n<track.keys.length;n++) {
+            points.push(track.keys[n]);
+            signature.push(track.keys[n].time);
+          }
+        }
+      }
+      points.sort(function(a,b){return a.time-b.time;});
+      for(m=0;m<points.length;m++) {
+        if(!times.length || points[m].time-times[times.length-1]>eps) times.push(points[m].time);
+        points[m].slot=times.length-1;
+      }
+      if(spacing && times.length<3) return fail("keysThree");
+      if(command==="scaleKeys") {
+        if(!scale) {
+          toolReview={key:command,token:String(new Date().getTime())+"-"+(++toolSerial),comp:comp,
+            layers:layers,signature:JSON.stringify(signature),fd:fd};
+          return JSON.stringify({ok:true,key:command,token:toolReview.token,compName:comp.name,rows:rows,
+            count:clip.count,initialFrames:span/fd,slots:times.length});
+        }
+        var review=toolReview;
+        if(!review || review.key!==command || review.token!==scale.token || review.comp!==comp ||
+           review.fd!==fd || review.signature!==JSON.stringify(signature)) return fail("stale");
+        for(m=0;m<layers.length;m++) if(layers[m]!==review.layers[m]) return fail("stale");
+        toolReview=null;
+      }
+      // Compute one destination per distinct time, including keys shared by multiple tracks.
+      var start=(!scale || !scale.end) ? clip.start : clip.end-scale.frames*fd;
+      for(m=0;m<times.length;m++) {
+        cursor=align ? comp.time-(clip.end-times[m]) : spacing ? clip.start+span*m/(times.length-1) :
+          start+Math.round((times[m]-clip.start)/span*scale.frames+1e-8)*fd;
+        if(m && cursor-times[m-1]<eps) {layer=null;p=null;return fail("keysOverlap");}
+        times[m]=cursor;
+      }
+      for(m=0;m<jobs.length;m++) {
+        task=jobs[m]; layer=task.layer; p=task.prop;
+        first=times[task.items[0].slot]; last=times[task.items[task.items.length-1].slot];
+        if(first < -eps || last>=comp.duration-eps || first<layer.inPoint-eps || last>=layer.outPoint-eps)
+          return fail("keysRange");
+        // Consecutive selection: neither edge may cross an unselected neighbour.
+        if((task.first>1 && first<=p.keyTime(task.first-1)+eps) ||
+           (task.last<p.numKeys && last>=p.keyTime(task.last+1)-eps)) return fail("keysConflict");
+        for(q=0;q<task.items.length;q++) {
+          entry=task.items[q];
+          entry.dest=times[entry.slot];
+          if(Math.abs(entry.dest-entry.time)>eps) task.move=changed=true;
+        }
+      }
+      if(!changed) return JSON.stringify({ok:true,count:0,layers:layers.length});
+      // Only the selected contiguous block lies between these neighbours, even after a partial write.
+      function replaceBlock(job,original) {
+        var prop=job.prop,h,item,t,idx;
+        for(h=prop.numKeys-job.tail;h>=job.first;h--) prop.removeKey(h);
+        for(h=0;h<job.items.length;h++) {
+          item=job.items[h]; t=original?item.time:item.dest;
+          prop.setValueAtTime(t,item.value);
+        }
+        for(h=0;h<job.items.length;h++) {
+          item=job.items[h]; idx=job.first+h; t=original?item.time:item.dest;
+          if(Math.abs(prop.keyTime(idx)-t)>eps) throw Error("key time");
+          restore(prop,idx,item);
+        }
+      }
+      app.beginUndoGroup("NYAWORKS - "+command); started=true;
+      var attempted=[],rolledBack=true;
+      try {
+        for(m=0;m<jobs.length;m++) {
+          task=jobs[m]; if(!task.move) continue;
+          layer=task.layer; p=task.prop;
+          task.tail=p.numKeys-task.last;
+          attempted.push(task);
+          replaceBlock(task,false);
+        }
+      } catch(writeError) {
+        for(m=attempted.length-1;m>=0;m--) {
+          try {replaceBlock(attempted[m],true);} catch(restoreError) {rolledBack=false;}
+        }
+        return fail(rolledBack?"keysRestored":"partial");
+      }
+      return JSON.stringify({ok:true,count:clip.count,layers:layers.length});
+    }
+    function nativeReverse() {
+      var count=0,total=0,lo=Infinity,hi=-Infinity,props,inds,has;
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i];props=layer.selectedProperties;has=false;
+        for(j=0;j<props.length;j++) {
+          p=props[j];
+          if(p.propertyType!==PropertyType.PROPERTY || !p.numKeys) continue;
+          inds=p.selectedKeys;
+          for(n=0;n<inds.length;n++) {
+            time=p.keyTime(inds[n]);lo=Math.min(lo,time);hi=Math.max(hi,time);count++;has=true;
+          }
+        }
+        if(has) total++;
+      }
+      if(!count) return fail("keysEmpty");
+      if(hi-lo<eps) return fail("keysSpan");
+      // AE Keyframe Assistant > Time-Reverse Keyframes (verified in Chinese AE 23.6).
+      var id=findLocalizedMenuCommand(["时间反向关键帧","Time-Reverse Keyframes"]) || 3693;
+      if(!executeMenuCommand(id)) return fail("keysNative");
+      return JSON.stringify({ok:true,count:count,layers:total});
+    }
+    try {
+      if(command==="clear") animationClipboard=null;
+      if(command==="status" || command==="clear") {
+        clip=animationClipboard;
+        if(!clip || !comp || !(comp instanceof CompItem) || clip.comp!==comp.id)
+          return JSON.stringify({ok:true,count:0,layers:0});
+        return JSON.stringify({ok:true,count:clip.count,layers:clip.groups.length});
+      }
+      if(command==="apply" && !validCurve(curve)) return fail("keysCurve");
+      if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+      var selected=comp.selectedLayers,eps=comp.frameDuration/10000;
+      for(i=0;i<selected.length;i++) layers.push(selected[i]);
+      layers.sort(function(a,b){return a.index-b.index;});
+      if(!layers.length) return fail("no-selected-layers");
+      if(command==="reverseKeys") return nativeReverse();
+      if(copy || clone || existing || retime) {
+        clip={comp:comp.id,start:Infinity,end:-Infinity,count:0,groups:[]};
+        var active=[],props,keys,group,k,a;
+        for(i=0;i<layers.length;i++) {
+          layer=layers[i]; props=layer.selectedProperties; group=[];
+          for(j=0;j<props.length;j++) {
+            p=props[j];
+            if(p.propertyType!==PropertyType.PROPERTY || !p.numKeys) continue;
+            keys=p.selectedKeys;
+            if(!keys.length) continue;
+            if(!validLayer(layer) || !supported(p) || p.propertyGroup(1).matchName!=="ADBE Transform Group")
+              return fail("keysUnsupported");
+            track={match:p.matchName,keys:[],indices:[]};
+            for(n=0;n<keys.length;n++) {
+              k=keys[n];
+              if(n && k!==keys[n-1]+1) return fail("keysGap");
+              if(p.isSpatial && p.keyRoving(k)) return fail("keysUnsupported");
+              a=snapshot(p,k);
+              if(reverse && (a.incoming===KeyframeInterpolationType.HOLD || a.outgoing===KeyframeInterpolationType.HOLD))
+                return fail("keysHold");
+              track.keys.push(a); track.indices.push(k);
+              clip.start=Math.min(clip.start,a.time);
+              clip.end=Math.max(clip.end,a.time);
+              clip.count++;
+            }
+            group.push(track);
+          }
+          if(group.length) {clip.groups.push(group); active.push(layer);}
+        }
+        if(!clip.count) return fail("keysEmpty");
+        if(copy) {animationClipboard=clip; return outcome();}
+        layers=active;
+        if(retime) return retimeSelection();
+        if(existing) return updateExisting();
+      } else {
+        clip=animationClipboard;
+        if(!clip || clip.comp!==comp.id) return fail("keysClipboard");
+        if(atIn && clip.groups.length!==1) return fail("keysSingleSource");
+        if(clip.groups.length!==1 && clip.groups.length!==layers.length) return fail("keysPair");
+      }
+      // Keep all tracks of a source on one time axis, even at different layer in points.
+      var origin, job, index, left, right;
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i]; p=null;
+        origin=atIn?layer.inPoint:comp.time;
+        if(!validLayer(layer)) return fail("keysUnsupported");
+        group=clip.groups[clip.groups.length===1?0:i];
+        for(j=0;j<group.length;j++) {
+          track=group[j];
+          p=layer.property("ADBE Transform Group").property(track.match);
+          if(!supported(p) || p.matchName!==track.match) return fail("keysUnsupported");
+          job={layer:layer,prop:p,selected:p.selectedKeys,originalCount:p.numKeys,
+            staticValue:p.numKeys===0?p.value:null,first:1,items:[]};
+          for(n=0;n<track.keys.length;n++) {
+            entry=track.keys[reverse?track.keys.length-1-n:n];
+            if(reverse && (entry.incoming===KeyframeInterpolationType.HOLD || entry.outgoing===KeyframeInterpolationType.HOLD))
+              return fail("keysHold");
+            time=origin+(reverse?clip.end-entry.time:entry.time-clip.start);
+            if(time < -eps || time >= comp.duration-eps || time < layer.inPoint-eps || time >= layer.outPoint-eps) return fail("keysRange");
+            job.items.push({time:time,entry:entry});
+          }
+          left=job.items[0].time; right=job.items[job.items.length-1].time;
+          for(k=1;k<=p.numKeys;k++) {
+            if(p.keyTime(k)<left-eps) job.first++;
+            else if(p.keyTime(k)<=right+eps) return fail("keysConflict");
+          }
+          jobs.push(job);
+        }
+      }
+      app.beginUndoGroup("NYAWORKS - "+command); started=true;
+      try {
+        for(i=0;i<jobs.length;i++) {
+          job=jobs[i]; layer=job.layer; p=job.prop;
+          keys=job.selected;
+          for(j=0;j<keys.length;j++) p.setSelectedAtKey(keys[j],false);
+          for(j=0;j<job.items.length;j++) {
+            target=job.items[j];
+            p.setValueAtTime(target.time,target.entry.value);
+          }
+          for(j=0;j<job.items.length;j++) {
+            target=job.items[j]; index=job.first+j;
+            if(Math.abs(p.keyTime(index)-target.time)>eps) throw Error("key time");
+            restore(p,index,target.entry);
+          }
+        }
+      } catch(pasteError) {
+        // Preflight proved that this insertion block contained no original keys.
+        var restored=true, dest, added;
+        for(;i>=0;i--) {
+          job=jobs[i]; dest=job.prop;
+          try {
+            added=dest.numKeys-job.originalCount;
+            for(j=added-1;j>=0;j--) dest.removeKey(job.first+j);
+            if(!job.originalCount && added && job.staticValue!==undefined) dest.setValue(job.staticValue);
+            for(j=0;j<job.selected.length;j++) dest.setSelectedAtKey(job.selected[j],true);
+          } catch(cleanupError) {restored=false;}
+        }
+        return fail(restored?"keysPasteRestored":"partial");
+      }
+      return outcome();
+    } catch(e) {
+      return fail(touched?"partial":"keysUnsupported");
+    } finally {if(started) app.endUndoGroup();}
+  }
+
   function runLayerTool(key, token, value, reverse) {
+    if(key==="alignEndKeys" || key==="spaceKeys" || key==="scaleKeys") {
+      if(arguments.length===1) return editAnimationKeys(key);
+      if(key==="scaleKeys" && arguments.length===4 && typeof token==="string" && /^\d+-\d+$/.test(token) &&
+         typeof value==="number" && isFinite(value) && value>=1 && value===Math.floor(value) && typeof reverse==="boolean")
+        return editAnimationKeys(key,null,{token:token,frames:value,end:reverse});
+      return JSON.stringify({ok:false,reason:"invalid-selection"});
+    }
+    if (arguments.length===1 && (key==="cloneKeys" || key==="copyKeys" || key==="pasteKeys" || key==="pasteInKeys" || key==="reverseKeys" || key==="pasteReversedKeys")) return editAnimationKeys(key);
+    if(arguments.length===2) {
+      if(key==="copyKeys" && (token==="status" || token==="clear" || token==="ease" || token==="values")) return editAnimationKeys(token);
+      if(key==="cloneKeys" && token==="reverseClone") return editAnimationKeys(token);
+      if(key==="curveKeys" && token==="read") return editAnimationKeys(token);
+    }
+    if(key==="curveKeys" && arguments.length===3 && token==="apply") return editAnimationKeys(token,value);
     // Offset icons submit one delta per selected layer in timeline order.
     // Retain numeric intervals for older panels that are still open.
     var planned = key === "offset" && arguments.length === 4 &&
@@ -6593,7 +7017,7 @@
   }
 
   $.global.NYAWORKS = {
-    version: "0.1.15",
+    version: "0.2.2",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,

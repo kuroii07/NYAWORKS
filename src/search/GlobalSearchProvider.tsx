@@ -144,6 +144,7 @@ export function GlobalSearchProvider({
         ctrlKey && item.actionId==="layer.tools.soloLayers" ? {layerModifier:"ctrl"} :
         shiftKey && item.actionId==="layer.tools.mirrorLayers" ? {layerTool:{mirror:"settings"}} :
         shiftKey && item.actionId==="layer.tools.connectLayers" ? {layerTool:{connection:"settings"}} :
+        marker==="batch" && item.actionId==="animation.cloneKeys" ? {layerTool:{keys:"reverseClone"}} :
         marker && item.actionId==="layer.tools.addMarker" ? {layerTool:{marker}} : undefined);
       result = actionResult.success
         ? { ok: true, ...(actionResult.data === undefined ? {} : { data: actionResult.data }) }

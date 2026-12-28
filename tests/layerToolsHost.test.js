@@ -6,10 +6,248 @@ import { describe,expect,it,vi } from "vitest";
 import { coreActionRegistry } from "../src/actions/registry";
 import { createActionRunner } from "../src/actions/runner";
 import { createCepHostExecutor } from "../src/actions/executors";
-import { layerTools,layerToolId,toolGroups } from "../src/actions/definitions/layerTools";
+import { layerTools,layerToolId,toolGroups,isKeyTool } from "../src/actions/definitions/layerTools";
 import { offsetPlan } from "../src/layers/offset";
 import { isToolReview } from "../src/actions/layerTools";
 const source=readFileSync("public/host/index.jsx","utf8");
+function animationFixture() {
+  class CompItem {}
+  class KeyframeEase { constructor(speed,influence){this.speed=speed;this.influence=influence;} }
+  const comp=Object.assign(new CompItem(),{id:11,name:"Intro",time:2,duration:10,frameDuration:.04,selectedLayers:[]});
+  const PropertyType={PROPERTY:1},KeyframeInterpolationType={LINEAR:1,BEZIER:2,HOLD:3};
+  const undo=[], $={global:{JSON}},app={project:{activeItem:comp},executeCommand:id=>undo.push(id),beginUndoGroup:()=>undo.push(1),endUndoGroup:()=>undo.push(0)};
+  runInNewContext(source,{$,app,CompItem,PropertyType,KeyframeInterpolationType,KeyframeEase});
+  function layer(index,frames) {
+    const data=frames.map(t=>({t:t/25,v:t*5,sel:true}));
+    const p={matchName:"ADBE Opacity",propertyType:1,name:"Opacity",data,
+      propertyGroup:()=>({matchName:"ADBE Transform Group"}),
+      get numKeys(){return data.length;},
+      get selectedKeys(){return data.flatMap((x,i)=>x.sel?[i+1]:[]);},
+      keyTime:k=>data[k-1].t,keyValue:k=>data[k-1].v,
+      keyInInterpolationType:()=>2,keyOutInterpolationType:()=>2,
+      keyInTemporalEase:k=>data[k-1].inEase||[new KeyframeEase(25,42)],
+      keyOutTemporalEase:k=>data[k-1].outEase||[new KeyframeEase(12,61)],
+      keyTemporalAutoBezier:()=>false,keyTemporalContinuous:()=>false,
+      setTemporalAutoBezierAtKey(){},setTemporalContinuousAtKey(){},setInterpolationTypeAtKey(){},
+      setTemporalEaseAtKey(k,a,b){Object.assign(data[k-1],{inEase:a,outEase:b});},
+      setValueAtKey(k,v){data[k-1].v=v;},
+      removeKey:k=>data.splice(k-1,1),
+      setValueAtTime(t,v){data.push({t,v,sel:false});data.sort((a,b)=>a.t-b.t);},
+      nearestKeyIndex:t=>data.findIndex(x=>x.t===t)+1,
+      setSelectedAtKey(k,v){data[k-1].sel=v;}
+    };
+    return {index,name:"Layer "+index,selectedProperties:[p],p,inPoint:0,outPoint:10,property:()=>({property:()=>p})};
+  }
+  const layers=[layer(1,[0,8]),layer(3,[4,12]),layer(5,[]),layer(7,[])];
+  comp.selectedLayers=[layers[1],layers[0]];
+  const host=$.global.NYAWORKS;
+  const call=(...args)=>JSON.parse(host.runLayerTool(...args));
+  const frames=l=>l.p.data.map(k=>Math.round(k.t*25));
+  return {comp,host,call,layers,frames,undo};
+}
+describe("animation keys",()=>{
+  it("aligns the latest key across tracks and preserves subframe offsets in one undo group",()=>{
+    const {call,comp,layers:[a,b],frames,undo}=animationFixture();
+    a.p.data[1].t=7.5/25;
+    expect(call("alignEndKeys")).toMatchObject({ok:true,count:4,layers:2});
+    expect(a.p.keyTime(2)*25).toBeCloseTo(45.5);
+    expect(frames(b)).toEqual([42,50]);
+    expect(b.p.keyTime(2)).toBe(comp.time);
+    expect(call("alignEndKeys").count).toBe(0);
+    expect(undo).toEqual([1,0]);
+  });
+  it("moves just one key and blocks a crossed neighbour or an out-of-bounds group",()=>{
+    const {call,comp,layers:[a,b],frames,undo}=animationFixture();
+    comp.time=.1;
+    expect(call("alignEndKeys").reason).toBe("keysRange");
+    comp.time=2;b.p.setValueAtTime(1,30);
+    expect(call("alignEndKeys").reason).toBe("keysConflict");
+    expect(frames(a)).toEqual([0,8]);
+    comp.selectedLayers=[a];a.p.data[0].sel=false;
+    expect(call("alignEndKeys").count).toBe(1);
+    expect(frames(a)).toEqual([0,50]);
+    expect(undo).toEqual([1,0]);
+  });
+  it("pastes one source at each in point, keeping all property offsets",()=>{
+    const {call,comp,layers:[a,b,c,d],frames,undo}=animationFixture();
+    const aux=animationFixture().layers;
+    for(const l of [a,c,d]){
+      const r=aux[[a,c,d].indexOf(l)===0?1:l===c?2:3].p;
+      r.matchName="ADBE Rotate Z";
+      l.selectedProperties.push(r);
+      l.property=()=>({property:name=>name===r.matchName?r:l.p});
+    }
+    comp.selectedLayers=[a];call("copyKeys");
+    c.inPoint=15/25;d.inPoint=40/25;comp.selectedLayers=[d,c];
+    expect(call("pasteInKeys")).toMatchObject({ok:true,count:8,layers:2});
+    expect(frames(c)).toEqual([15,23]);expect(frames(d)).toEqual([40,48]);
+    expect(frames(aux[2])).toEqual([19,27]);expect(frames(aux[3])).toEqual([44,52]);
+    expect(undo).toEqual([1,0]);
+  });
+  it("preflights every target before inserting at layer starts",()=>{
+    const {call,comp,layers:[a,b,c,d],frames,undo}=animationFixture();
+    call("copyKeys");comp.selectedLayers=[c,d];
+    expect(call("pasteInKeys").reason).toBe("keysSingleSource");
+    a.p.data[1].t=6/25;comp.selectedLayers=[a];call("copyKeys");
+    comp.selectedLayers=[c,d];c.inPoint=.6;d.inPoint=1.6;d.outPoint=46/25;
+    expect(call("pasteInKeys").reason).toBe("keysRange");
+    d.outPoint=10;d.threeDLayer=true;
+    expect(call("pasteInKeys").reason).toBe("keysUnsupported");
+    d.threeDLayer=false;d.p.setValueAtTime(1.7,10);
+    expect(call("pasteInKeys").reason).toBe("keysConflict");
+    expect(undo).toEqual([]);expect(c.p.numKeys).toBe(0);
+    d.p.removeKey(1);expect(call("pasteInKeys").count).toBe(4);
+    expect(frames(c)).toEqual([15,21]);expect(frames(d)).toEqual([40,46]);
+    expect(frames(a)).toEqual([0,6]);
+  });
+  it.each(["pasteInKeys","pasteKeys","pasteReversedKeys"])("reverts %s on failure, including original selection and static value",key=>{
+    const {call,comp,layers:[a,b,c,d],frames,undo}=animationFixture();
+    comp.selectedLayers=[a];call("copyKeys");
+    b.p.setValueAtTime(4,60);b.inPoint=1;
+    d.p.value=80;d.p.setValue=vi.fn();
+    vi.spyOn(d.p,"setTemporalEaseAtKey").mockImplementationOnce(()=>{throw Error("ease");});
+    comp.selectedLayers=[b,d];
+    expect(call(key).reason).toBe("keysPasteRestored");
+    expect(frames(b)).toEqual([4,12,100]);expect(b.p.selectedKeys).toEqual([1,2]);
+    expect(d.p.numKeys).toBe(0);expect(d.p.setValue).toHaveBeenCalledWith(80);
+    expect(undo).toEqual([1,0]);
+  });
+  it("spaces distinct times globally with exact endpoints and coincident keys",()=>{
+    const {call,layers:[a,b],frames,undo}=animationFixture();
+    b.p.data[0].t=8/25; b.p.data[1].t=13/25;
+    expect(call("spaceKeys")).toMatchObject({ok:true,count:4,layers:2});
+    expect(a.p.keyTime(2)*25).toBeCloseTo(6.5);
+    expect(b.p.keyTime(1)).toBe(a.p.keyTime(2));
+    expect(frames(b)[1]).toBe(13);
+    expect(a.p.keyValue(2)).toBe(40);
+    expect(a.p.keyInTemporalEase(2)[0]).toMatchObject({speed:25,influence:42});
+    expect(call("spaceKeys").count).toBe(0);
+    expect(undo).toEqual([1,0]);
+  });
+  it.each([false,true])("scales a multi-layer selection with end fixed %s",end=>{
+    const {call,layers:[a,b],frames,undo}=animationFixture();
+    const review=call("scaleKeys");
+    expect(isToolReview(review)).toBe(true);
+    expect(review).toMatchObject({initialFrames:12,count:4,slots:4});
+    expect(call("scaleKeys",review.token,6,end).count).toBe(4);
+    expect(frames(a)).toEqual(end?[6,10]:[0,4]);
+    expect(frames(b)).toEqual(end?[8,12]:[2,6]);
+    expect(a.p.selectedKeys).toEqual([1,2]);
+    expect(call("scaleKeys",review.token,12,end).reason).toBe("stale");
+    expect(undo).toEqual([1,0]);
+  });
+  it("blocks changed selections, rounding collisions, crossings, range errors and invalid frame counts",()=>{
+    const {call,comp,layers:[a,b],undo}=animationFixture();
+    const apply=(n,end=false)=>call("scaleKeys",call("scaleKeys").token,n,end);
+    const review=call("scaleKeys");
+    b.p.data[0].t=.04;
+    expect(call("scaleKeys",review.token,20,false).reason).toBe("stale");
+    expect(apply(4).reason).toBe("keysOverlap");
+    expect(apply(24,true).reason).toBe("keysRange");
+    expect(apply(1.5).reason).toBe("invalid-selection");
+    b.p.setValueAtTime(.6,2);
+    expect(apply(24).reason).toBe("keysConflict");
+    comp.selectedLayers=[a];
+    expect(call("spaceKeys").reason).toBe("keysThree");
+    a.p.data[1].sel=false;
+    expect(call("scaleKeys").reason).toBe("keysSpan");
+    expect(undo).toEqual([]);
+  });
+  it("restores earlier tracks and unselected neighbours after a mid-write error",()=>{
+    const {call,layers:[a,b],frames,undo}=animationFixture();
+    b.p.setValueAtTime(.08,13); b.p.setValueAtTime(2,25);
+    vi.spyOn(b.p,"setValueAtTime").mockImplementationOnce(()=>{throw Error("write");});
+    expect(call("scaleKeys",call("scaleKeys").token,18,false).reason).toBe("keysRestored");
+    expect(frames(a)).toEqual([0,8]);
+    expect(frames(b)).toEqual([2,4,12,50]);
+    expect(b.p.selectedKeys).toEqual([2,3]);
+    expect(undo).toEqual([1,0]);
+  });
+  it("pairs by timeline order and reflects all tracks around a shared interval",()=>{
+    const {call,comp,layers,frames,undo}=animationFixture();
+    const [a,b,c,d]=layers;
+    expect(call("copyKeys").count).toBe(4);
+    comp.selectedLayers=[d,c];
+    expect(call("pasteReversedKeys").count).toBe(4);
+    expect(frames(c)).toEqual([54,62]);
+    expect(frames(d)).toEqual([50,58]);
+    expect(d.p.keyValue(1)).toBe(60);
+    expect(c.p.keyOutTemporalEase(1)[0]).toMatchObject({speed:-25,influence:42});
+    expect(call("reverseKeys").ok).toBe(true);
+    expect(frames(a)).toEqual([0,8]);
+    expect(frames(b)).toEqual([4,12]);
+    expect(undo).toEqual([1,0,3693]);
+  });
+  it("rejects mismatches, wrong comps, locked layers and conflicts before writing",()=>{
+    const {call,comp,layers,undo}=animationFixture();
+    const [a,b,c,d]=layers;
+    expect(call("pasteKeys").reason).toBe("keysClipboard");
+    call("copyKeys");comp.selectedLayers=[c];
+    expect(call("pasteKeys").reason).toBe("keysPair");
+    comp.selectedLayers=[c,d];d.locked=true;
+    expect(call("pasteKeys").reason).toBe("keysUnsupported");
+    d.locked=false;d.p.setValueAtTime(2.3,30);
+    expect(call("pasteKeys").reason).toBe("keysConflict");
+    expect(c.p.numKeys).toBe(0);
+    comp.id++;
+    expect(call("pasteKeys").reason).toBe("keysClipboard");
+    expect(undo).toEqual([]);
+  });
+  it("broadcasts and rejects incomplete or unsupported selections",()=>{
+    const {call,comp,layers,frames}=animationFixture();
+    const [a,b,c,d]=layers;
+    comp.selectedLayers=[a];call("copyKeys");
+    comp.selectedLayers=[c,d];expect(call("pasteKeys").count).toBe(4);
+    expect(frames(c)).toEqual([50,58]);expect(frames(d)).toEqual([50,58]);
+    c.p.setValueAtTime(2.1,42);
+    expect(call("cloneKeys").reason).toBe("keysGap");
+    comp.selectedLayers=[d];d.p.expression="value";
+    expect(call("copyKeys").reason).toBe("keysUnsupported");
+    expect(call("copyKeys","status").count).toBe(2);
+    expect(call("copyKeys","clear").count).toBe(0);
+    expect(call("pasteKeys").reason).toBe("keysClipboard");
+  });
+  it("clones the selection in either direction without replacing copied data",()=>{
+    const {call,comp,layers:[a,b],frames}=animationFixture();
+    comp.selectedLayers=[a];call("copyKeys");
+    comp.selectedLayers=[b];expect(call("cloneKeys","reverseClone").count).toBe(2);
+    expect(frames(b)).toEqual([4,12,50,58]);
+    expect(b.p.keyValue(3)).toBe(60);
+    comp.time=4;call("cloneKeys");
+    expect(b.p.keyValue(5)).toBe(60);
+    comp.time=6;call("pasteKeys");
+    expect(b.p.keyValue(7)).toBe(0);
+  });
+  it("transfers only values or temporal easing after preflight",()=>{
+    const {call,comp,layers:[a,b],frames}=animationFixture();
+    comp.selectedLayers=[a];call("copyKeys");comp.selectedLayers=[b];
+    b.p.data[0].outEase=[{speed:23,influence:44}];
+    expect(call("copyKeys","values").ok).toBe(true);
+    expect(frames(b)).toEqual([4,12]);expect(b.p.keyValue(1)).toBe(0);
+    expect(b.p.keyOutTemporalEase(1)[0].speed).toBe(23);
+    b.p.data[0].v=11;
+    expect(call("copyKeys","ease").ok).toBe(true);
+    expect(b.p.keyOutTemporalEase(1)[0].speed).toBe(12);
+    expect(b.p.keyValue(1)).toBe(11);
+    b.p.data[1].sel=false;
+    expect(call("copyKeys","values").reason).toBe("keysMismatch");
+    expect(b.p.keyValue(1)).toBe(11);
+  });
+  it("converts normalized handles to signed speeds, preserving times and outside handles",()=>{
+    const {call,comp,layers:[a,b],frames,undo}=animationFixture();
+    b.p.data[1].v=0;
+    expect(call("curveKeys","apply",[0,0,1,1]).reason).toBe("keysCurve");
+    expect(call("curveKeys","read").reason).toBe("keysCurve");
+    expect(undo).toEqual([]);
+    expect(call("curveKeys","apply",[.25,.5,.75,.5]).count).toBe(4);
+    expect(a.p.keyOutTemporalEase(1)[0].speed).toBe(250);
+    expect(b.p.keyInTemporalEase(2)[0].speed).toBeCloseTo(-125);
+    expect(b.p.keyInTemporalEase(1)[0].speed).toBe(25);
+    expect(frames(b)).toEqual([4,12]);comp.selectedLayers=[a];
+    expect(call("curveKeys","read").curve).toEqual([.25,.5,.75,.5]);
+    expect(undo).toEqual([1,0]);
+  });
+});
 describe("native connections",()=>{
   function setup(selected="BDE",fault=""){
     const f=fixture(selected);
@@ -1137,9 +1375,33 @@ describe("layer tools in the ExtendScript host",()=>{
   });
   it("routes all layer tools from the registry through the real executor into the mock host",async()=>{
     expect(Object.values(toolGroups).flat().sort()).toEqual([...layerTools].sort());
-    expect(layerTools.length).toBe(40);
+    expect(layerTools.length).toBe(50);
     const context={hostAvailable:true,activeComp:true,selectedLayers:3,selectedKeys:0};
     for(const key of layerTools){
+      if(isKeyTool(key)){
+        const {host,call,comp,layers}=animationFixture();
+        if(key.includes("paste")){
+          if(key==="pasteInKeys") comp.selectedLayers=[layers[0]];
+          call("copyKeys");
+          comp.selectedLayers=layers.slice(2);
+        }
+        const evalScript=(script,cb)=>cb(runInNewContext(script,{NYAWORKS:host}));
+        const runner=createActionRunner({registry:coreActionRegistry,executors:{host:createCepHostExecutor({__adobe_cep__:{evalScript}})}});
+        const run=layerTool=>runner.run(layerToolId(key),context,{layerTool});
+        if(key==="scaleKeys") {
+          const {data}=await run();
+          expect(isToolReview(data)).toBe(true);
+          expect((await run({token:data.token,value:-1,reverse:false})).success).toBe(false);
+          expect(await run({token:data.token,value:24,reverse:false})).toMatchObject({success:true,data:{count:4,layers:2}});
+        } else if(key==="spaceKeys") {
+          layers[1].p.data[0].t=.08;
+          expect(await run()).toMatchObject({success:true,data:{count:4,layers:2}});
+        } else if(key==="copyKeys" || key==="curveKeys") {
+          expect(await run()).toMatchObject({success:true,data:{count:0}});
+          expect(await run(key==="copyKeys"?{keys:"copy"}:{keys:"apply",curve:[.3,0,.7,1]})).toMatchObject({success:true,data:{count:4,layers:2}});
+        } else expect(await run()).toMatchObject({success:true,data:{count:4,layers:2}});
+        continue;
+      }
       const properties=toolGroups.properties.includes(key);
       const {host,layers,comp,apply,call}=properties?fixture("A"):toolGroups.arrangement.includes(key)?spatial("BDE"):fixture();
       if(properties){

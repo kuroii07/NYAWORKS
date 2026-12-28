@@ -1,5 +1,5 @@
-import { LinkSimpleBreak, ArrowCounterClockwise, Swap, Copy, ClipboardText, LinkSimple, GridNine, CircleDashed, ArrowsOutLineHorizontal, Columns, TextAa, Tag, Shuffle, BookmarkSimple, CopySimple, RadioButton, Eye, ArrowUp, ArrowDown,
-  ArrowFatLineLeft, ArrowFatLineRight, ArrowsHorizontal, ArrowLineLeft, ArrowLineRight, BracketsSquare, Timer, Scissors,
+import { AlignRight, ArrowElbowRightDown, BezierCurve, SelectionPlus, Clipboard, Rewind, ArrowBendDownLeft, LinkSimpleBreak, ArrowCounterClockwise, Swap, Copy, ClipboardText, LinkSimple, GridNine, CircleDashed, ArrowsOutLineHorizontal, Columns, TextAa, Tag, Shuffle, BookmarkSimple, CopySimple, RadioButton, Eye, ArrowUp, ArrowDown,
+  ArrowFatLineLeft, ArrowFatLineRight, ArrowsHorizontal, ArrowLineLeft, ArrowLineRight, BracketsSquare, Timer, Scissors, AlignCenterHorizontal, ArrowsInLineHorizontal,
   ArrowsDownUp, ArrowLineUp, ArrowLineDown, SortAscending, Link, LinkBreak, TreeStructure,
   FileMagnifyingGlass, FolderOpen, ArrowsOutLineVertical, FlipHorizontal, FlipVertical, Steps, Graph } from "@phosphor-icons/react";
 import { layerToolId, layerTools } from "../actions/definitions/layerTools";
@@ -17,6 +17,8 @@ import { ALIGNMENT_ACTIONS, AlignGridIcon, AnchorGridIcon } from "./spatialIcons
 // The action registry stays independent of React. Search and the grids share glyphs.
 const actionIcons = new Map<string, LayerCreationIcon>();
 export const layerToolIcons:Record<LayerTool,LayerCreationIcon> = {
+  alignEndKeys:AlignRight, pasteInKeys:ArrowElbowRightDown, spaceKeys:AlignCenterHorizontal, scaleKeys:ArrowsInLineHorizontal,
+  cloneKeys:SelectionPlus, curveKeys:BezierCurve, copyKeys:CopySimple, pasteKeys:Clipboard, reverseKeys:Rewind, pasteReversedKeys:ArrowBendDownLeft,
   extendToStart:ArrowFatLineLeft, extendToEnd:ArrowFatLineRight, extendBoth:ArrowsHorizontal,
   trimIn:ArrowLineLeft, trimOut:ArrowLineRight, matchWorkArea:BracketsSquare, setDuration:Timer, splitLayer:Scissors,
   locateLayerSource:FileMagnifyingGlass, openSourceFolder:FolderOpen, moveToLayer:ArrowsOutLineVertical,

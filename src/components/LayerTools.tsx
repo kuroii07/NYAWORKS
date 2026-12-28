@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useActionService } from "../actions/ActionServiceProvider";
 import { getLayerFailureMessage } from "../actions/layerFeedback";
-import { layerToolId, needsDialog, toolGroups, isPropertyDialog } from "../actions/definitions/layerTools";
+import { isKeyTool, layerToolId, needsDialog, toolGroups, isPropertyDialog } from "../actions/definitions/layerTools";
 import { isToolReview, markerShortcut, type LayerToolOptions, type LayerToolReview } from "../actions/layerTools";
 import type { ActionResult } from "../actions/types";
 import { layerToolIcons } from "../icons/actionIcons";
@@ -9,7 +9,7 @@ import { useLanguage } from "../i18n/LanguageProvider";
 import { layerPageCopy } from "../i18n/layerPage";
 import { distributionCopy, layerToolCopy, layerToolHints, layerToolLabels, markerCopy, type LayerTool } from "../i18n/layerTools";
 import { LayerPropertyDialog } from "./LayerPropertyDialog";
-import { propertyCopy, propertyErrors } from "../i18n/layerTools";
+import { keyframeText, propertyCopy, propertyErrors } from "../i18n/layerTools";
 import { LayerConnectionDialog } from "./LayerConnectionDialog";
 import { connectionCopy } from "../i18n/layerTools";
 import { mirrorCopy } from "../i18n/layerTools";
@@ -21,6 +21,7 @@ import { AppDialog } from "./AppDialog";
 import { LayerOffsetDialog } from "./LayerOffsetDialog";
 import { LayerDistributionDialog } from "./LayerDistributionDialog";
 import "./layerTools.css";
+import { KeyDialog, type KeyWindow } from "./KeyDialog";
 
 export function useLayerTools(onChanged?:()=>void) {
   const {copy,languageId} = useLanguage();
@@ -32,7 +33,17 @@ export function useLayerTools(onChanged?:()=>void) {
   const busy = useRef(false);
   const offsetTrigger = useRef<DOMRect | undefined>(undefined);
 
-  function receive(key:LayerTool,result:ActionResult) {
+  const [keyWindow,setKeyWindow]=useState<KeyWindow|null>(null);
+
+  function receive(key:LayerTool,result:ActionResult,options?:LayerToolOptions) {
+    const op=options && "keys" in options ? options.keys : undefined;
+    if(result.success && (key==="copyKeys" || key==="curveKeys")) {
+      const data=result.data as {count:number;layers:number;curve?:number[]};
+      if(!op || op==="copy" || op==="clear" || op==="read") {
+        setKeyWindow({key,count:data.count,layers:data.layers,curve:data.curve});
+        return;
+      }
+    }
     if (result.success && isToolReview(result.data)) {
       setReview(result.data);
       return;
@@ -41,7 +52,7 @@ export function useLayerTools(onChanged?:()=>void) {
     if (!result.success) {
       const code = result.error?.code;
       if (code && Object.prototype.hasOwnProperty.call(propertyErrors,code)) {
-        return toast.warning(propertyErrors[code as keyof typeof propertyErrors][locale]);
+        return toast.warning(propertyErrors[code as keyof typeof propertyErrors][locale]+(isKeyTool(key) && result.error?.detail ? " · "+result.error.detail : ""));
       }
       if (code==="mirror2D" || code==="mirrorExpression" || code==="mirrorFailed" ||
           code==="rotationBlocked" || code==="distributionBounds" || code==="distribution2D" || code==="distributionMulti" || code==="distributionExpression" || code==="distributionFailed") return toast.warning(layerToolCopy[code][locale]);
@@ -58,6 +69,13 @@ export function useLayerTools(onChanged?:()=>void) {
     }
     const data = result.data as {count?:number;soloMode?:string;soloCount?:number;skipped?:number;currentComp?:boolean;markerMode?:string;linked?:boolean} | undefined;
     const count = data?.count;
+    if (isKeyTool(key)) {
+      if (!count && (key==="scaleKeys" || key==="spaceKeys" || key==="alignEndKeys")) return toast.info(keyframeText.unchanged[locale]);
+      const layers=(result.data as {layers:number}).layers;
+      const label=op==="ease" || op==="values" ? keyframeText[op] : layerToolLabels[key];
+      return toast.success(label[locale]+" · "+keyframeText.summary[locale]
+        .replace("{l}",String(layers)).replace("{n}",String(count)));
+    }
     if (key==="mirrorLayers") {
       toast.info((data?.linked?mirrorCopy.liveDone:mirrorCopy.done)[locale].replace("{n}",String(count)));
       onChanged?.();
@@ -123,7 +141,7 @@ export function useLayerTools(onChanged?:()=>void) {
     setPending(true);
     try {
       receive(key, await service.run(layerToolId(key),options ? {layerTool:options}
-        : key==="soloLayers" && byLabel ? {layerModifier:"ctrl"} : undefined));
+        : key==="soloLayers" && byLabel ? {layerModifier:"ctrl"} : undefined),options);
     } catch {
       toast.error(copy.home.layerFeedback.hostError);
     } finally {
@@ -132,7 +150,8 @@ export function useLayerTools(onChanged?:()=>void) {
     }
   }
   const close = ()=>{if (!busy.current) setReview(null);};
-  const dialog = review && (review.key==="distributeLayers" || review.key==="gridLayers" || review.key==="radialLayers"
+  const dialog = keyWindow ? <KeyDialog state={keyWindow} pending={pending} onRun={run}
+    onClose={()=>{if(!busy.current)setKeyWindow(null);}}/> : review && (review.key==="distributeLayers" || review.key==="gridLayers" || review.key==="radialLayers"
     ? <LayerDistributionDialog key={review.token} review={review} pending={pending} onClose={close}
         onApply={options=>run(review.key,options)}/>
     : "values" in review
@@ -147,10 +166,13 @@ export function useLayerTools(onChanged?:()=>void) {
       ? <LayerConnectionDialog key={review.token} review={review} pending={pending} onClose={close} onApply={options=>run("connectLayers",options)}/>
     : review.key==="addMarker"
       ? <LayerMarkerDialog key={review.token} review={review} colors={colors} pending={pending} onClose={close} onApply={options=>run("addMarker",options)}/>
+    : review.key==="scaleKeys"
+      ? <ScaleKeysDialog key={review.token} review={review} pending={pending} onClose={close} onApply={options=>run("scaleKeys",options)}/>
     : review.key==="setDuration"
       ? <DurationDialog key={review.token} review={review} pending={pending} onClose={close} onApply={options=>run("setDuration",options)}/>
       : <LayerOptions key={review.token} review={review} pending={pending} onClose={close} onApply={options=>run(review.key,options)} />);
   function activate(key:LayerTool,event:{ctrlKey:boolean;metaKey:boolean;shiftKey?:boolean;altKey?:boolean;currentTarget:HTMLElement}) {
+    if (key==="cloneKeys" && event.altKey) return run(key,{keys:"reverseClone"});
     if (key==="offset") offsetTrigger.current=event.currentTarget.getBoundingClientRect();
     if (key==="mirrorLayers" && event.shiftKey) return run(key,{mirror:"settings"});
     if (key==="connectLayers" && event.shiftKey) return run(key,{connection:"settings"});
@@ -174,12 +196,52 @@ export function LayerToolGrid({group,tools,children}:{
             const label=layerToolLabels[key][locale];
             const hint=layerToolHints[key]?.[locale];
             return <button key={key} type="button" data-home-tool={key} className="layer-tile layer-command"
-              disabled={tools.pending} aria-haspopup={needsDialog(key)?"dialog":undefined}
+              disabled={tools.pending} aria-haspopup={needsDialog(key) || key==="copyKeys" || key==="curveKeys"?"dialog":undefined}
               title={hint ? label+"\n"+hint : label} onClick={event=>tools.activate(key,event)}>
               <Icon aria-hidden="true"/><span>{label}</span>
             </button>;
           })}
         </div>;
+}
+
+function ScaleKeysDialog({review,pending,onClose,onApply}:{
+  review:Extract<LayerToolReview,{key:"scaleKeys"}>; pending:boolean; onClose:()=>void; onApply:(options:LayerToolOptions)=>void;
+}) {
+  const locale=selectionLocale(useLanguage().languageId);
+  const t=(key:keyof typeof keyframeText)=>keyframeText[key][locale];
+  const input=useRef<HTMLInputElement>(null);
+  const [amount,setAmount]=useState(String(Math.max(review.slots-1,Math.round(review.initialFrames))));
+  const [end,setEnd]=useState(false);
+  const frames=Number(amount);
+  const valid=/^\d+$/.test(amount.trim()) && Number.isSafeInteger(frames) && frames>0;
+  const overlap=valid && frames<review.slots-1;
+  useEffect(()=>{input.current?.focus();input.current?.select();},[]);
+  function submit() {
+    if(valid && !overlap && !pending) onApply({token:review.token,value:frames,reverse:end});
+  }
+  return <AppDialog className="layer-options layer-duration" title={layerToolLabels.scaleKeys[locale]}
+    description={layerToolHints.scaleKeys?.[locale]} onClose={onClose}
+    secondaryAction={{label:selectionCopy.cancel[locale],disabled:pending,onClick:onClose}}
+    primaryAction={{label:t("apply"),disabled:pending || !valid || overlap,onClick:submit}}>
+    <div className="layer-options__context">
+      <span title={review.compName}>{review.compName}</span>
+      <strong>{t("summary").replace("{l}",String(review.rows.length)).replace("{n}",String(review.count))}</strong>
+    </div>
+    <div className="layer-options__choices">
+      {[false,true].map(fixEnd=><button type="button" key={String(fixEnd)} disabled={pending}
+        aria-pressed={end===fixEnd} onClick={()=>setEnd(fixEnd)}>{t(fixEnd?"end":"start")}</button>)}
+    </div>
+    <label>{t("targetFrames")}
+      <input ref={input} type="text" inputMode="numeric" disabled={pending} value={amount}
+        aria-invalid={!valid || overlap} onChange={e=>setAmount(e.target.value)}
+        onKeyDown={e=>{if(e.key==="Enter" && !e.nativeEvent.isComposing) submit();}}/>
+    </label>
+    <div className="layer-duration__info" aria-live="polite">
+      <span>{t("span").replace("{n}",String(Number(review.initialFrames.toFixed(3))))}</span>
+      <span>{!valid ? t("wholeFrames") : overlap ? propertyErrors.keysOverlap[locale]
+        : Number((100*frames/review.initialFrames).toFixed(2))+"%"}</span>
+    </div>
+  </AppDialog>;
 }
 
 function DurationDialog({review,pending,onClose,onApply}:{

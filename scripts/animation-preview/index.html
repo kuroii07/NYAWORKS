@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYAWORKS · 动画预览</title>
+<style>*{box-sizing:border-box}body{background:#081117;color:#d8ecef;display:grid;place-items:center;min-height:100vh;margin:0;font:13px/1.6 "Microsoft YaHei",sans-serif}main{width:min(94vw,396px);padding:12px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:10px}small,footer{color:#92aeb8}iframe,section{width:100%;border:1px solid #22404b;border-radius:12px;background:#0d1e26}iframe{height:clamp(386px,calc(100vh - 272px),690px)}section{padding:14px;margin:6px 0 10px}.row{margin-top:12px}i{display:block;flex:1;background:repeating-linear-gradient(90deg,#233e49 0px,#233e49 1px,transparent 1px,transparent 8.333%);height:18px;position:relative}em{display:block;position:absolute;top:5px;background:linear-gradient(90deg,#236376,#5be1eb);height:8px;border-radius:3px}em:before,em:after{content:"";position:absolute;background:#c5fbfd;width:8px;height:8px;transform:rotate(45deg)}em:after{right:0}b{font-weight:500}button{background:none;border:none;color:#57e0e2;cursor:pointer}</style>
+<main><header><strong>NYAWORKS　0.2.2</strong><small>交互演示 · 不写入 AE</small></header><iframe title="动画面板" src="/panel"></iframe>
+<style>.row small{font:12px Consolas;text-align:right;min-width:96px}i:before{content:"";position:absolute;top:8px;width:100%;height:2px;background:#22404b}em{transform:translateX(-50%) rotate(45deg);background:#5be1eb;width:8px;border-radius:1px}em:before,em:after{content:none}.row:last-child em{background:#ffcb85}#span{float:right}</style>
+
+<style>nav{display:flex;gap:6px;margin-top:6px}nav button{flex:1;border:1px solid #22404b;padding:6px;border-radius:6px;color:#adc3cc}nav button.active{background:#103a44;color:#66e5ed;border-color:#297884}#rows .row{gap:14px}.row small{min-width:88px}i span{position:absolute;top:0;height:18px;border-left:1px dashed #8ba8b5}#span{font-size:12px}</style>
+<nav><button onclick="reset(false)" class="active">多层对齐</button><button onclick="reset(true)">入点粘贴</button></nav>
+<section><b id="state"></b><small id="span"></small><div id="rows"></div></section><footer><span id="help">模拟两层 · 播放头在第 50 帧</span><button onclick="reset(paste)">重置样例</button></footer></main>
+<script>
+let paste=false;
+function reset(mode){
+ paste=mode;
+ document.querySelectorAll("nav button").forEach((b,i)=>b.classList.toggle("active",i===Number(mode)));
+ document.querySelector("#help").textContent=paste?"模拟目标层 · 打开帧复制，按各层入点粘贴":"模拟两层 · 播放头在第 50 帧";
+ document.querySelector("iframe").src="/panel"+(paste?"?paste":"");
+}
+function render(title,rows){
+ const times=rows.flat(),range=Math.max(50,...times);
+ document.querySelector("#state").textContent=title;
+ document.querySelector("#span").textContent=paste?"入点 15 / 40 帧":"播放头 50 帧";
+ document.querySelector("#rows").innerHTML=rows.map((ts,i)=>'<div class=row>'+(paste?(i?'字幕 B':'字幕 A'):(i?'标题':'底板'))+'<i><span style="left:'+(paste?(i?40:15):50)/range*100+'%"></span>'+ts.map(t=>'<em style="left:'+t/range*100+'%"></em>').join("")+'</i><small>'+(ts.join(" · ")||"无关键帧")+'</small></div>').join("");
+}
+if(location.hash==="#paste")reset(true);
+</script>

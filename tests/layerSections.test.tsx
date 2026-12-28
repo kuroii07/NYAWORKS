@@ -6,6 +6,8 @@ import {LanguageProvider} from "../src/i18n/LanguageProvider";
 import {SettingsProvider} from "../src/settings/SettingsProvider";
 import {ActionServiceProvider} from "../src/actions/ActionServiceProvider";
 import type {ActionService} from "../src/actions/service";
+import {velocity} from "../src/components/KeyDialog";
+import {AnimationPage} from "../src/pages/AnimationPage";
 import {LayersPage} from "../src/pages/LayersPage";
 import {HomePage} from "../src/pages/HomePage";
 import {isKnownHomeToolId} from "../src/homeLayouts/catalog";
@@ -17,13 +19,13 @@ import {UI_COPY} from "../src/i18n/translations";
 
 Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
 let root:Root | undefined;
-const render=async(home=false)=>{
+const render=async(home=false,animation=false)=>{
   if(root) act(()=>root?.unmount());
   root=createRoot(document.body.appendChild(document.createElement("div")));
   const run=vi.fn<ActionService["run"]>(async (id:string)=>({success:true,message:"ok",data:id==="layer.rename.batch"
     ? {compName:"Main",rows:[]} : {count:1}}));
   await act(async()=>root?.render(<LanguageProvider><SettingsProvider><ActionServiceProvider service={{run}}>
-    {home?<HomePage/>:<LayersPage/>}
+    {home?<HomePage/>:animation?<AnimationPage/>:<LayersPage/>}
   </ActionServiceProvider></SettingsProvider></LanguageProvider>));
   return run;
 };
@@ -35,6 +37,227 @@ const pin=async(id:string)=>{
 afterEach(()=>{
   act(()=>root?.unmount()); root=undefined;
   document.body.replaceChildren(); window.localStorage.clear(); vi.restoreAllMocks();
+});
+
+it("runs the seven animation tools with isolated section preferences",async()=>{
+  const run=await render(false,true);
+  const keys=["copyKeys","reverseKeys","cloneKeys","spaceKeys","scaleKeys","alignEndKeys","curveKeys"];
+  expect(Array.from(document.querySelectorAll<HTMLElement>("[data-home-tool]"),b=>b.dataset.homeTool)).toEqual(keys);
+  for(const key of keys){
+    await act(async()=>ui("[data-home-tool="+key+"]").click());
+    expect(run).toHaveBeenLastCalledWith("animation."+key,undefined);
+    if(key==="cloneKeys"){
+      await act(async()=>{ui("[data-home-tool=cloneKeys]").dispatchEvent(new MouseEvent("click",{bubbles:true,altKey:true}));});
+      expect(run).toHaveBeenLastCalledWith("animation.cloneKeys",{layerTool:{keys:"reverseClone"}});
+    }
+    if(key==="copyKeys" || key==="curveKeys"){
+      expect(ui("[role=dialog]")).toBeTruthy();
+      if(key==="curveKeys"){
+        await act(async()=>ui(".key-presets button").click());
+        expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve:[.3333,0,.6667,1]}});
+      } else {
+        await act(async()=>ui(".key-wide:last-child").click());
+        expect(run).toHaveBeenLastCalledWith("animation.pasteReversedKeys",undefined);
+      }
+      await act(async()=>ui(".app-dialog__button--secondary").click());
+    }
+  }
+  await act(async()=>ui("summary").click());
+  expect(localStorage.getItem("nyaworks.animation.sections.v1")).toContain("keyframes");
+  expect(localStorage.getItem("nyaworks.layers.sections.v1")).toBeNull();
+});
+
+it("enables in-point paste only with one copied source layer",async()=>{
+  const run=await render(false,true);
+  run.mockResolvedValueOnce({success:true,message:"",data:{count:4,layers:2}});
+  await act(async()=>ui("[data-home-tool=copyKeys]").click());
+  expect(ui(".key-wide").hasAttribute("disabled")).toBe(true);
+  run.mockResolvedValueOnce({success:true,message:"",data:{count:2,layers:1}});
+  await act(async()=>ui(".key-row button").click());
+  await act(async()=>ui(".key-wide").click());
+  expect(run).toHaveBeenLastCalledWith("animation.pasteInKeys",undefined);
+});
+it("checks frame counts and submits the chosen fixed endpoint",async()=>{
+  const run=await render(false,true);
+  run.mockResolvedValueOnce({success:true,message:"",data:{key:"scaleKeys",rows:[{name:"A",index:1}],
+    compName:"Comp",token:"2-3",initialFrames:24,count:4,slots:4}});
+  await act(async()=>ui("[data-home-tool=scaleKeys]").click());
+  const input=ui("[role=dialog] input") as HTMLInputElement;
+  const change=(value:string)=>act(()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,value);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  expect(input.value).toBe("24");
+  for(const value of ["","0","1.5","2","-4"]){
+    change(value);
+    expect(ui(".app-dialog__button--primary").hasAttribute("disabled")).toBe(true);
+  }
+  change("16");
+  expect(ui(".layer-duration__info").textContent).toContain("66.67%");
+  await act(async()=>ui(".layer-options__choices button:last-child").click());
+  await act(async()=>ui(".app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("animation.scaleKeys",{layerTool:{token:"2-3",value:16,reverse:true}});
+});
+
+const openCurves=async()=>{
+  const run=await render(false,true);
+  await act(async()=>ui("[data-home-tool=curveKeys]").click());
+  return run;
+};
+const sliders=()=>Array.from(document.querySelectorAll<HTMLInputElement>(".key-slider input"));
+const slide=(index:number,value:number)=>act(()=>{
+  const input=sliders()[index];
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,String(value));
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+});
+const handle=(index:number)=>document.querySelectorAll<SVGCircleElement>(".key-plot circle")[index];
+function drag(index:number,dx:number,dy:number,press?:[number,number],selected=index){
+  const node=handle(index);
+  const svg=node.ownerSVGElement!;
+  const [px,py]=press ?? [Number(node.getAttribute("cx")),Number(node.getAttribute("cy"))];
+  Object.assign(svg,{getScreenCTM:()=>({a:1,d:1,e:30,f:40})});
+  Object.assign(node,{setPointerCapture:vi.fn()});
+  for(const [type,x,y] of [["pointerdown",0,0],["pointermove",dx,dy],["pointerup",dx,dy]] as const){
+    act(()=>{node.dispatchEvent(new MouseEvent(type,{bubbles:true,clientX:30+px+x,clientY:40+py+y}));});
+    const active=document.querySelectorAll(".key-plot circle[data-dragging]");
+    expect(Array.from(active)).toEqual(type==="pointerup" ? [] : [handle(selected)]);
+  }
+}
+it("keeps the opposite value handle and grid fixed past the edge, including the reported curve",async()=>{
+  const run=await openCurves();
+  expect(document.querySelector(".key-editor input.key-wide")).toBeNull();
+  const left=()=>[handle(0).getAttribute("cx"),handle(0).getAttribute("cy"),ui(".key-reference").getAttribute("d")];
+  const original=left();
+  drag(1,40,140);
+  expect(left()).toEqual(original);
+  expect(handle(1).getAttribute("cy")).toBe("100");
+  await act(async()=>ui(".app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve:[.3333,0,.999,0]}});
+  const curve=[.50906,.12546,.999,-1.53319];
+  run.mockResolvedValueOnce({success:true,message:"",data:{count:2,layers:1,curve}});
+  await act(async()=>ui(".app-dialog__button--tertiary").click());
+  const loaded=left();
+  expect(handle(1).getAttribute("cy")).toBe("100");
+  drag(1,0,35);
+  expect(left()).toEqual(loaded);
+  await act(async()=>ui(".app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve}});
+});
+
+const speedValues=()=>[0,1].map(i=>Number(handle(i).getAttribute("aria-valuenow")));
+const nudgeSpeed=(i:number,key:string)=>act(()=>{
+  handle(i).dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}));
+});
+it("keeps the same grid and three influence controls when switching curves",async()=>{
+  await openCurves();
+  const original=sliders();
+  const grid=ui(".key-plot");
+  expect(original).toHaveLength(3);
+  for(const tab of [2,1]){
+    await act(async()=>ui(".key-editor .key-row button:nth-child("+tab+")").click());
+    expect(ui(".key-plot")).toBe(grid);
+    expect(grid.className).toBe("key-plot");
+    expect(sliders()).toHaveLength(3);
+    sliders().forEach((input,i)=>expect(input).toBe(original[i]));
+    expect(document.querySelectorAll(".key-slider-heading span")).toHaveLength(tab===2 ? 1 : 0);
+  }
+});
+
+it("drags speed handles on both axes without changing the opposite side or the sync slider",async()=>{
+  const run=await openCurves();
+  slide(1,60);
+  slide(0,25);
+  slide(2,70);
+  expect(sliders().map(el=>Number(el.value))).toEqual([25,60,70]);
+  await act(async()=>ui(".key-editor .key-row button:nth-child(2)").click());
+  expect(document.querySelectorAll(".key-plot circle")).toHaveLength(2);
+  const right=handle(1).getAttribute("cy");
+  drag(0,15,-25);
+  expect(handle(1).getAttribute("cy")).toBe(right);
+  expect(speedValues()).toEqual([1.5,0]);
+  expect(sliders().map(el=>Number(el.value))).toEqual([40,60,70]);
+  drag(1,20,-25);
+  expect(speedValues()).toEqual([1.5,1.5]);
+  expect(sliders().map(el=>Number(el.value))).toEqual([40,60,50]);
+  slide(1,90);
+  expect(speedValues()).toEqual([1.5,1.5]);
+  expect(sliders().map(el=>Number(el.value))).toEqual([90,90,90]);
+  await act(async()=>ui(".key-editor .key-row button").click());
+  await act(async()=>ui(".app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve:[.9,1.35,.1,-.35]}});
+});
+
+it("picks the nearest overlapping speed handle and keeps it through a crossing",async()=>{
+  await openCurves();
+  await act(async()=>ui(".key-editor .key-row button:nth-child(2)").click());
+  const values=()=>[...speedValues(),...sliders().map(el=>Number(el.value))];
+  // The In circle is painted last, so it receives the event even over Out.
+  slide(1,49.1);
+  drag(1,20,0,[48,67],0);
+  expect(values()).toEqual([0,0,69.1,49.1,49.1]);
+  slide(1,51);
+  drag(1,10,0,[52,67],0);
+  expect(values()).toEqual([0,0,61,51,51]);
+  slide(1,50);
+  drag(1,-10,0,[48,67],0);
+  expect(values()).toEqual([0,0,40,50,50]);
+  slide(1,55);
+  slide(1,50);
+  drag(1,10,0,[52,67]);
+  expect(values()).toEqual([0,0,50,50,40]);
+});
+
+it("keeps overshoot presets editable and applies the saved curve after switching views",async()=>{
+  const run=await openCurves();
+  const back=[.68,-.55,.265,1.55];
+  await act(async()=>ui(".key-presets button:last-child").click());
+  expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve:back}});
+  expect(Number(handle(0).getAttribute("cy"))).toBeCloseTo(100);
+  expect(Number(handle(1).getAttribute("cy"))).toBeCloseTo(0);
+  const name=ui(".key-save input");
+  act(()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(name,"Saved Back");
+    name.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await act(async()=>ui(".key-save button").click());
+  await act(async()=>ui(".key-presets button").click());
+  await act(async()=>ui(".key-editor .key-row button:nth-child(2)").click());
+  await act(async()=>ui(".key-presets + .key-save button").click());
+  expect(run).toHaveBeenLastCalledWith("animation.curveKeys",{layerTool:{keys:"apply",curve:back}});
+});
+
+it("shows a finite peak and preserves fine speed control after fitting at full influence",async()=>{
+  const peak=velocity([1,0,0,1])[80][1];
+  expect(peak).toBeGreaterThan(10);
+  expect(peak).toBeLessThan(50);
+  expect(velocity([1,1,0,0])[80][1]).toBeCloseTo(1);
+  await openCurves();
+  await act(async()=>ui(".key-editor .key-row button:nth-child(2)").click());
+  slide(1,100);
+  await act(async()=>ui(".key-fit").click());
+  expect(ui(".key-fit")).toBeNull();
+  nudgeSpeed(0,"ArrowUp");
+  nudgeSpeed(1,"ArrowDown");
+  expect(speedValues()).toEqual([.01,-.01]);
+  expect(ui(".key-slider-heading span").textContent).toContain("0.01×");
+  expect(sliders().map(el=>Number(el.value))).toEqual([100,100,100]);
+});
+
+it("uses layer grids and remembers animation section order independently",async()=>{
+  const storage="nyaworks.animation.sections.v1";
+  localStorage.setItem(storage,JSON.stringify({order:["keyframes"],collapsed:["keyframes"]}));
+  await render(false,true);
+  expect(document.querySelector(".animation-page h1,.animation-page p")).toBeNull();
+  expect(document.querySelectorAll(".animation-page summary .layer-grip")).toHaveLength(2);
+  expect(document.querySelectorAll("[data-layer-section=keyframes] .layer-tile")).toHaveLength(6);
+  expect(ui("[data-layer-section=curves] .layer-tile").dataset.homeTool).toBe("curveKeys");
+  expect(ui("[data-layer-section=keyframes]").hasAttribute("open")).toBe(false);
+  await act(async()=>{ui("[data-layer-section=curves] summary").dispatchEvent(
+    new KeyboardEvent("keydown",{key:"ArrowUp",altKey:true,bubbles:true,cancelable:true}));});
+  await render(false,true);
+  expect(ui("[data-layer-section]").dataset.layerSection).toBe("curves");
+  expect(JSON.parse(localStorage.getItem(storage)!)).toEqual({order:["curves","keyframes"],collapsed:["keyframes"]});
+  expect(localStorage.getItem("nyaworks.layers.sections.v1")).toBeNull();
 });
 
 it("keeps all commands in a section in one grid, including the final partial row",async()=>{

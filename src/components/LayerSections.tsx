@@ -14,11 +14,11 @@ import {layerPageCopy} from "../i18n/layerPage";
 import type {ToolId} from "../i18n/types";
 import {CompactActionMenu} from "./CompactActionMenu";
 
-const defaults=["manage","display","order","time","transform","arrangement","properties","create","spatial"] as const;
-export type SectionId=typeof defaults[number];
+const layerDefaults=["manage","display","order","time","transform","arrangement","properties","create","spatial"] as const;
+const animationDefaults=["keyframes","curves"] as const;
+export type SectionId=typeof layerDefaults[number] | typeof animationDefaults[number];
 type Layout={order:SectionId[]; collapsed:SectionId[]};
-const storageKey="nyaworks.layers.sections.v1";
-function readLayout():Layout {
+function readLayout(storageKey:string,defaults:readonly SectionId[]):Layout {
   try {
     const stored=JSON.parse(window.localStorage.getItem(storageKey) || "{}");
     const valid=(items:unknown):SectionId[]=>Array.isArray(items)
@@ -34,12 +34,16 @@ function readLayout():Layout {
 type Drop={source:SectionId; target:SectionId; after:boolean};
 type Section={title:string; content:ReactNode};
 
-export function LayerSections({sections,onMarker,onConnection,onMirror}:{onConnection:()=>void;onMirror:()=>void;sections:Record<SectionId,Section>;onMarker:(mode:MarkerShortcut)=>void}) {
+type SectionProps = {animation:true;sections:Record<typeof animationDefaults[number],Section>} |
+  {animation?:false;sections:Record<typeof layerDefaults[number],Section>;onConnection:()=>void;onMirror:()=>void;onMarker:(mode:MarkerShortcut)=>void};
+export function LayerSections(props:SectionProps) {
+  const sections:Partial<Record<SectionId,Section>>=props.sections;
+  const storageKey=props.animation?"nyaworks.animation.sections.v1":"nyaworks.layers.sections.v1";
   const {languageId,copy}=useLanguage();
   const locale=selectionLocale(languageId);
   const {homeSettings,updateHomeSettings}=useSettings();
   const {toast}=useToast();
-  const [layout,setLayout]=useState(readLayout);
+  const [layout,setLayout]=useState(()=>readLayout(storageKey,props.animation?animationDefaults:layerDefaults));
   const [drop,setDrop]=useState<Drop|null>(null);
   const [menu,setMenu]=useState<{id:ToolId;anchor:HTMLElement}|null>(null);
   const container=useRef<HTMLDivElement>(null);
@@ -140,7 +144,7 @@ export function LayerSections({sections,onMarker,onConnection,onMirror}:{onConne
   }}>
     {layout.order.map((id,i)=>{
       const collapsed=layout.collapsed.includes(id);
-      const {title,content}=sections[id];
+      const {title,content}=sections[id]!;
       return <details key={id} className="layer-group" open={!collapsed} data-layer-section={id}
         data-moving={drop?.source===id || undefined}
         data-insert={drop?.target===id && drop.source!==id ? drop.after?"after":"before" : undefined}>
@@ -156,7 +160,7 @@ export function LayerSections({sections,onMarker,onConnection,onMirror}:{onConne
           if (target) reorder({source:id,target,after});
         }}>
           <span>{title}</span>
-          <span className="layer-grip" title={layerPageCopy.drag[locale]}><DotsSixVertical aria-hidden="true"/></span>
+          {layout.order.length>1 && <span className="layer-grip" title={layerPageCopy.drag[locale]}><DotsSixVertical aria-hidden="true"/></span>}
           <CaretDown className="layer-caret" aria-hidden="true"/>
         </summary>
         {content}
@@ -169,13 +173,13 @@ export function LayerSections({sections,onMarker,onConnection,onMirror}:{onConne
           updateHomeSettings(toggleHomeFavorite(homeSettings,menu.id));
           toast.success((pinned?layerPageCopy.unpinned:layerPageCopy.pinned)[locale],{duration:1600});
         }
-      },...(menu.id==="mirrorLayers" ? [{
-        id:"mirror-settings",icon:SlidersHorizontal,label:mirrorCopy.settings[locale],onSelect:onMirror
-      }] : []),...(menu.id==="connectLayers" ? [{
-        id:"connection-settings",icon:SlidersHorizontal,label:connectionCopy.settings[locale],onSelect:onConnection
-      }] : []),...(menu.id==="addMarker" ? (["edit","batch","remove"] as const).map(mode=>({
+      },...(!props.animation && menu.id==="mirrorLayers" ? [{
+        id:"mirror-settings",icon:SlidersHorizontal,label:mirrorCopy.settings[locale],onSelect:props.onMirror
+      }] : []),...(!props.animation && menu.id==="connectLayers" ? [{
+        id:"connection-settings",icon:SlidersHorizontal,label:connectionCopy.settings[locale],onSelect:props.onConnection
+      }] : []),...(!props.animation && menu.id==="addMarker" ? (["edit","batch","remove"] as const).map(mode=>({
         id:"marker-"+mode,icon:mode==="edit"?PencilSimple:mode==="batch"?BookmarksSimple:Trash,
-        label:markerCopy[mode][locale],danger:mode==="remove",onSelect:()=>onMarker(mode)
+        label:markerCopy[mode][locale],danger:mode==="remove",onSelect:()=>props.onMarker(mode)
       })) : [])]}/>}
   </div>;
 }

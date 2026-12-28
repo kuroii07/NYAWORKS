@@ -1,10 +1,11 @@
 {
   "name": "nyaworks",
   "private": true,
-  "version": "0.1.15",
+  "version": "0.2.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview:animation": "npm run build && node scripts/animation-preview/serve.mjs",
     "release:revision": "node scripts/release.mjs revision",
     "release:next": "node scripts/release.mjs next",
     "release:page": "node scripts/release.mjs page",

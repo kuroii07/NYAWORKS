@@ -47,7 +47,8 @@ function validSortReview({orders,rows}:SortReview) {
 export type LayerToolReview = {
   token:string;
   compName:string;
-} & ({key:Exclude<DialogTool,PropertyDialogKey|"sortLayers"|"offset"|"moveToLayer"|"setDuration"|"distributeLayers"|"gridLayers"|"radialLayers">;rows:LayerRow[]}
+} & ({key:Exclude<DialogTool,PropertyDialogKey|"sortLayers"|"offset"|"moveToLayer"|"setDuration"|"scaleKeys"|"distributeLayers"|"gridLayers"|"radialLayers">;rows:LayerRow[]}
+  | {key:"scaleKeys";rows:LayerRow[];initialFrames:number;slots:number;count:number}
   | SortReview
   | PropertyReview
   | {key:"setDuration";rows:LayerRow[];frameDuration:number;initialFrames:number}
@@ -59,7 +60,8 @@ export type LayerToolReview = {
   | {key:"addMarker";rows:LayerRow[];mode:"edit"|"batch";sourceCount:number;
      common:{comment:string|null;label:number|null;frames:number|null}}
   | {key:"offset";rows:OffsetRow[];timing:OffsetTiming});
-export type LayerToolOptions = {token:string;propertyMask:number}
+export type KeyOptions = {keys:"copy"|"clear"|"values"|"ease"|"reverseClone"|"read"} | {keys:"apply";curve:number[]};
+export type LayerToolOptions = KeyOptions | {token:string;propertyMask:number}
   | {token:string;value:number;reverse:boolean}
   | {mirror:"settings"}
   | {mirror:"create";token:string;axis:"x"|"y";linked:boolean;reference:number;offset?:number}
@@ -81,6 +83,8 @@ export function isToolReview(data:unknown):data is LayerToolReview {
     (!["gridLayers","radialLayers","distributeLayers"].includes(r.key) || r.rows.length>=2) &&
     (!isPropertyDialog(r.key) || ("values" in r && validPropertyReview(r))) &&
     (r.key!=="sortLayers" || validSortReview(r)) &&
+    (r.key!=="scaleKeys" || (Number.isFinite(r.initialFrames) && r.initialFrames>0 &&
+      Number.isSafeInteger(r.slots) && r.slots>=2 && Number.isSafeInteger(r.count) && r.count>=r.slots)) &&
     (r.key!=="addMarker" || ((r.mode==="batch" || r.mode==="edit") && Number.isSafeInteger(r.sourceCount) &&
       !!r.common && (r.common.comment===null || typeof r.common.comment==="string") &&
       (r.common.frames===null || Number.isSafeInteger(r.common.frames)) &&
@@ -100,7 +104,17 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
   const args:(string|number|boolean|number[])[]=[key];
   if (key==="soloLayers" && byLabel) args.push("label");
   let review=needsDialog(key) && !options;
-  if (isPropertyDialog(key)) {
+  if (key==="curveKeys" && !options) return {success:true,message:"",data:{count:0}};
+  if (key==="copyKeys" && !options) args.push("status");
+  else if (options && "keys" in options) {
+    if(key==="copyKeys" && ["copy","clear","values","ease"].includes(options.keys)) {
+      if(options.keys!=="copy") args.push(options.keys);
+    } else if(key==="cloneKeys" && options.keys==="reverseClone") args.push(options.keys);
+    else if(key==="curveKeys" && options.keys==="read") args.push("read");
+    else if(key==="curveKeys" && options.keys==="apply" && Array.isArray(options.curve) &&
+      options.curve.length===4 && options.curve.every(Number.isFinite)) args.push("apply",options.curve);
+    else return fail("invalid-selection");
+  } else if (isPropertyDialog(key)) {
     if (options!==undefined) {
       if (!options || !("propertyMask" in options) || !Number.isInteger(options.propertyMask) ||
           options.propertyMask<1 || options.propertyMask>31 || typeof options.token!=="string" ||
@@ -194,7 +208,8 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
           !options.deltas.every(Number.isFinite) || typeof options.playhead!=="boolean") return fail("invalid-selection");
       args.push(options.token,options.deltas,options.playhead ? "playhead" : "fixed");
     } else {
-      if (!Number.isSafeInteger(options.value) || typeof options.reverse!=="boolean") return fail("invalid-selection");
+      if (!Number.isSafeInteger(options.value) || typeof options.reverse!=="boolean" ||
+          (key==="scaleKeys" && options.value<1)) return fail("invalid-selection");
       args.push(options.token,options.value,options.reverse);
     }
   }
@@ -202,7 +217,9 @@ export async function executeLayerTool(key:unknown, options?:LayerToolOptions, e
   if (!raw) return fail("host-unavailable");
   try {
     const data=JSON.parse(raw);
-    if (data?.ok===false && typeof data.reason==="string") return fail(data.reason);
+    if (data?.ok===false && typeof data.reason==="string") return {
+      ...fail(data.reason),error:{code:data.reason,detail:data.layer ? "#"+data.layer+" "+(data.property || "") : undefined}
+    };
     if (data?.ok===true && (review ? isToolReview(data) && data.key===key :
       Number.isSafeInteger(data.count) && data.count>=0)) return {success:true,message:"Layer tool",data};
   } catch { /* Invalid response from CEP */ }

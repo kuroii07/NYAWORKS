@@ -4,11 +4,79 @@
 
 <h1 align="center">NYAWORKS / 喵创</h1>
 
-<p align="center">Adobe After Effects 的 CEP 工具面板，用于批量管理图层、排列画面元素、传递变换属性和调用本地资源。</p>
+<p align="center">Adobe After Effects 的 CEP 工具面板，用于编辑关键帧和缓动曲线、批量管理图层、传递变换属性和调用本地资源。</p>
 
-> 当前版本：`0.1.15` · Windows 开发预览 · 暂未提供正式安装包
+> 当前版本：`0.2.2` · Windows 开发预览 · 暂未提供正式安装包
 
-[图层工具](planning/07-layer-tools.md) · [版本记录](src/updates/releases.json) · [CEP 开发配置](docs/testing/cep-development-mode.md) · [开发路线](planning/02-roadmap.md)
+[动画测试清单](docs/testing/animation-0.2.1-0.2.2.md) · [动画页规划](planning/08-animation-tools.md) · [图层工具](planning/07-layer-tools.md) · [版本记录](src/updates/releases.json) · [CEP 开发配置](docs/testing/cep-development-mode.md) · [开发路线](planning/02-roadmap.md)
+
+## 在另一台 Windows 电脑上测试
+
+0.2.2 开发版在 `feat/camera-controller-pseudo` 分支，包含 0.2.1 的全部改动。建议使用 Git 和 Node.js 24 LTS，在 PowerShell 中执行以下命令。
+
+**首次下载**　从准备存放项目的父目录运行。
+
+```powershell
+git clone --branch feat/camera-controller-pseudo https://github.com/kuroii07/NYAWORKS.git
+Set-Location NYAWORKS
+```
+
+**已有仓库**　在项目目录运行。先用 `git status` 检查本地改动，有未提交的工作时先保存。如果开发分支已有独立工作树，请切换到对应目录再拉取。
+
+```powershell
+git fetch origin
+git switch feat/camera-controller-pseudo
+git pull --ff-only origin feat/camera-controller-pseudo
+```
+
+**启动真实 AE 面板**　完成上述任一种方式后，在项目根目录运行。
+
+```powershell
+npm.cmd ci
+npm.cmd run release:check
+npm.cmd run dev:cep
+```
+
+检查版本输出为 `0.2.2`。等待首次构建完成，保持终端运行，启动或重启 AE，从「窗口 → 扩展 → NYAWORKS」进入「动画」。首次加载未签名开发版需为对应 CEP 版本开启调试模式。开发命令会自动配置扩展目录链接，若链接指向其他工作树，会切换到当前项目。详见 [CEP 配置](docs/testing/cep-development-mode.md)。
+
+**只看交互预览**　安装依赖后运行 `npm.cmd run preview:animation`，打开 [本机动画演示](http://127.0.0.1:49202/)。可切换「多层对齐」「入点粘贴」并重置样例。演示使用模拟的图层和选区，不写入 AE。按 `Ctrl+C` 停止。下方截图可直接在 GitHub 查看。
+
+## 0.2.2 动画 · 对齐落点与按各层入点粘贴
+
+0.2.1 与 0.2.2 合并待测，真实 AE 和 CEP 尚未验收。请使用独立测试合成，按[合并测试清单](docs/testing/animation-0.2.1-0.2.2.md)核对关键帧位置、冲突拦截、撤销和重做。
+
+<p align="center">
+  <img src="docs/screenshots/animation-0.2.2.jpg" width="360" alt="动画页与两层关键帧选区">
+  <img src="docs/screenshots/animation-copy-0.2.2.jpg" width="360" alt="帧复制窗口及按各层入点粘贴">
+</p>
+
+| 测试动作 | 模拟样例的预期结果 |
+| --- | --- |
+| 播放头移到第 50 帧，点「对齐落点」 | [底板落在 26、29、41 帧，标题落在 29、47、50 帧](docs/screenshots/animation-align-0.2.2.jpg) |
+| [复制第 0、6 帧的两枚键](docs/screenshots/animation-paste-0.2.2.jpg)，按各层入点粘贴 | [两层分别得到 15、21 帧和 40、46 帧](docs/screenshots/animation-inpoints-0.2.2.jpg) |
+
+### 0.2.1 帧等距与时间缩放
+
+[动画面板](docs/screenshots/animation-0.2.1.jpg) · [帧等距](docs/screenshots/animation-spacing-0.2.1.jpg) · [时间缩放](docs/screenshots/animation-scale-0.2.1.jpg) · [缩放结果](docs/screenshots/animation-result-0.2.1.jpg) · [值曲线](docs/screenshots/animation-value-0.2.1.jpg) · [速度曲线](docs/screenshots/animation-speed-0.2.1.jpg)
+
+### 动画页操作
+
+拖动「关键帧编辑」或「曲线调整」标题栏即可调整区块顺序，点击标题栏可折叠。动画页与图层页各自保存布局。
+
+| 工具 | 用法 |
+| --- | --- |
+| 帧复制 | 点「复制数据」保存选区，窗口显示图层和关键帧数量。「删除数据」只清空剪贴板。选中目标层后可从播放头粘贴关键帧或反向粘贴。选中同属性、同键数的目标关键帧后可只贴缓动或只贴值，保留目标时间。 |
+| 对齐落点 | 选中一层或多层的关键帧，移动播放头后单击。整组平移，最后一键落在播放头，保留时间差与子帧。 |
+| 帧复制 → 按各层入点粘贴 | 先复制一个源层的关键帧，再选一个或多个目标层。源选区最早的键落在每层入点，其他属性保留原时间差。多源时此按钮禁用。 |
+| 帧反向 | 选中关键帧，一键调用 AE 原生「时间反向关键帧」。 |
+| 帧等距 | 选中至少三个不同时间点，固定整组首尾，将中间时间点均分。同一时刻的键保持同步，不能整除时保留子帧。 |
+| 时间缩放 | 输入整组首尾的目标间隔帧数，选固定起点或固定末点。按原比例计算后取整到帧，发生重叠则停止。 |
+| 帧克隆 | 选中关键帧，将播放头移到新起点，单击直接在原层生成副本。Alt + 单击只反向副本。两种操作都保留复制窗口的数据。 |
+| 帧曲线 | 选两个相邻关键帧读取一段曲线。值曲线可直接拖动控制点。两种视图的网格等大，均提供出、同步、入三条影响滑杆。速度曲线横拖手柄调影响，竖拖调相对速度，选中后按 ↑ 或 ↓ 微调 0.01×。调整后点应用。输入名称保存到本机。点预设直接应用到当前选中的连续动画段。 |
+
+在帧曲线中，单独调「出」或「入」时，「同步」保持原位。手柄完全重合时，从左半边拖「出」，从右半边拖「入」。速度峰值超出网格时，点右上角「显示完整曲线」查看全图。
+
+复制和克隆适用于当前合成内普通二维图层的位置、缩放、旋转和不透明度，每个属性需连续选键。一层可贴给多层，多层按时间轴从上到下等量配对。整段粘贴保留层间时间差和源坐标，遇到已有键、越界、表达式、分离位置或漫游键会停止。反向副本暂不支持定格键。帧反向的适用范围由 AE 决定。详见[使用与验证](planning/08-animation-tools.md)。
 
 ## 0.1.15 镜像轴偏移
 
@@ -145,6 +213,10 @@
 
 | 验证范围 | 已验证内容 |
 | --- | --- |
+| 0.2.2 自动化检查 | 150 个文件、1,395 项自动化测试通过，版本、类型、生产构建及 24 项产物检查通过。 |
+| Windows 中文 AE 2023 · 0.2.0.1 | 临时合成已验证原生反向、正反克隆、粘贴值与缓动、清空数据、曲线读写和二维缩放。内置浏览器用模拟数据验证操作。完整 CEP 点击和撤销仍待复测。 |
+| 0.2.0 自动化检查 | 150 个测试文件、1,371 项测试通过，类型检查、生产构建及 24 项产物检查通过。 |
+| Windows 中文 AE 2023 · 0.2.0 | 临时合成验证多层多属性、反向时间关系、缓动与空间切线、层数不匹配、目标冲突和一对多粘贴。面板内完整操作和撤销仍待复测。 |
 | 0.1.15 自动化检查 | 150 个测试文件、1,367 项测试通过。类型检查、生产构建、版本校验和 24 项构建产物检查通过。 |
 | 浏览器预览 | 在 240、280、300、350、390、420 px 宽度下检查了镜像设置、批量标记、排序预览、时间控制和属性窗口。浏览器预览使用模拟图层。 |
 | Windows 中文 AE 2023 · 23.6x62 | 独立合成实测了五项属性复制、批量粘贴和链接、源层改名与换序、保护已有表达式及删除源层后的回退。0.1.11 另验证了旧版链接的选择性解除、当前帧保值、交换、重置和拒绝写入已变化的数值。 |
@@ -170,7 +242,6 @@ npm run dev
 需要操作真实合成时，在项目根目录启动 CEP 开发模式。
 
 ```powershell
-npm run setup:cep
 npm run dev:cep
 ```
 
@@ -196,14 +267,14 @@ npm run dev:cep
 | 交付类型 | 命令 | 示例 |
 | --- | --- | --- |
 | 测试后的修复或优化 | `npm run release:revision -- work/notes.json` | `0.1.10 → 0.1.10.1` |
-| 用户确认通过后的下一轮功能 | `npm run release:next -- work/notes.json` | `0.1.10.1 → 0.1.11` |
+| 用户确认通过或明确允许合并测试后的下一轮功能 | `npm run release:next -- work/notes.json` | `0.1.10.1 → 0.1.11` |
 | 新侧边栏功能页首次交付 | `npm run release:page -- work/notes.json` | `0.1.11 → 0.2.0` |
 
 修订版在面板、历史记录、Host 和 README 中显示四段号。npm 包使用构建标识，例如 `0.1.10+rev.1`，CEP 清单沿用本轮三段号。
 
 ## 后续计划
 
-0.1.14 批量标记已获用户确认。0.1.15 镜像轴偏移进入本地测试。图层页暂缓网格末行对齐与布局预览，后续优先修复实际使用中发现的问题。
+[0.2.x 动画页完整规划](planning/08-animation-tools.md)包括关键帧编辑、曲线调整、表达式动画和表达式管理。前两区已接入，0.2.1 与 0.2.2 合并待测，真实 AE 和 CEP 尚未验收。0.2.3 原计划在「帧复制」窗口增加相对位置粘贴和按各层末尾反向粘贴。后续候选包括批量改值、复制与粘贴节奏、属性扩展及两个表达式分区。
 
 云端资源目录、AI 平台联网和正式 Nya Pie 菜单编辑器尚未交付。
 

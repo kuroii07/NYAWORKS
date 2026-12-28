@@ -1,0 +1,40 @@
+.app-dialog.key-dialog { max-width:360px }
+.key-dialog .app-dialog__header { padding:10px 14px }
+.key-dialog .app-dialog__header h2 { margin:0; font-size:15px }
+.key-dialog .app-dialog__content { padding:10px 14px; scrollbar-width:thin }
+.key-dialog .app-dialog__content > * + * { margin-top:6px }
+.key-dialog .app-dialog__content button:disabled { opacity:.45; cursor:default }
+.key-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+.key-row button { overflow-wrap:anywhere }
+.key-dialog .key-wide { width:100%; box-sizing:border-box; font-variant-numeric:tabular-nums }
+.key-dialog input[type=text],.key-dialog input:not([type]) { width:100%; box-sizing:border-box; cursor:text; padding-left:8px }
+.key-count { font-size:14px; font-weight:600; color:var(--nw-accent); padding:8px 0 }
+.key-plot { position:relative; background:var(--nw-surface); border-radius:var(--nw-radius-control); border:1px solid var(--nw-border) }
+.key-editor .app-dialog__header { padding-block:8px }
+.key-editor .app-dialog__actions { padding-block:8px }
+.key-editor .app-dialog__content > * + * { margin-top:4px }
+.key-plot .key-chart { display:block; width:100%; height:clamp(150px,calc(100vh - 391px),240px); fill:none; stroke:var(--nw-text-dim); user-select:none }
+.key-dialog .key-plot .key-fit { position:absolute; top:3px; right:3px; display:grid; place-items:center; min-height:24px; padding:3px }
+.key-chart line { stroke:var(--nw-text-muted); stroke-width:.9; pointer-events:none }
+.key-grid { stroke:var(--nw-border); stroke-width:.45 }
+.key-reference { stroke-dasharray:2 2; stroke-width:.55 }
+.key-line { stroke:var(--nw-accent-bright); stroke-width:1.55 }
+.key-plot circle { cursor:grab; touch-action:none; fill:var(--nw-accent); stroke-width:7; stroke:transparent; pointer-events:all }
+.key-plot circle:active { cursor:grabbing }
+.key-plot circle[data-dragging] { fill:var(--nw-text) }
+.key-plot circle:focus-visible { outline:1px solid var(--nw-accent); outline-offset:2px }
+.key-plot small { position:absolute; top:3px; left:5px }
+.key-editor small,.key-slider span { color:var(--nw-text-muted); font-size:11px }
+.key-slider-heading { display:flex; justify-content:space-between; line-height:16px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.key-dialog .key-slider { display:grid; grid-template-columns:34px minmax(0,1fr) 54px; align-items:center; gap:5px }
+.key-slider span { white-space:nowrap }
+.key-slider output { text-align:right; color:var(--nw-accent); font-size:11px; font-variant-numeric:tabular-nums }
+.key-dialog .key-slider input { width:100%; padding:0; min-height:20px; margin:0; height:20px; cursor:pointer; accent-color:var(--nw-accent); background:none; border:none }
+.key-save { grid-template-columns:minmax(0,1fr) 58px }
+.key-presets { display:grid; gap:4px; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)) }
+.key-editor .key-presets button { font-size:10px; padding:4px 1px }
+.key-presets svg { display:block; width:100%; height:30px; stroke:currentColor; fill:none; stroke-width:6 }
+@media(max-width:300px){
+  .key-dialog .app-dialog__content,.key-dialog .app-dialog__actions { padding:8px }
+  .key-dialog .app-dialog__button { font-size:11px; white-space:normal; overflow-wrap:anywhere }
+}

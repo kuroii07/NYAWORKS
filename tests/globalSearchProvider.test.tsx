@@ -334,6 +334,13 @@ describe("GlobalSearchProvider", () => {
     expect(mirror).toBeTruthy();
     await act(async()=>{await value.executeItem(mirror,false,undefined,true);});
     expect(runs.pop()).toMatchObject({actionId:"layer.tools.mirrorLayers",options:{layerTool:{mirror:"settings"}}});
+    const clone=value.search("帧克隆").find(i=>i.actionId==="animation.cloneKeys")!;
+    expect(clone).toBeTruthy();
+    await act(async()=>{await value.executeItem(clone,false,"batch");});
+    expect(runs.pop()).toMatchObject({actionId:"animation.cloneKeys",options:{layerTool:{keys:"reverseClone"}}});
+    for (const [title,id] of [["对齐落点","alignEndKeys"],["按各层入点粘贴","pasteInKeys"],["帧等距","spaceKeys"],["时间缩放","scaleKeys"],["帧反向","reverseKeys"],["帧复制","copyKeys"],["帧曲线","curveKeys"],["反向粘贴","pasteReversedKeys"]]) {
+      expect(value.search(title).some(i=>i.actionId==="animation."+id)).toBe(true);
+    }
     const item=value.search("图层标记").find(i=>i.actionId==="layer.tools.addMarker")!;
     await act(async()=>{await value.executeItem(item,false,"batch");});
     expect(runs).toEqual([{actionId:"layer.tools.addMarker",options:{layerTool:{marker:"batch"}}}]);

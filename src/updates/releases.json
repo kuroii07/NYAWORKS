@@ -1,5 +1,334 @@
 [
   {
+    "version": "0.2.2",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "对齐落点将整组关键帧平移到最后一键对准播放头，保留层间时间差。",
+          "帧复制新增按各层入点粘贴，可把单层动画分别贴到多个目标层的开头。"
+        ],
+        "improvements": [
+          "批量粘贴失败时尝试恢复原值与关键帧选择。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "對齊落點可平移整組關鍵影格，讓最後一格對準播放頭，保留圖層間時差。",
+          "可將單一圖層的動畫分別貼至各目標圖層的入點。"
+        ],
+        "improvements": [
+          "批次貼上失敗時嘗試還原原值與關鍵影格選取狀態。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Move the last selected key to the playhead while keeping all offsets across layers.",
+          "Paste one layer’s animation at each target layer’s in point."
+        ],
+        "improvements": [
+          "Try to restore values and key selections if a batch paste fails."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "選択キー全体の間隔を保ち、最後のキーを再生ヘッドに揃えます。",
+          "1 レイヤーのアニメーションを各レイヤーのイン点に貼り付けられます。"
+        ],
+        "improvements": [
+          "一括貼り付け失敗時に元の値とキー選択の復元を試みます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "레이어 간 시간 차이를 유지하며 마지막 키를 재생 헤드에 맞춥니다.",
+          "한 레이어의 애니메이션을 각 대상 레이어의 시작점에 붙여 넣습니다."
+        ],
+        "improvements": [
+          "일괄 붙여넣기 실패 시 원래 값과 키 선택 복원을 시도합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "243c6c3f04a0c4201126e15f400e94ab71ec3351d044ee3d9ae85a01b2df2d78"
+  },
+  {
+    "version": "0.2.1",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "一键等距排列所选关键帧，固定整组首尾，同一时刻的关键帧保持同步。",
+          "输入目标帧数，固定起点或末点，按比例缩放多层关键帧。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "固定首尾並等距排列選取的關鍵影格，同一時間的關鍵影格保持同步。",
+          "輸入目標影格數，固定起點或末點，依比例縮放多層關鍵影格。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Evenly space selected keyframes between fixed endpoints. Simultaneous keys stay together.",
+          "Scale keys across layers to a target frame count with the start or end fixed."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "両端を固定して選択キーを等間隔に配置。同じ時刻のキーは同期したままです。",
+          "開始または終了を固定し、複数レイヤーのキーを指定したフレーム数に伸縮できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "처음과 끝을 고정하여 선택한 키를 균등 배치합니다. 같은 시점의 키는 함께 이동합니다.",
+          "시작 또는 끝을 고정하고 여러 레이어의 키를 지정한 프레임 수에 맞춰 조절합니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "98f566c4ab80ba20df9023b1fa7cf18db0ee50e364130db159128be275cfd6f0"
+  },
+  {
+    "version": "0.2.0.4",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "值曲线和速度曲线共用相同大小的网格和出、同步、入三条影响滑杆。竖拖速度手柄调速度，选中后按 ↑ 或 ↓ 微调 0.01×。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "值曲線和速度曲線共用相同大小的格線與出、同步、入三條影響滑桿。上下拖曳速度控制點可調整速度，選取後按 ↑ 或 ↓ 微調 0.01×。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Value and Speed now share the same grid size and three influence sliders. Drag a speed handle vertically or select it and press ↑ or ↓ for 0.01× steps."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "値と速度のカーブでグリッドの大きさと影響度スライダー3本を統一しました。速度はハンドルを上下にドラッグして調整し、選択後に ↑ または ↓ で 0.01× ずつ微調整できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "값 곡선과 속도 곡선의 격자 크기와 영향도 슬라이더 3개를 통일했습니다. 속도 핸들을 위아래로 드래그하거나 선택한 뒤 ↑ 또는 ↓ 키로 0.01×씩 조절하세요."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "f465ecb6cb1eec62ca2a0e3143b7b5aac746bb22b4565f8f9582eb7b44238660"
+  },
+  {
+    "version": "0.2.0.3",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "速度曲线可直接拖动手柄，横向调影响，纵向调相对速度。移除滑杆下方的参数框，扩大曲线编辑区。"
+        ],
+        "fixes": [
+          "拖动手柄到边缘时网格保持固定。单独调整出或入时，同步滑杆保持原位。",
+          "手柄靠近时优先选中离鼠标最近的一端，拖动时穿过另一端也不会切换。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "速度曲線可直接拖曳控制點，水平調整影響，垂直調整相對速度。移除滑桿下方的參數欄，放大曲線編輯區。"
+        ],
+        "fixes": [
+          "拖曳至邊緣時格線保持固定。單獨調整出或入時，同步滑桿維持原位。",
+          "控制點靠近時會選取最靠近游標的一端，拖曳時越過另一端也不會切換。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Drag speed handles horizontally for influence and vertically for relative speed. Removed the parameter field to make more room for the graph."
+        ],
+        "fixes": [
+          "The grid stays fixed when dragging to an edge. Editing Out or In leaves the Both slider in place.",
+          "Dragging selects the nearest handle and keeps it selected when the handles cross."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "速度カーブのハンドルを左右にドラッグして影響度、上下にドラッグして相対速度を調整できます。数値入力欄を省き、グラフを広げました。"
+        ],
+        "fixes": [
+          "端までドラッグしてもグリッドが動かず、入と出を個別に調整しても「両方」のスライダーが動かなくなりました。",
+          "カーソルに近いハンドルを選択し、ドラッグ中にもう一方と交差しても選択を維持します。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "속도 곡선의 핸들을 좌우로 드래그해 영향도를, 위아래로 드래그해 상대 속도를 조절합니다. 숫자 입력란을 없애 그래프를 넓혔습니다."
+        ],
+        "fixes": [
+          "핸들을 끝까지 끌어도 격자가 움직이지 않습니다. 입력과 출력을 따로 조정해도 양쪽 슬라이더는 제자리에 유지됩니다.",
+          "커서에 가장 가까운 핸들이 선택되며 드래그 중 두 핸들이 교차해도 선택이 유지됩니다."
+        ]
+      }
+    },
+    "sourceHash": "89bcddc45057669f63b8d910c0219d9e9d1b1b00c87828937d1022ae1f4467fd"
+  },
+  {
+    "version": "0.2.0.2",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "动画页沿用图层页按钮布局。关键帧编辑和曲线调整可拖动排序，自动记住顺序。移除页标题和底部说明。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "動畫頁沿用圖層頁的按鈕配置。關鍵影格編輯與曲線調整可拖曳排序並記住順序。移除頁標題與底部說明。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Animation now matches the Layers grid. Drag the keyframe and curve sections to reorder them. The order is saved. Removed the page heading and footer hint."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "アニメーションのボタン配置をレイヤーと統一。キー編集とカーブ調整はドラッグで並べ替えでき、順序を保存します。ページ見出しと下部の説明を削除しました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "애니메이션 버튼 배치를 레이어와 통일했습니다. 키프레임 편집과 곡선 조정 섹션을 드래그하면 순서가 저장됩니다. 페이지 제목과 하단 설명을 제거했습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "8cf3bd921e91851436000ec5c5b9e4551c46616e4a31b6c9e70092ea85ddf2e3"
+  },
+  {
+    "version": "0.2.0.1",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧复制可单贴缓动或值。帧反向调用 AE 原生功能。帧克隆在播放头复制选区，Alt 点击反向克隆。帧曲线支持编辑值和速度、保存与点击应用预设。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格複製可單貼緩動或值，反向使用 AE 原生命令。克隆至播放頭，Alt 點擊反向克隆。曲線可調整值與速度，儲存並點選套用預設。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Paste easing or values separately, reverse keys with AE, or clone at the playhead (Alt-click to reverse). Edit value and speed curves, save presets and click to apply."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "イーズや値のみの貼り付け、AE 標準の時間反転、再生ヘッドへの複製（Alt で反転）に対応。値・速度のカーブを編集し、プリセットを保存・適用できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "보간 또는 값만 붙여넣고 AE 시간 반전을 사용하거나 재생 헤드에 복제하세요. Alt 클릭으로 반전 복제합니다. 값과 속도 곡선을 편집하고 프리셋을 저장하고 적용할 수 있습니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "a39dc6772f4dd46f003776b27be6ccb0fce2ae13d2d8c81500eac807a7b6b9ec"
+  },
+  {
+    "version": "0.2.0",
+    "releaseDate": "2026-12-25",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "动画页新增关键帧复制、粘贴、整组反向和反向粘贴。多层按时间轴从上到下配对，保留层间时间差。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "動畫頁新增關鍵影格複製、貼上、整組反向及反向貼上。多層由上往下配對，保留時間差。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Copy, paste, reverse or reverse-paste selected keyframes on the Animation page. Layers pair top to bottom and retain their timing offsets."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "アニメーションでキーのコピー、貼り付け、一括反転、反転貼り付けに対応。レイヤーを上から順に対応させ、時間差を維持します。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "애니메이션에서 키프레임 복사, 붙여넣기, 그룹 반전, 반전 붙여넣기를 지원합니다. 레이어 순서와 시간 차이를 유지합니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "bbed17105312a0e072e8c461ab8bca03798bae061d7f2983bd462965caba2b59"
+  },
+  {
     "version": "0.1.15",
     "releaseDate": "2026-12-24",
     "notes": {
