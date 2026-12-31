@@ -1,24 +1,225 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYAWORKS · 动画预览</title>
-<style>*{box-sizing:border-box}body{background:#081117;color:#d8ecef;display:grid;place-items:center;min-height:100vh;margin:0;font:13px/1.6 "Microsoft YaHei",sans-serif}main{width:min(94vw,396px);padding:12px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:10px}small,footer{color:#92aeb8}iframe,section{width:100%;border:1px solid #22404b;border-radius:12px;background:#0d1e26}iframe{height:clamp(386px,calc(100vh - 272px),690px)}section{padding:14px;margin:6px 0 10px}.row{margin-top:12px}i{display:block;flex:1;background:repeating-linear-gradient(90deg,#233e49 0px,#233e49 1px,transparent 1px,transparent 8.333%);height:18px;position:relative}em{display:block;position:absolute;top:5px;background:linear-gradient(90deg,#236376,#5be1eb);height:8px;border-radius:3px}em:before,em:after{content:"";position:absolute;background:#c5fbfd;width:8px;height:8px;transform:rotate(45deg)}em:after{right:0}b{font-weight:500}button{background:none;border:none;color:#57e0e2;cursor:pointer}</style>
-<main><header><strong>NYAWORKS　0.2.2</strong><small>交互演示 · 不写入 AE</small></header><iframe title="动画面板" src="/panel"></iframe>
+<style>*{box-sizing:border-box}body{background:#081117;color:#d8ecef;display:grid;place-items:center;min-height:100vh;margin:0;font:13px/1.6 "Microsoft YaHei",sans-serif}main{width:min(94vw,396px);padding:12px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:10px}small,footer{color:#92aeb8}iframe,section{width:100%;border:1px solid #22404b;border-radius:12px;background:#0d1e26}iframe{height:clamp(654px,calc(100vh - 272px),690px)}section{padding:14px;margin:6px 0 10px}.row{margin-top:12px}i{display:block;flex:1;background:repeating-linear-gradient(90deg,#233e49 0px,#233e49 1px,transparent 1px,transparent 8.333%);height:18px;position:relative}em{display:block;position:absolute;top:5px;background:linear-gradient(90deg,#236376,#5be1eb);height:8px;border-radius:3px}em:before,em:after{content:"";position:absolute;background:#c5fbfd;width:8px;height:8px;transform:rotate(45deg)}em:after{right:0}b{font-weight:500}button{background:none;border:none;color:#57e0e2;cursor:pointer}</style>
+<main><header><strong>NYAWORKS　0.3.5.2</strong><small>交互演示 · 模拟 AE 数据</small></header>
+<div id="samples"><button data-sample="mixed">混合</button><button data-sample="2d">仅 2D</button><button data-sample="3d">仅 3D</button></div>
+<nav id="librarySamples" style="display:none;margin:0 0 8px">
+<button data-target="empty">位置 · 0 键</button><button data-target="keys">位置 · 2 键</button><button data-target="layers">仅选两层</button><button data-target="none">取消选择</button>
+</nav>
+<iframe title="动画面板" src="about:blank"></iframe>
 <style>.row small{font:12px Consolas;text-align:right;min-width:96px}i:before{content:"";position:absolute;top:8px;width:100%;height:2px;background:#22404b}em{transform:translateX(-50%) rotate(45deg);background:#5be1eb;width:8px;border-radius:1px}em:before,em:after{content:none}.row:last-child em{background:#ffcb85}#span{float:right}</style>
 
 <style>nav{display:flex;gap:6px;margin-top:6px}nav button{flex:1;border:1px solid #22404b;padding:6px;border-radius:6px;color:#adc3cc}nav button.active{background:#103a44;color:#66e5ed;border-color:#297884}#rows .row{gap:14px}.row small{min-width:88px}i span{position:absolute;top:0;height:18px;border-left:1px dashed #8ba8b5}#span{font-size:12px}</style>
-<nav><button onclick="reset(false)" class="active">多层对齐</button><button onclick="reset(true)">入点粘贴</button></nav>
-<section><b id="state"></b><small id="span"></small><div id="rows"></div></section><footer><span id="help">模拟两层 · 播放头在第 50 帧</span><button onclick="reset(paste)">重置样例</button></footer></main>
+<style>
+nav button { font-size:12px; padding:6px 1px }
+#span { color:#91b3bc }
+footer button { white-space:nowrap }
+#state { color:#6ae9ea }
+.row small { font-family:Consolas,"Microsoft YaHei",sans-serif }
+body[data-paste] iframe {height:clamp(530px,calc(100vh - 265px),620px)}
+</style>
+<style>
+body[data-stagger] iframe {height:clamp(540px,calc(100vh - 327px),615px)}
+body[data-stagger] .row {margin-top:5px;font-size:12px}
+body[data-stagger] .row small {min-width:62px}
+body[data-stagger] nav button {font-size:11px}
+body[data-stagger] section {padding-block:10px}
+</style>
+<style>
+#samples{display:none}
+body[data-values] #samples{display:flex;gap:5px;margin:0 0 8px}
+#samples button{flex:1;border-radius:6px;padding:6px;border:1px solid #22404b;color:#adc3cc}
+#samples button[aria-pressed=true]{background:#103a44;color:#66e5ed;border-color:#297884}
+body[data-values] iframe{height:550px}body[data-values] .row{margin-top:5px}body[data-values] nav{display:grid;grid-template-columns:repeat(3,1fr)}button:disabled{opacity:.45;cursor:default}</style>
+<style>
+body nav,body[data-values] nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-rhythm] .row{margin-top:5px;font-size:12px}
+body[data-rhythm] .row b{min-width:68px}
+body[data-rhythm] .row:not(:first-child) em{background:#ffcb85}
+body[data-rhythm] section{padding:8px 12px}
+body[data-rhythm] iframe{height:clamp(530px,calc(100vh - 282px),620px)}
+</style>
+<style>
+body[data-motion] iframe {height:clamp(570px,calc(100vh - 222px),740px)}
+body[data-motion] nav {grid-template-columns:repeat(3,1fr)}
+body[data-motion] nav button[data-mode]:nth-child(n+4) {display:none}
+body[data-motion] section {padding:8px 10px}
+body[data-motion] #span {display:block}
+body[data-controls] iframe {height:clamp(430px,calc(100vh - 348px),620px)}
+body[data-controls] #span {display:none}
+#rows .effect-head {margin:5px 0;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.effect-head button {font:inherit;font-size:11px;padding:2px 6px;border:1px solid #28525d;border-radius:5px}
+.effect-head button[aria-pressed=true] {background:#10404a;color:#a2ffff}
+#rows .control {display:flex;align-items:center;gap:8px;min-height:28px;font-size:12px}
+.control input[type=range] {flex:1;min-width:30px;accent-color:#04d7e5}
+.control input[type=checkbox] {accent-color:#04d7e5}
+.control select {color:#bffaff;border:1px solid #28525d;background:#081920;padding:3px 8px;border-radius:5px;flex:1}
+.control output {min-width:32px;text-align:right;color:#60f4ff;font-variant-numeric:tabular-nums}
+</style>
+<nav><button data-mode="motion">动画工具</button><button data-mode="layers">图层工具</button><button data-mode="rhythm">粘贴节奏</button><button data-mode="values">批量改值</button><button data-mode="stagger">帧交错</button><button data-mode="curves">帧曲线</button><button data-mode="paste">入点粘贴</button><button data-mode="relative">相对位置</button><button data-mode="exit">末尾反向</button></nav>
+<section><b id="state"></b><small id="span"></small><div id="rows"></div></section>
+<footer><span id="help"></span><button id="undo" hidden onclick="find('iframe').contentWindow.undoValues()">模拟撤销</button><button onclick="reset()">重置样例</button></footer></main>
 <script>
-let paste=false;
-function reset(mode){
- paste=mode;
- document.querySelectorAll("nav button").forEach((b,i)=>b.classList.toggle("active",i===Number(mode)));
- document.querySelector("#help").textContent=paste?"模拟目标层 · 打开帧复制，按各层入点粘贴":"模拟两层 · 播放头在第 50 帧";
- document.querySelector("iframe").src="/panel"+(paste?"?paste":"");
+const find=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+if(params.has("library") || params.has("utilities") || params.has("cleanup")){find("main").style.width="min(calc(100vw - 28px),"+([240,320,420].includes(Number(params.get("width")))?Number(params.get("width")):396)+"px)";find("iframe").style.height="clamp(620px,calc(100vh - 110px),830px)";}else if(params.has("narrow")) find("main").style.maxWidth="320px";
+let mode;
+let sample="mixed";
+document.querySelectorAll("[data-sample]").forEach(b=>b.onclick=()=>{sample=b.dataset.sample;reset();});
+const hints={rhythm:"复制读源层，粘贴作用于 A 和 B",paste:"源动画 0 到 6 帧 · 不透明度 0 → 100%",relative:"源位置 X 100 → 180 · 播放头第 50 帧",exit:"源动画 0 到 6 帧 · 不透明度 0 → 100%"};
+function reset(){
+  document.body.removeAttribute("data-controls");
+  mode=location.hash.slice(1);
+  if(params.has("compositions")){
+    document.title="NYAWORKS · 合成工具";
+    find("main").style.width="min(calc(100vw - 24px),"+([240,320,420].includes(+params.get("width"))?+params.get("width"):420)+"px)";
+    find("iframe").title="合成面板";
+    find("iframe").style.height="clamp(530px,calc(100vh - 222px),620px)";
+    find("main>nav:last-of-type").style.display="none";
+    const bar=find("#librarySamples");
+    bar.style.display="flex";
+    bar.replaceChildren();
+    (params.has("guides")?["横版","竖版","方版","复选",null,null,"空选"]:["预合成层","混选两层","两个合成","多个父级","静态文字","片尾","空选"]).forEach((label,i)=>{
+      if(!label)return;
+      const b=document.createElement("button");
+      b.textContent=label;b.classList.toggle("active",params.has("export")?i===2:!i);
+      b.onclick=()=>{
+        find("iframe").contentWindow.selectCompositionSample(i);
+        for(const other of bar.children)other.classList.toggle("active",other===b);
+      };
+      bar.appendChild(b);
+    });
+    find("#help").textContent="切换上方样例，合成工具自动跟随选区。";
+    if(+params.get("width")===240){
+      find("header small").textContent="模拟 AE 数据";
+      find("header strong").textContent="NYAWORKS 0.3.5.2";
+      find("header").style.gap="2px";
+      find("header").style.fontSize="12px";
+    }
+    if(params.has("export")){
+      find("#help").textContent="模拟导出，不写入磁盘。切换样例自动更新导出列表。";
+      find("iframe").style.height="clamp(545px,calc(100vh - 205px),740px)";
+    }
+    if(params.has("guides")){
+      find("#help").textContent="模拟 AE · 切换样例自动跟随，复选后可逐个切换合成";
+      find("iframe").style.height="clamp(560px,calc(100vh - 196px),820px)";
+    }
+    find("iframe").src="/panel?compositions";
+    return;
+  }
+  const motion=mode==="motion" || mode==="layers";
+  document.body.toggleAttribute("data-motion",motion);
+  const paste=Object.hasOwn(hints,mode);
+  document.body.toggleAttribute("data-values",mode==="values");
+  find("#undo").hidden=mode!=="values";
+  find("#undo").disabled=true;
+  document.body.toggleAttribute("data-stagger",mode==="stagger");
+  document.body.toggleAttribute("data-paste",paste);
+  document.body.toggleAttribute("data-rhythm",mode==="rhythm");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  document.querySelectorAll("[data-sample]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sample===sample)));
+  find("#help").textContent=mode==="values"?"切换样例会重置数值":mode==="stagger"?"模拟六层 · 播放头在第 12 帧":paste?hints[mode]:"模拟两层 · 点帧曲线保存预设";
+  if(motion)find("#help").textContent=mode==="motion"?"换工具前点重置样例，避免覆盖表达式":"试搜父级、错帧、对齐";
+  const timing=params.get("timing");
+  if(mode==="motion" && params.has("expressions"))find("#help").textContent=params.has("utilities")?"模拟选区 · 不透明度、位置、旋转":"模拟选中三层不透明度";
+  if(mode==="motion" && params.has("cleanup"))find("#help").textContent="模拟数据 · 第三层锁定 · Shift + 单击预览";
+  const library=mode==="motion" && params.has("library");
+  find("#librarySamples").style.display=library?"flex":"none";
+  if(library){
+    find("#help").textContent="切换上方模拟选区，观察应用按钮";
+    const buttons=document.querySelectorAll("[data-target]");
+    buttons.forEach(b=>{
+      b.classList.toggle("active",b.dataset.target==="empty");
+      b.onclick=()=>{
+        find("iframe").contentWindow.chooseLibraryTarget(b.dataset.target);
+        buttons.forEach(other=>other.classList.toggle("active",other===b));
+      };
+    });
+  }
+  const suffix=library?"&library":mode==="motion" && params.has("cleanup")?"&cleanup":mode==="motion" && params.has("utilities")?"&expressions&utilities":mode==="motion" && params.has("expressions")?"&expressions":mode==="motion" && params.has("graphics")?"&graphics":mode==="motion" && params.has("media")?"&media":mode==="motion" && params.has("depth")?"&depth":mode==="values"?"&sample="+sample:mode==="stagger" && ["curve","random"].includes(timing)?"&timing="+timing:"";
+  find("iframe").src="/panel"+(motion || mode==="values" || paste || mode==="stagger" || mode==="curves"?"?"+mode+suffix:"");
 }
-function render(title,rows){
- const times=rows.flat(),range=Math.max(50,...times);
- document.querySelector("#state").textContent=title;
- document.querySelector("#span").textContent=paste?"入点 15 / 40 帧":"播放头 50 帧";
- document.querySelector("#rows").innerHTML=rows.map((ts,i)=>'<div class=row>'+(paste?(i?'字幕 B':'字幕 A'):(i?'标题':'底板'))+'<i><span style="left:'+(paste?(i?40:15):50)/range*100+'%"></span>'+ts.map(t=>'<em style="left:'+t/range*100+'%"></em>').join("")+'</i><small>'+(ts.join(" · ")||"无关键帧")+'</small></div>').join("");
+document.querySelectorAll("nav button[data-mode]").forEach(b=>b.onclick=()=>{
+  if(mode===b.dataset.mode) reset();else location.hash=b.dataset.mode;
+});
+function renderControls(tracks,index=0,all=tracks){
+  document.body.setAttribute("data-controls","");
+  const wrap=find("#rows"),head=document.createElement("div");
+  wrap.replaceChildren(head);head.className="effect-head";
+  head.textContent="效果控件 · 模拟";
+  tracks.forEach((item,i)=>{
+    const tab=document.createElement("button");
+    tab.textContent=item.name;
+    tab.setAttribute("aria-pressed",String(i===index));
+    tab.onclick=()=>renderControls(tracks,i,all);
+    head.appendChild(tab);
+  });
+  tracks[index].effects.forEach((fx,i)=>{
+    const layer=fx.matchName==="ADBE Layer Control";
+    const label=document.createElement("label"),input=document.createElement(layer?"select":"input"),out=document.createElement("output");
+    const prop=fx.property(1),check=fx.matchName==="ADBE Checkbox Control";
+    label.className="control";
+    label.textContent=fx.name.split(" · ").slice(-2).join(" · ");
+    if(layer){
+      for(const item of all.filter(l=>l!==tracks[index] && !l.effects.some(e=>e.matchName==="ADBE Layer Control")))
+        input.add(new Option(item.name,item.index));
+    }else{
+      const axis=/1X 2Y 3Z|0 XY/.test(fx.name),phase=fx.matchName==="ADBE Angle Control" || fx.name.includes("相位");
+      input.type=check?"checkbox":"range";
+      input.min=/触发延迟/.test(fx.name)?"-60":/阶梯|起始键|结束键|标记 · 标记$/.test(fx.name)?"1":phase?"-180":/频率|衰减/.test(fx.name)?"0.1":"0";
+      const max=/Nya Scale/.test(fx.name)?200:/标记 · 标记$/.test(fx.name)?2:/起始键|结束键/.test(fx.name)?4:phase?180:axis?3:/速度/.test(fx.name)?720:/延迟/.test(fx.name)?60:/频率|衰减/.test(fx.name)?30:100;
+      input.max=String(Math.max(max,prop.value));input.step=axis||phase||/延迟|标记|阶梯|起始键|结束键/.test(fx.name)?"1":"0.1";
+      if(/箭头动画|打字动画|数字增长|渐隐动画|闪烁动画/.test(fx.name)){
+        input.step=/频率/.test(fx.name)?"0.1":"1";
+        if(/样式/.test(fx.name))input.max="12";
+        if(/时长|每字|线宽|箭头 \(px\)|亮起/.test(fx.name))input.min="1";
+        if(/起始值|结束值/.test(fx.name)){input.min="-20000";input.max="20000";}
+        if(/光标|小数位|亮起/.test(fx.name))input.max=/光标/.test(fx.name)?"2":/小数位/.test(fx.name)?"4":"99";
+      }
+      input.checked=Boolean(prop.value);
+    }
+    input.value=String(prop.value);
+    const reflect=()=>{out.textContent=check?(/千分位/.test(fx.name)?(prop.value?"开":"关"):/反向/.test(fx.name)?(prop.value?"反向":"正向"):(prop.value?"往返":"重复")):String(prop.value);};
+    input.oninput=()=>{prop.setValue(check?Number(input.checked):Number(input.value));reflect();};
+    reflect();label.append(input,out);wrap.appendChild(label);
+  });
+  find("#help").textContent="调整后重新打开同名工具可读取新值";
 }
-if(location.hash==="#paste")reset(true);
+function render(title,rows,values,prop,count){
+  if(mode==="motion" || mode==="layers"){
+    find("#state").textContent=mode==="motion"?title:"图层页 · 搜索与折叠";
+    find("#span").textContent=mode==="motion"?(params.has("library")?"表达式库 · 模拟数据":params.has("cleanup")?"清理与重置 · 3 层":params.has("utilities")?"表达式 · 2D / 3D":params.has("expressions")?"不透明度 · 2D / 3D":params.has("graphics")?"文字与路径 · 25 fps":params.has("media")?"选中视频和动态 GIF · 合成 10 秒":params.has("depth")?"3D 图层 · 位置 4 键 · 2 个标记":"2D / 3D · 位置 4 键 · 每层 2 个标记"):"模拟选区 · 仅供界面测试";
+    find("#rows").replaceChildren();
+    return;
+  }
+  if(mode==="rhythm"){
+    find("#state").textContent=title;
+    find("#span").textContent="各自首尾对齐 · 帧";
+    find("#rows").innerHTML=rows.map((ts,i)=>{
+      const length=ts[ts.length-1]-ts[0] || 1;
+      return '<div class=row><b>'+["源 · 不透明度","A · 旋转","B · 3D 位置"][i]+'</b><i>'+
+        ts.map(t=>'<em style="left:'+(t-ts[0])/length*100+'%"></em>').join("")+'</i><small>'+ts.join(" · ")+'</small></div>';
+    }).join("");
+    return;
+  }
+  if(mode==="values"){
+    find("#undo").disabled=!count;
+    find("#state").textContent=title;
+    find("#span").textContent=prop+" · 模拟结果";
+    find("#rows").innerHTML=values.map((vs,i)=>'<div class=row>卡片 '+String.fromCharCode(65+i)+'<small>'+vs.join(" → ")+'</small></div>').join("");
+    return;
+  }
+  const paste=Object.hasOwn(hints,mode),relative=mode==="relative",exit=mode==="exit";
+  const marks=exit?[80,120]:mode==="paste"?[15,40]:[50,50];
+  const range=mode==="stagger"?46:Math.max(60,...marks,...rows.flat())+3;
+  find("#state").textContent=title;
+  find("#span").textContent=mode==="stagger"?"图层范围 0–45 帧":relative?"X 坐标 · px":exit?"出点 80 / 120 帧":paste?"入点 15 / 40 帧":"播放头 50 帧";
+  find("#rows").innerHTML=rows.map((ts,i)=>{
+    const name=mode==="stagger"?"卡片 "+String.fromCharCode(65+i):relative?(i?"按钮 B":"按钮 A"):paste?(i?"字幕 B":"字幕 A"):(i?"标题":"底板");
+    const info=relative?(values[i].join(" → ") || [600,920][i]):ts.length?ts.join(" · ")+(paste?" 帧":""):"无关键帧";
+    return '<div class=row>'+name+'<i><span style="left:'+(mode==="stagger"?46:marks[i])/range*100+'%"></span>'+
+      ts.map(t=>'<em style="left:'+t/range*100+'%"></em>').join("")+'</i><small>'+info+'</small></div>';
+  }).join("");
+}
+window.addEventListener("hashchange",reset);
+reset();
 </script>

@@ -1,0 +1,155 @@
+.app-dialog.layer-options.sz-dialog { max-width:390px; font-variant-numeric:tabular-nums }
+.app-dialog.sz-dialog .app-dialog__header,.sz-line,.sz-edit,.sz-card .sz-pick span { display:flex;align-items:center;gap:6px }
+.app-dialog.sz-dialog .app-dialog__header { justify-content:space-between;padding:8px 14px }
+.app-dialog.sz-dialog .app-dialog__header button { color:var(--nw-text-muted);background:transparent;border:none;padding:5px;cursor:pointer }
+.app-dialog.sz-dialog .app-dialog__header button:hover,.app-dialog.sz-dialog strong { color:var(--nw-accent) }
+.app-dialog.sz-dialog svg { display:block;flex:none }
+.app-dialog.sz-dialog fieldset { border:0;padding:0;min-width:0;margin:0 }
+.app-dialog.sz-dialog fieldset>*+*,.sz-manage>*+* { margin-top:8px }
+.app-dialog.sz-dialog .app-dialog__content button { display:flex;align-items:center;justify-content:center;font-size:11px;min-height:29px;overflow-wrap:anywhere }
+.app-dialog.sz-dialog button:disabled { opacity:.45;cursor:default }
+.app-dialog.sz-dialog .app-dialog__content button:focus-visible,.app-dialog.sz-dialog input:focus { outline:1px solid var(--nw-accent);outline-offset:-1px }
+.sz-source span,.sz-aside,.sz-name,.sz-warn,.app-dialog.sz-dialog .sz-edit,.sz-manage span { font-size:11px;color:var(--nw-text-muted);overflow-wrap:anywhere;line-height:1.45 }
+.app-dialog.sz-dialog .sz-warn { color:var(--nw-warning) }
+.sz-line>b,.sz-manage span { flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.sz-line button { flex:none }
+.sz-sources { display:flex;gap:4px;flex-wrap:wrap;max-height:64px;overflow:auto }
+.sz-sources button { max-width:100% }
+.sz-stage { display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,24%) 66px;align-items:center;gap:6px;
+  background:var(--nw-surface);border:1px solid var(--nw-border);border-radius:var(--nw-radius-control);padding:7px }
+.sz-stage>svg { width:100%;height:clamp(80px,15vh,106px) }
+.sz-aside strong { display:block;font-size:13px;line-height:1.8 }
+.sz-anchor,.sz-modes,.sz-presets { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px }
+.sz-anchor { gap:2px }
+.app-dialog.sz-dialog .sz-anchor button { min-height:21px;padding:0;border-radius:4px }
+.app-dialog.sz-dialog .sz-anchor button[aria-pressed=true] { box-shadow:none }
+.sz-anchor i { height:5px;width:5px;background:var(--nw-text-dim);border-radius:50% }
+.sz-anchor [aria-pressed=true] i { background:var(--nw-accent);height:8px;width:8px }
+.app-dialog.sz-dialog .sz-heading button { padding:3px 7px;min-height:25px }
+.sz-presets { min-height:105px;align-content:start }
+.sz-card { position:relative }
+.app-dialog.sz-dialog .sz-card .sz-pick { flex-direction:column;gap:4px;width:100%;height:50px }
+.sz-pick span { max-width:100%;min-height:17px }
+.sz-pick b { overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px }
+.sz-pick small { font-size:10px;white-space:nowrap;opacity:.84 }
+.sz-pick i { flex:none;border:1.4px solid currentColor;border-radius:2px;opacity:.9 }
+.app-dialog.sz-dialog .sz-card[data-active=false] .sz-pick[aria-pressed=true] { box-shadow:none;border-color:var(--nw-border) }
+.app-dialog.sz-dialog .sz-card button[role=checkbox] { position:absolute;left:4px;top:5px;width:17px;min-height:17px;padding:0;border-radius:4px }
+.app-dialog.sz-dialog .sz-card button[aria-checked=true] { background:var(--nw-accent);color:var(--nw-bg);opacity:1 }
+.sz-card[data-multi=true] .sz-pick span { padding-left:17px }
+.app-dialog.sz-dialog .sz-fields input,.app-dialog.sz-dialog .sz-manage input { width:100%;min-width:0 }
+.app-dialog.sz-dialog .sz-fields input { flex:1;padding:3px;text-align:center }
+.app-dialog.sz-dialog input::-webkit-inner-spin-button { appearance:none }
+.app-dialog.sz-dialog .sz-fields button { width:28px }
+.app-dialog.sz-dialog .sz-edit { justify-content:flex-start;cursor:pointer;flex-wrap:wrap;min-height:20px }
+.app-dialog.sz-dialog .sz-edit input {padding:0; width:14px;min-height:0;height:14px;margin:0;accent-color:var(--nw-accent);cursor:pointer }
+.sz-edit span { margin-left:auto }
+.sz-name { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+@media(max-width:310px){
+  .app-dialog.sz-dialog .app-dialog__content { padding:8px 9px 3px }
+  .app-dialog.sz-dialog .app-dialog__actions { padding:8px 9px }
+  .app-dialog.sz-dialog .app-dialog__button { height:auto;min-height:32px;white-space:normal;overflow-wrap:anywhere;font-size:11px }
+  .sz-presets { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .sz-stage { grid-template-columns:minmax(0,1fr) 66px }
+  .sz-stage>svg { height:68px }
+  .sz-stage { padding:4px;gap:2px }
+  .sz-aside strong { font-size:11px }
+  .sz-aside { font-size:10px;grid-row:2;grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;align-items:center }
+  .sz-line.sz-fields { gap:3px;flex-wrap:wrap;justify-content:center }
+  .app-dialog.sz-dialog fieldset>*+* { margin-top:5px }
+  .app-dialog.sz-dialog .sz-card .sz-pick { height:40px;gap:2px }
+  .sz-presets { gap:3px;min-height:126px }
+  .app-dialog.sz-dialog .sz-fields input { flex:1 0 54px }
+  .sz-source { flex-wrap:wrap;gap:2px }
+  .sz-source b { min-width:60px }
+}
+@media(max-width:279px){
+  .app-dialog.sz-dialog .sz-fields input { flex-basis:36%;min-height:28px }
+  .sz-source b { min-width:50px }
+  .app-dialog.sz-dialog .sz-modes button { font-size:10px;padding:2px }
+  .app-dialog.sz-dialog .sz-card small { font-size:9px }
+}
+
+.app-dialog.sz-dialog .sz-aside .sz-read { min-height:21px;margin-top:3px;padding:2px 7px;color:var(--nw-accent);font-size:10px }
+@media(max-width:335px){.sz-stage{grid-template-columns:minmax(0,1fr) 63px 66px}.sz-dialog .sz-fields{gap:3px}.sz-dialog .sz-pick small{font-size:9px}}
+@media(max-width:310px){.sz-stage{grid-template-columns:minmax(0,1fr) 66px}.app-dialog.sz-dialog .sz-aside .sz-read{padding:1px 3px;margin:0}.app-dialog.sz-dialog .app-dialog__actions .app-dialog__button--primary{flex:1.6}}
+/* Keep the label and popover centered between the two navigation buttons. */
+.sz-pager {
+  --page-side:46px;
+  display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:6px;
+}
+.app-dialog.sz-dialog .sz-pager button {height:25px;min-height:25px;padding:0 2px}
+.sz-pager .setting-select,.sz-pager>span {grid-area:1 / 2}
+.app-dialog.sz-dialog .sz-pager .setting-select {
+  position:relative;width:100%;min-width:0;padding:0 var(--page-side);
+  background:transparent;border-color:transparent;color:var(--nw-accent);
+}
+.app-dialog.sz-dialog .sz-pager .setting-select:hover,
+.app-dialog.sz-dialog .sz-pager .setting-select[aria-expanded=true] {background:var(--nw-accent-soft)}
+.sz-pager .setting-select__value {text-align:center}
+.sz-pager .setting-select__caret {position:absolute;right:calc(var(--page-side) / 2 - 7px)}
+.sz-pager>span {
+  z-index:1;pointer-events:none;justify-self:start;width:var(--page-side);
+  text-align:center;white-space:nowrap;color:var(--nw-text-muted);font-size:11px;
+}
+.app-dialog.sz-dialog .sz-empty {grid-column:1/-1;height:105px;border-style:dashed;color:var(--nw-accent)}
+.sz-manage .sz-line b {display:block;font-size:12px;color:var(--nw-text);overflow:hidden;text-overflow:ellipsis}
+.sz-manage .sz-line button {width:29px}
+.sz-form {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:8px;color:var(--nw-text-muted)}
+.app-dialog.sz-dialog .sz-form label {display:block}
+.app-dialog.sz-dialog .sz-form input,.app-dialog.sz-dialog .sz-form .setting-select {width:100%;margin-top:4px;font-size:12px}
+.app-dialog.sz-dialog .sz-form .setting-select {justify-content:space-between;padding:0 8px}
+.sz-dims {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:7px}
+.sz-dims span {line-height:33px}
+@media(max-width:310px){
+  .sz-pager {--page-side:38px;grid-template-columns:24px minmax(0,1fr) 24px;gap:3px}
+  .sz-pager>span {font-size:10px;word-spacing:-2px}
+  .app-dialog.sz-dialog .sz-empty {height:126px}
+  .app-dialog.sz-dialog .sz-heading button {padding:3px 5px}
+  .app-dialog.sz-dialog .sz-heading b {font-size:11px}
+  .sz-manage .sz-line {gap:3px}
+  .sz-manage .sz-line span {font-size:10px}
+  .sz-manage .sz-line button {width:24px}
+  .app-dialog.sz-dialog .sz-edit {margin-top:3px}
+}
+
+/* Composition settings */
+.app-dialog.sz-dialog .app-dialog__header h2{margin-right:auto}
+.ct-tabs,.ct-pair,.ct-grid,.ct-delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ct-tabs{margin-bottom:9px}
+.app-dialog.sz-dialog .ct-tabs button{gap:5px;padding:3px;min-height:32px}
+.sz-dialog .sz-source{flex-wrap:wrap;gap:3px}
+.sz-dialog .sz-source b{min-width:48px}
+.sz-dialog .ct-safe .setting-select{flex:1;min-width:0;justify-content:space-between;padding:0 6px}
+.sz-dialog .ct-safe button{gap:4px;padding:3px 6px}
+.ct-edges label,.app-dialog.sz-dialog .ct-edges label{display:block;font-size:10px;min-width:0}
+.app-dialog.sz-dialog .ct-edges input{width:100%;min-width:0;text-align:center;padding:1px}
+.ct-zoom .app-dialog__content>svg{width:100%;height:clamp(120px,55vh,490px);margin-bottom:10px;background:var(--nw-bg)}
+.ct-zoom .app-dialog__content>*+*{margin-top:8px}
+.ct-content>*+*{margin-top:10px}
+.ct-review{max-height:clamp(115px,30vh,260px);overflow:auto}
+.ct-review .ct-row{display:block}
+.ct-row+.ct-row{margin-top:5px}
+.ct-delta{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;font-size:11px;color:var(--nw-text-muted);line-height:1.6}
+.ct-delta strong{display:block;font-size:16px}
+.app-dialog.sz-dialog .ct-delta>div:first-child strong{color:var(--nw-text)}
+.ct-row summary{margin-top:5px}
+.ct-input{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.app-dialog.sz-dialog .ct-input input{min-width:58px;width:0;flex:1;text-align:center;padding:2px}
+.ct-input>span{font-size:11px;color:var(--nw-text-muted)}
+.ct-pair,.ct-input>.ct-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;min-width:84px}
+.ct-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:160px;overflow:auto}
+.app-dialog.sz-dialog .ct-grid button{padding:2px;min-height:33px;gap:2px}
+.ct-content .sz-name{white-space:normal;line-height:1.6}
+@media(max-width:340px){
+  .ct-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ct-edges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ct-tabs svg,.app-dialog.sz-dialog .ct-tabs svg,.app-dialog.sz-dialog .ct-safe button:not(.setting-select) svg{display:none}
+  .ct-delta strong{font-size:13px}
+  .sz-dialog .sz-source b{flex-basis:100%}
+  .app-dialog.sz-dialog .ct-input .ct-pair:first-child{flex-basis:100%}
+  .ct-input>.ct-pair{min-width:88px}
+  .app-dialog.sz-dialog .ct-input button{padding:2px}
+  .ct-safe{gap:3px;font-size:10px}
+  .ct-content>*+*{margin-top:7px}
+}

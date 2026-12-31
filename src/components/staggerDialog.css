@@ -1,0 +1,109 @@
+.app-dialog.layer-options.stagger-dialog { max-width:374px }
+.layer-options.stagger-dialog .app-dialog__header { display:flex; justify-content:space-between; align-items:center; padding:11px 14px }
+.layer-options.stagger-dialog .app-dialog__header h2 { font-size:15px; margin:0 8px 0 0 }
+.layer-options.stagger-dialog .app-dialog__header > span { color:var(--nw-accent); font-size:11px; text-align:right }
+.layer-options.stagger-dialog .app-dialog__actions { padding-block:10px }
+.layer-options.stagger-dialog .app-dialog__content { padding:12px 14px 4px; scrollbar-width:thin }
+.stagger-modes { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px }
+.stagger-align { display:contents }
+.layer-options.stagger-dialog .stagger-modes button {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  min-height:48px; padding:5px 0; line-height:1.25; font-size:11px; overflow-wrap:anywhere;
+}
+.stagger-modes svg { width:22px; height:19px; margin-bottom:4px; color:var(--nw-text-muted) }
+.stagger-modes button[aria-pressed=true] svg,.stagger-modes button:hover svg { color:var(--nw-accent) }
+.stagger-anchors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+.layer-options.stagger-dialog .stagger-anchors button { padding:6px 2px; font-size:11px; overflow-wrap:anywhere }
+.layer-options.stagger-dialog .stagger-orders { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px }
+.layer-options.stagger-dialog .stagger-orders button { font-size:11px; padding:5px 0; overflow-wrap:anywhere }
+.stagger-orders svg { display:block; margin:0 auto 3px; width:27px; height:17px; color:var(--nw-text-muted) }
+.stagger-orders button[aria-pressed=true] svg,.stagger-orders button:hover svg { color:var(--nw-accent) }
+.stagger-curve { display:grid; grid-template-columns:minmax(0,1fr) 26%; gap:6px }
+.stagger-plot {
+  border:1px solid var(--nw-border); border-radius:var(--nw-radius-control);
+  padding:12px; background:var(--nw-surface); color:var(--nw-accent)
+}
+.stagger-plot > div {
+  position:relative; height:100%; min-height:68px;
+  background:linear-gradient(var(--nw-border) 1px,transparent 1px) 0 0 / 100% 25%,
+    linear-gradient(90deg,var(--nw-border) 1px,transparent 1px) 0 0 / 12.5% 100%;
+  box-shadow:inset -1px -1px var(--nw-border)
+}
+.stagger-plot svg { width:100%; height:100%; position:absolute; top:0; left:0; overflow:visible }
+.layer-options.stagger-dialog .stagger-plot button {
+  position:absolute; transform:translate(-50%,-50%); width:24px; height:24px; min-height:0;
+  border:0; border-radius:50%; padding:0; background:transparent; cursor:grab; touch-action:none
+}
+.stagger-plot button:before { content:""; display:block; width:9px; height:9px; margin:auto;
+  border-radius:50%; border:2px solid var(--nw-accent); background:var(--nw-bg) }
+.stagger-plot button:hover:before,.stagger-plot button:focus:before { background:var(--nw-accent) }
+.stagger-presets { display:grid; gap:4px; grid-template-rows:repeat(3,1fr) }
+.layer-options.stagger-dialog .stagger-presets button { font-size:11px; padding:2px 1px; min-height:28px; overflow-wrap:anywhere }
+.stagger-shuffle { display:flex; align-items:center; justify-content:space-between }
+.layer-options.stagger-dialog .stagger-shuffle button { display:flex; align-items:center; justify-content:center; padding:4px 8px; min-height:30px; width:48%; font-size:11px; color:var(--nw-accent) }
+.stagger-shuffle button svg { margin-right:5px }
+.stagger-shuffle button:disabled { opacity:.45 }
+.stagger-ruler { height:2px; position:relative; background:var(--nw-border) }
+.stagger-ruler i { position:absolute; width:3px; height:10px; top:-4px; border-radius:2px; margin-left:-1px; background:var(--nw-accent) }
+.stagger-settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.stagger-number { min-width:0; display:flex; flex-direction:column; justify-content:space-between }
+.stagger-number > span { color:var(--nw-text-muted); font-size:11px; margin-bottom:4px }
+.stagger-number > div { display:grid; grid-template-columns:29px minmax(0,1fr) 29px }
+.layer-options.stagger-dialog .stagger-number button { display:grid; place-items:center; min-height:31px; padding:3px }
+.layer-options.stagger-dialog .stagger-number button:first-child { border-top-right-radius:0; border-bottom-right-radius:0 }
+.layer-options.stagger-dialog .stagger-number button:last-child { border-top-left-radius:0; border-bottom-left-radius:0 }
+.layer-options.stagger-dialog .stagger-number button:disabled { opacity:.45; cursor:default }
+.layer-options.stagger-dialog .stagger-number input[type=text] { width:100%; text-align:center; min-height:31px; border-radius:0; border-inline-width:0; padding:2px; color:var(--nw-accent); font-variant-numeric:tabular-nums }
+.layer-options.stagger-dialog .stagger-shuffle label,.layer-options.stagger-dialog .stagger-keep { justify-content:flex-start; color:var(--nw-text); cursor:pointer }
+.layer-options.stagger-dialog .stagger-shuffle input,.layer-options.stagger-dialog .stagger-keep input { flex:none; width:14px; height:14px; min-height:0; margin:0 6px 0 0; padding:0; accent-color:var(--nw-accent) }
+.layer-options.stagger-dialog .stagger-keep + .layer-options__note { margin-top:3px }
+.stagger-chart { border:1px solid var(--nw-border); background:var(--nw-surface); border-radius:var(--nw-radius-control); overflow:hidden; font-size:11px }
+.stagger-head { padding:7px 9px; border-bottom:1px solid var(--nw-border); color:var(--nw-text-muted) }
+.stagger-head strong { font-weight:600; color:var(--nw-text); overflow-wrap:anywhere }
+.stagger-head > span { grid-column:3; text-align:right; overflow-wrap:anywhere }
+.stagger-rows { max-height:clamp(116px,34vh,248px); overflow:auto; scrollbar-width:thin }
+.stagger-head,.stagger-track { display:grid; grid-template-columns:minmax(40px,24%) minmax(48px,1fr) minmax(52px,25%); align-items:center; gap:11px; padding-inline:9px }
+.stagger-track { color:var(--nw-accent) }
+.stagger-track > span { color:var(--nw-text); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.stagger-track > div { position:relative; height:30px; background:repeating-linear-gradient(90deg,var(--nw-border) 0 1px,transparent 1px 12.5%); box-shadow:inset -1px 0 var(--nw-border) }
+.stagger-track i,.stagger-track b { position:absolute; top:50%; background:currentColor }
+.stagger-track i { margin-top:-2px; height:4px; opacity:.52 }
+.stagger-track b { width:7px; height:7px; transform:translate(-50%,-50%) rotate(45deg); border-radius:1px }
+.stagger-track output { color:inherit; text-align:right; font-variant-numeric:tabular-nums; font-size:11px; overflow-wrap:anywhere }
+.stagger-track[data-invalid=true] { color:var(--nw-warning) }
+.layer-options.stagger-dialog .layer-options__note { overflow-wrap:anywhere }
+.timing-curve .stagger-rows { max-height:clamp(120px,calc(100vh - 452px),248px) }
+.timing-curve .stagger-track > div { height:24px }
+@media(max-height:650px) {
+  .layer-options.stagger-dialog .app-dialog__header { padding-block:8px }
+  .layer-options.stagger-dialog .app-dialog__actions { padding-block:7px }
+  .layer-options.stagger-dialog .stagger-orders button { padding-block:3px }
+  .layer-options.stagger-dialog .stagger-keep + .layer-options__note { margin-top:3px }
+  .layer-options.stagger-dialog .app-dialog__content { padding-block:8px 3px }
+  .layer-options.stagger-dialog .app-dialog__content > * + * { margin-top:5px }
+  .layer-options.stagger-dialog .stagger-modes button { min-height:41px; padding:3px 0 }
+  .stagger-modes svg { height:17px; margin-bottom:2px }
+  .stagger-head { padding-block:4px }
+  .timing-curve .stagger-number > span { margin-bottom:2px }
+  .stagger-track > div { height:22px }
+  .timing-curve .stagger-track > div { height:20px }
+  .timing-curve .stagger-rows { max-height:clamp(100px,calc(100vh - 417px),180px) }
+  .stagger-plot > div { min-height:54px }
+  .layer-options.stagger-dialog .stagger-presets button { min-height:24px }
+  .stagger-rows { max-height:clamp(110px,calc(100vh - 401px),176px) }
+}
+.stagger-dialog .stagger-anchors ~ .stagger-chart .stagger-rows { max-height:clamp(132px,calc(100vh - 364px),248px) }
+@media(max-width:325px) {
+  .layer-options.stagger-dialog .stagger-modes button,.layer-options.stagger-dialog .stagger-presets button { font-size:10px }
+  .layer-options.stagger-dialog .app-dialog__content { padding:8px 9px 3px }
+  .layer-options.stagger-dialog .stagger-orders button { font-size:10px; padding-inline:0 }
+  .stagger-head,.stagger-track { gap:8px; padding-inline:6px }
+  .stagger-number > div { grid-template-columns:24px minmax(0,1fr) 24px }
+}
+@media(max-width:275px) {
+  .stagger-modes { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .stagger-align { display:grid; grid-template-columns:1fr 1fr; grid-column:1/-1; gap:4px }
+  .stagger-curve { grid-template-columns:minmax(0,1fr) 56px }
+  .layer-options.stagger-dialog .stagger-orders { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stagger-settings { grid-template-columns:minmax(0,1fr) }
+}

@@ -1,3 +1,5 @@
+import {cleanupPreview,isCleanup} from "../actions/cleanup";
+import {toolForId} from "../actions/definitions/layerTools";
 import type { MarkerShortcut } from "../actions/layerTools";
 import {
   createContext,
@@ -140,7 +142,11 @@ export function GlobalSearchProvider({
   const executeItem = useCallback(async (item: GlobalSearchItem, ctrlKey=false, marker?:MarkerShortcut, shiftKey=false): Promise<GlobalSearchActionResult> => {
     let result: GlobalSearchActionResult;
     if (item.action === "execute-action" && item.actionId) {
+      const previewKey=shiftKey?toolForId(item.actionId):undefined;
       const actionResult = await actionService.run(item.actionId,
+        item.actionId==="layer.precomposeSelected" ? {layerModifier:Number(ctrlKey)+Number(shiftKey)+Number(marker==="batch")!==1?"none":ctrlKey?"ctrl":shiftKey?"shift":"alt"} :
+        previewKey==="removeExpressions" ? {layerTool:{expressionPreview:true}} :
+        isCleanup(previewKey) ? {layerTool:{cleanup:cleanupPreview(previewKey)}} :
         ctrlKey && item.actionId==="layer.tools.soloLayers" ? {layerModifier:"ctrl"} :
         shiftKey && item.actionId==="layer.tools.mirrorLayers" ? {layerTool:{mirror:"settings"}} :
         shiftKey && item.actionId==="layer.tools.connectLayers" ? {layerTool:{connection:"settings"}} :

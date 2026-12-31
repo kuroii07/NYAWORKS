@@ -9,13 +9,83 @@
 .key-dialog .key-wide { width:100%; box-sizing:border-box; font-variant-numeric:tabular-nums }
 .key-dialog input[type=text],.key-dialog input:not([type]) { width:100%; box-sizing:border-box; cursor:text; padding-left:8px }
 .key-count { font-size:14px; font-weight:600; color:var(--nw-accent); padding:8px 0 }
+.key-clipboard .app-dialog__header { display:flex; align-items:center; justify-content:space-between }
+.key-clipboard .app-dialog__header h2 { flex:none; margin-right:8px }
+.key-clipboard .key-feedback { color:var(--nw-accent); font-size:11px; line-height:15px; text-align:right; overflow-wrap:anywhere }
+.key-clipboard .key-feedback[role=alert] { color:var(--nw-warning) }
+@media(max-height:635px) {
+  .key-clipboard .app-dialog__content > * + * { margin-top:4px }
+  .key-clipboard .app-dialog__content { padding-block:6px }
+  .key-clipboard .app-dialog__actions { padding-block:7px }
+  .key-dialog.key-clipboard .app-dialog__content .key-wide { padding-block:4px }
+  .key-dialog.key-clipboard .app-dialog__content .key-rhythm { padding-block:4px }
+  .key-dialog.key-clipboard .key-section { padding-top:1px }
+}
+.key-clipboard .key-count { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:0 0 3px; line-height:20px }
+.key-clipboard .key-count small { font-size:11px; font-weight:400; color:var(--nw-text); font-variant-numeric:tabular-nums }
+.key-clipboard .app-dialog__content .key-rhythm {
+  display:block; width:100%; height:auto; padding:7px 10px; text-align:left;
+  white-space:normal; line-height:16px; overflow-wrap:anywhere;
+}
+.key-clipboard .key-rhythm__line { display:flex; gap:14px; align-items:center }
+.key-clipboard .key-rhythm__track { position:relative; flex:1; min-width:36px; height:2px; background:var(--nw-border); color:var(--nw-accent) }
+.key-clipboard .key-rhythm__track i {
+  position:absolute; top:50%; width:7px; height:7px; background:currentColor; transform:translate(-50%,-50%) rotate(45deg)
+}
+.key-clipboard .key-rhythm__frames { color:var(--nw-accent); font-variant-numeric:tabular-nums; white-space:nowrap }
+.key-clipboard .key-rhythm small { display:block; margin-top:3px; font-size:11px; color:var(--nw-text-muted) }
+.key-clipboard .app-dialog__content .key-rhythm:disabled { opacity:.7 }
+.key-clipboard .key-rhythm:focus-visible { outline:1px solid var(--nw-accent); outline-offset:1px }
+.key-clipboard .key-section { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding-top:5px; font-weight:600; color:var(--nw-accent); line-height:16px }
+.key-clipboard .key-section small { color:var(--nw-text-muted); font-weight:400; font-size:11px }
+.key-clipboard .app-dialog__content .key-wide { display:flex; align-items:center; padding:6px 10px; text-align:left; line-height:16px }
+.key-clipboard .key-wide svg { flex:none; margin-right:10px; color:var(--nw-accent) }
+.key-clipboard .key-wide small { display:block; font-size:11px; line-height:15px; color:var(--nw-text-muted) }
+.key-clipboard .app-dialog__content .key-wide:disabled { opacity:.63; pointer-events:none }
+.key-clipboard .app-dialog__content .key-wide:disabled svg { color:var(--nw-text-muted) }
+.key-clipboard .app-dialog__content .key-wide:focus-visible { outline:1px solid var(--nw-accent); outline-offset:1px }
 .key-plot { position:relative; background:var(--nw-surface); border-radius:var(--nw-radius-control); border:1px solid var(--nw-border) }
-.key-editor .app-dialog__header { padding-block:8px }
+.key-editor .app-dialog__header { padding-block:6px; display:flex; align-items:center; justify-content:space-between }
+.key-editor .key-preview {
+  display:flex; flex:1; max-width:66%; align-items:center; min-width:0; padding:4px 6px;
+  border:none; background:none; color:var(--nw-text-muted); font-size:11px; white-space:nowrap; cursor:pointer;
+}
+.key-preview:hover,.key-preview svg { color:var(--nw-accent-bright) }
+.key-preview svg { margin-right:4px; flex-shrink:0 }
+.key-preview span { position:relative; flex:1; margin-left:12px; height:2px }
+.key-preview i { position:absolute; height:100%; background:var(--nw-border-strong) }
+.key-preview i::before,.key-preview i::after { content:""; position:absolute; top:-2px; width:1px; height:6px; background:var(--nw-text-muted) }
+.key-preview i::before { left:0 }
+.key-preview i::after { right:0 }
+.key-preview b { position:absolute; top:0; left:0; width:100%; height:100%; z-index:1 }
+.key-preview .key-playing { animation:key-travel 1.35s infinite }
+.key-preview b::after { content:""; position:absolute; left:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--nw-accent-bright) }
+@keyframes key-travel { from { transform:translateX(0) } 80%,to { transform:translateX(100%) } }
+.key-library { display:flex; align-items:center; justify-content:space-between; padding:2px 0 }
+.key-library > div { display:flex; flex:1; min-width:0; background:var(--nw-surface); border-radius:var(--nw-radius-control) }
+.key-editor .app-dialog__content .key-library button {
+  flex:1; padding:4px 1px; font-size:11px; min-height:25px; line-height:14px; color:var(--nw-text-muted);
+  border:1px solid transparent; background:none; box-shadow:none; overflow-wrap:anywhere;
+}
+.key-editor .app-dialog__content .key-library button[aria-pressed=true],
+.key-editor .app-dialog__content .key-library button:hover,
+.key-editor .app-dialog__content .key-apply[aria-current=true] {
+  color:var(--nw-accent-bright); background:var(--nw-accent-soft); border-color:var(--nw-accent);
+}
+.key-library label { margin-left:10px; font-size:11px; cursor:pointer; white-space:nowrap }
+.key-editor .key-library input { margin:0 4px 0 0; padding:0; min-height:0; width:13px; height:13px; accent-color:var(--nw-accent) }
+.key-tools { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px }
+.key-editor .app-dialog__content .key-tools button { display:grid; place-items:center; min-height:26px; padding:2px }
+.key-tools svg { width:16px; height:16px }
+.key-tools button:nth-child(2),.key-tools button:nth-child(4) { margin-right:3px }
+.key-tabs .key-compact { display:grid; place-items:center }
+.key-editor.key-library-only .key-tabs { grid-template-columns:repeat(2,minmax(0,1fr)) 32px }
+.key-editor .app-dialog__content .key-tabs button { min-height:29px; padding:2px }
 .key-editor .app-dialog__actions { padding-block:8px }
 .key-editor .app-dialog__content > * + * { margin-top:4px }
-.key-plot .key-chart { display:block; width:100%; height:clamp(150px,calc(100vh - 391px),240px); fill:none; stroke:var(--nw-text-dim); user-select:none }
+.key-plot .key-chart { display:block; width:100%; height:clamp(150px,calc(100vh - var(--key-editor-controls,430px)),240px); fill:none; stroke:var(--nw-text-dim); user-select:none }
 .key-dialog .key-plot .key-fit { position:absolute; top:3px; right:3px; display:grid; place-items:center; min-height:24px; padding:3px }
-.key-chart line { stroke:var(--nw-text-muted); stroke-width:.9; pointer-events:none }
+.key-chart line { stroke:var(--nw-accent); opacity:.6; stroke-width:.9; pointer-events:none }
 .key-grid { stroke:var(--nw-border); stroke-width:.45 }
 .key-reference { stroke-dasharray:2 2; stroke-width:.55 }
 .key-line { stroke:var(--nw-accent-bright); stroke-width:1.55 }
@@ -31,9 +101,44 @@
 .key-slider output { text-align:right; color:var(--nw-accent); font-size:11px; font-variant-numeric:tabular-nums }
 .key-dialog .key-slider input { width:100%; padding:0; min-height:20px; margin:0; height:20px; cursor:pointer; accent-color:var(--nw-accent); background:none; border:none }
 .key-save { grid-template-columns:minmax(0,1fr) 58px }
-.key-presets { display:grid; gap:4px; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)) }
-.key-editor .key-presets button { font-size:10px; padding:4px 1px }
-.key-presets svg { display:block; width:100%; height:30px; stroke:currentColor; fill:none; stroke-width:6 }
+/* Keep unoccupied columns, including on the first saved preset. */
+.key-presets,.key-custom { display:grid; gap:4px; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) }
+.key-editor .app-dialog__content .key-apply {
+  display:block; width:100%; min-width:0; padding:4px 1px; font-size:10px; line-height:13px;
+}
+.key-apply span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.key-thumb { display:block; width:100%; height:30px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; fill:none; stroke-width:5.5 }
+.key-tabs { grid-template-columns:repeat(2,minmax(0,1fr)) 32px 32px }
+.key-snap { display:grid; place-items:center }
+.key-zero { stroke:var(--nw-text-muted); stroke-width:.6 }
+.key-average { stroke:var(--nw-accent); stroke-width:.6; stroke-dasharray:2 2; opacity:.65 }
+.key-slider-heading { flex-wrap:wrap }
+.key-legend { display:flex; align-items:center; font-weight:400 }
+.key-legend i { width:12px; border-top:1px solid var(--nw-text-muted); margin-right:4px }
+.key-legend i+i { border-color:var(--nw-accent); border-top-style:dashed; margin-left:9px }
+.key-has-saved { --key-editor-controls:479px }
+@media(max-width:365px) {
+  .key-has-saved { --key-editor-controls:522px }
+}
+.key-saved { position:relative; min-width:0 }
+.key-custom .key-thumb { color:var(--nw-accent-bright) }
+.key-editor .key-saved .key-remove {
+  position:absolute; top:1px; right:1px; display:grid; place-items:center;
+  width:16px; height:16px; min-height:0; padding:0; opacity:0;
+  border:0; border-radius:4px; color:var(--nw-text-muted); background:var(--nw-bg-elevated);
+}
+.key-editor .key-saved:hover .key-remove,.key-editor .key-saved:focus-within .key-remove { opacity:1 }
+.key-remove svg { width:11px; height:11px }
+.key-editor .key-saved .key-remove:hover,.key-editor .key-saved .key-remove:focus {
+  color:var(--nw-warning); opacity:1;
+}
+@media(max-height:700px) and (max-width:365px) {
+  .key-editor .app-dialog__content > * + * { margin-top:3px }
+  .key-editor .app-dialog__content { padding-block:6px }
+  .key-editor .app-dialog__content .key-save > * { min-height:26px; height:26px }
+  .key-editor .key-slider input { min-height:18px; height:18px }
+  .key-editor.key-has-saved .key-chart { height:clamp(142px,calc(100vh - 518px),182px) }
+}
 @media(max-width:300px){
   .key-dialog .app-dialog__content,.key-dialog .app-dialog__actions { padding:8px }
   .key-dialog .app-dialog__button { font-size:11px; white-space:normal; overflow-wrap:anywhere }

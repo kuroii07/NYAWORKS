@@ -68,6 +68,7 @@ export interface ActionContextSnapshot {
 }
 
 export interface ActionRunOptions {
+  composition?: import("./compositions").CompRequest;
   layerTool?: import("./layerTools").LayerToolOptions;
   rename?: import("../layers/rename").RenameRequest;
   unlock?: {compId:number; ids:number[]; select:boolean};

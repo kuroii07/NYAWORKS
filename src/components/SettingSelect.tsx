@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type KeyboardEvent
 } from "react";
 import { CaretDown, Check } from "@phosphor-icons/react";
@@ -19,6 +20,8 @@ export interface SettingSelectOption<T extends SettingSelectValue> {
 
 interface SettingSelectProps<T extends SettingSelectValue> {
   ariaLabel: string;
+  menuMinWidth?: number;
+  renderOption?: (option: SettingSelectOption<T>) => ReactNode;
   className?: string;
   disabled?: boolean;
   options: readonly SettingSelectOption<T>[];
@@ -43,6 +46,8 @@ const MAX_MENU_HEIGHT = 320;
 
 export function SettingSelect<T extends SettingSelectValue>({
   ariaLabel,
+  renderOption,
+  menuMinWidth = 0,
   className = "",
   disabled = false,
   options,
@@ -98,24 +103,26 @@ export function SettingSelect<T extends SettingSelectValue>({
       spaceBelow < estimatedHeight + MENU_GAP && rect.top > spaceBelow
         ? "top"
         : "bottom";
-    const width = rect.width;
+    const width = Math.min(Math.max(menuMinWidth,rect.width),viewportWidth-2*VIEWPORT_PADDING);
+    const available = (placement==="top"?rect.top:spaceBelow)-VIEWPORT_PADDING-MENU_GAP;
+    const menuHeight = renderOption ? Math.min(estimatedHeight, Math.max(70,available)) : estimatedHeight;
     const left = Math.min(
       Math.max(VIEWPORT_PADDING, rect.left),
       viewportWidth - width - VIEWPORT_PADDING
     );
     const top =
       placement === "top"
-        ? Math.max(VIEWPORT_PADDING, rect.top - estimatedHeight - MENU_GAP)
+        ? Math.max(VIEWPORT_PADDING, rect.top - menuHeight - MENU_GAP)
         : Math.min(
             rect.bottom + MENU_GAP,
-            viewportHeight - estimatedHeight - VIEWPORT_PADDING
+            viewportHeight - menuHeight - VIEWPORT_PADDING
           );
 
     setMenuPosition({
       left,
       top,
       width,
-      maxHeight: Math.min(MAX_MENU_HEIGHT, viewportHeight - VIEWPORT_PADDING * 2),
+      maxHeight: renderOption ? menuHeight : Math.min(MAX_MENU_HEIGHT, viewportHeight - VIEWPORT_PADDING * 2),
       placement
     });
   }
@@ -189,6 +196,7 @@ export function SettingSelect<T extends SettingSelectValue>({
       setActiveIndex(options.length - 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       closeMenu(true);
     } else if (event.key === "Tab") {
       closeMenu();
@@ -269,7 +277,7 @@ export function SettingSelect<T extends SettingSelectValue>({
         onClick={() => (isOpen ? closeMenu() : openMenu())}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className="setting-select__value">{selectedOption?.label}</span>
+        <span className="setting-select__value">{renderOption && selectedOption ? renderOption(selectedOption) : selectedOption?.label}</span>
         <CaretDown
           className="setting-select__caret"
           aria-hidden="true"
@@ -297,6 +305,7 @@ export function SettingSelect<T extends SettingSelectValue>({
                     className="setting-select-option"
                     type="button"
                     role="option"
+                    aria-label={renderOption ? option.label : undefined}
                     aria-selected={isSelected}
                     data-active={isActive || undefined}
                     data-selected={isSelected || undefined}
@@ -307,7 +316,7 @@ export function SettingSelect<T extends SettingSelectValue>({
                     onClick={() => selectOption(index)}
                     onKeyDown={handleOptionKeyDown}
                   >
-                    <span>{option.label}</span>
+                    <span>{renderOption ? renderOption(option) : option.label}</span>
                     <Check aria-hidden="true" weight="bold" />
                   </button>
                 );

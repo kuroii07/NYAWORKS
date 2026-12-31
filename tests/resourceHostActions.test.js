@@ -15,12 +15,16 @@ async function loadResourceAction(name, { app, File }) {
     throw new Error("Could not locate the resource action functions");
   }
 
+  // Resource imports and the animation library share the same Host writer.
+  const writer = source.slice(source.indexOf("  function assignExpressionSource("), source.indexOf("  var utilitySerial="));
+  if (!writer.startsWith("  function assignExpressionSource(")) throw Error("Missing Host expression writer");
   return Function(
     "app",
     "File",
     "JSON",
     "decodeURIComponent",
-    `${source.slice(start, end)}
+    `${writer}
+${source.slice(start, end)}
 return ${name};`
   )(app, File, JSON, decodeURIComponent);
 }

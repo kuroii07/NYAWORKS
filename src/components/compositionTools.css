@@ -1,0 +1,16 @@
+.app-dialog.layer-options.comp-options {max-width:440px}
+.comp-options .app-dialog__content {padding-bottom:10px}
+.comp-options .comp-context,.comp-row b {color:var(--nw-accent)}
+.comp-options .comp-params,.comp-params>div{display:flex;gap:4px;align-items:center}
+.comp-params>div {flex:1}
+.comp-options .comp-params input {width:22%;min-width:54px;height:31px;text-align:center;font:inherit;padding:2px}
+.comp-params button,.comp-parents button {flex:1;font:inherit;padding:6px 3px;min-height:31px;color:var(--nw-text);border:1px solid var(--nw-border);background:var(--nw-surface);border-radius:var(--nw-radius-control);cursor:pointer}
+.comp-params button:hover,.comp-parents button:hover,.comp-params button[aria-pressed=true] {color:var(--nw-accent);background:var(--nw-accent-soft);border-color:var(--nw-accent)}
+.comp-preview,.comp-parents {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.comp-row,.comp-parents button {padding:9px;display:grid;gap:5px;text-align:left;overflow-wrap:anywhere}
+.comp-row {background:var(--nw-surface);border:1px solid var(--nw-border);border-radius:var(--nw-radius-control);grid-template-columns:minmax(0,1fr) auto;font-variant-numeric:tabular-nums}
+.comp-row span,.comp-row details {grid-column:1/-1}
+.comp-row small,.comp-row span,.comp-parents span {font-size:11px;color:var(--nw-text-muted)}
+.comp-warning {color:var(--nw-warning,#ffb254);font-size:11px;line-height:1.6}
+.comp-warning summary {cursor:pointer}
+@media(max-width:370px){.comp-options .comp-params{flex-wrap:wrap}.comp-params>div{flex-basis:100%}.comp-options .comp-params input{width:100%}}

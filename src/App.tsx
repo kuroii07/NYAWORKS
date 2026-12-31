@@ -5,6 +5,7 @@ import { ToastProvider } from "./notifications/ToastProvider";
 import { AppDialog } from "./components/AppDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { CompositionsPage } from "./pages/CompositionsPage";
 import { AnimationPage } from "./pages/AnimationPage";
 import { LayersPage } from "./pages/LayersPage";
 import { HomePage } from "./pages/HomePage";
@@ -102,6 +103,8 @@ export default function App() {
           />
         ) : activePage === "layers" ? (
           <LayersPage />
+        ) : activePage === "compositions" ? (
+          <CompositionsPage />
         ) : activePage === "animation" ? (
           <AnimationPage />
         ) : activePage === "resources" ? (

@@ -11,7 +11,7 @@ import { CreateToolGrid, SpatialGrid, useLayerQuickActions } from "../components
 import { selectionIcons } from "../icons/selectionIcons";
 import { LayerSections } from "../components/LayerSections";
 import { useBatchRenameWindow } from "../components/useBatchRenameWindow";
-import { layerToolCopy } from "../i18n/layerTools";
+import { layerToolCopy, sectionText } from "../i18n/layerTools";
 import { layerPageCopy } from "../i18n/layerPage";
 import { selectionLocale } from "../i18n/selection";
 import "./layersPage.css";
@@ -43,15 +43,15 @@ export function LayersPage() {
   return <main className="layers-page">
     {selection.lockList && <LockedLayersPanel list={selection.lockList} tools={selection}/>} 
     {selection.view && <SelectionPanel key={selection.view} view={selection.view} tools={selection}/>} 
-    <header className="layers-heading">
+
+    {rename.dialog}
+    {tools.dialog}
+    <LayerSections heading={<>
       <h1>{copy.navigation.layers}</h1>
       {context && <span title={context.compName}>{context.compName}</span>}
       {context && <b>{layerPageCopy.selected[pageLocale].replace("{n}", String(context.selected))}</b>}
-      <button type="button" title={layerPageCopy.refresh[pageLocale]} aria-label={layerPageCopy.refresh[pageLocale]} onClick={refresh} disabled={pending}><ArrowClockwise aria-hidden="true" /></button>
-    </header>
-    {rename.dialog}
-    {tools.dialog}
-    <LayerSections onMirror={()=>tools.run("mirrorLayers",{mirror:"settings"})} onConnection={()=>tools.run("connectLayers",{connection:"settings"})} onMarker={marker=>tools.run("addMarker",{marker})} sections={{
+    </>} refresh={<button type="button" title={layerPageCopy.refresh[pageLocale]} aria-label={layerPageCopy.refresh[pageLocale]} onClick={refresh} disabled={pending}><ArrowClockwise aria-hidden="true" /></button>}
+      onMirror={()=>tools.run("mirrorLayers",{mirror:"settings"})} onConnection={()=>tools.run("connectLayers",{connection:"settings"})} onMarker={marker=>tools.run("addMarker",{marker})} sections={{
       manage:{title:layerPageCopy.manage[pageLocale],content:
         <LayerToolGrid group="sources" tools={tools}>
           <button type="button" data-home-tool="layerRename" className="layer-tile" onClick={rename.open} title={layerPageCopy.rename[pageLocale]}><TextAa aria-hidden="true" /><span>{layerPageCopy.rename[pageLocale]}</span></button>
@@ -72,7 +72,7 @@ export function LayersPage() {
       create:{title:copy.home.createPanelTitle,content:
         <CreateToolGrid labeled selection={selection} copy={copy.home} mode="create"
           onLayerAction={async (action, modifier) => { await actions.handleLayerAction(action, modifier); await refresh(); }} />},
-      spatial:{title:copy.home.spacePanelTitle,content:
+      spatial:{title:sectionText.spatial[pageLocale],content:
         <div className="layer-spatial">
           {(["anchor","align"] as const).map(mode=><div key={mode}>
             <h3>{mode==="anchor"?copy.home.anchorLabel:copy.home.alignLabel}</h3>

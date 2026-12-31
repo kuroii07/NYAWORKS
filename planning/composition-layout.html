@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYAWORKS · 合成页工具规划</title>
+<style>
+:root{color-scheme:dark;--bg:#040e14;--card:#0b2029;--text:#dfeef0;--muted:#93acb4;--line:#1e3944;--a:#49e9ef;--danger:#ff9288}
+*{box-sizing:border-box}
+body{margin:0;background:#061219;color:var(--text);font:13px/1.45 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+button,input{font:inherit;color:inherit;border:none;background:transparent}
+button{cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+#query:focus{outline:none;border-color:var(--a)}
+button:hover{color:var(--a)}
+button:disabled{opacity:.25;cursor:default}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+main{max-width:372px;margin:auto;background:var(--bg);min-height:100vh;padding:0 12px 10px}
+header{position:sticky;top:0;background:var(--bg);z-index:5;padding:8px 0;gap:8px;border-bottom:1px solid var(--line)}
+header,.brand,.tools,.label,footer,.dialog-head{display:flex;align-items:center}
+.brand{font-weight:700;letter-spacing:1px;font-size:12px;gap:6px}
+.brand svg{width:26px;height:26px}
+.brand b{border-left:1px solid var(--line);padding-left:10px;margin-left:3px;letter-spacing:0;font-size:14px}
+.brand small{font-weight:400;letter-spacing:0;color:var(--muted);font-size:11px}
+.tools{gap:4px;margin-left:auto}
+.tools>button,.dialog-head button{width:30px;height:30px;border-radius:6px;color:#aec9d2}
+.tools>button:enabled:hover,.tools>button[aria-expanded=true],.dialog-head button:hover{color:var(--a);background:var(--card)}
+input{flex:1;min-width:0;height:30px;border:1px solid #25606d;border-radius:6px;padding:4px 9px;background:var(--card)}
+section{position:relative;break-inside:avoid;border:1px solid var(--line);padding:4px 9px;border-radius:9px;margin-top:9px;background:#07161c}
+.label{width:100%;text-align:left;gap:8px;min-height:29px;font-weight:600;touch-action:none;user-select:none;cursor:grab}
+.label:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--a)}
+.label span{font-size:11px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.label svg{color:var(--muted)}
+.label .grip{margin-left:auto;color:#627f89;display:flex;cursor:grab}
+.label[aria-expanded=false]>svg{transform:rotate(-90deg)}
+.label:hover svg{color:var(--a)}
+section.moving{opacity:.62;border-color:var(--a)}
+section.moving .label,section.moving .grip{cursor:grabbing}
+section[data-drop]::after{content:"";position:absolute;inset-inline:0;height:2px;background:var(--a);border-radius:2px}
+section[data-drop=before]::after{top:-6px}
+section[data-drop=after]::after{bottom:-6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 5px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:6px;height:61px;font-size:12px;color:#cee1e6;gap:4px;position:relative;outline-offset:-1px;flex-direction:column}
+.tool svg{width:22px;height:22px;color:#a4d4dd}
+.tool:hover,.tool:focus-visible,.tool.chosen{color:#bffbff;background:#0c3540;border-color:#268894}
+.tool:hover svg,.tool.chosen svg{color:var(--a)}
+.tool.existing:after,.dot{content:"";width:4px;height:4px;border-radius:50%;background:var(--a)}
+.tool.existing:after{position:absolute;right:5px;top:5px}
+.tool.warn{border-color:#603c40;color:#ffb1a8;background:#261b22}
+.tool.warn svg{color:var(--danger)}
+.tool.warn:hover{border-color:var(--danger)}
+footer{justify-content:space-between;padding:7px 0;color:var(--muted);font-size:11px;gap:6px}
+footer span{display:flex;align-items:center;gap:5px}
+#empty{padding:30px 0;text-align:center;color:var(--muted)}
+dialog{width:min(360px,93vw);padding:0 16px 14px;background:#06151d;border:1px solid #256774;color:var(--text);border-radius:12px;box-shadow:0 12px 44px #0009}
+dialog::backdrop{background:#000a;backdrop-filter:blur(2px)}
+.dialog-head{gap:9px;padding:11px 0;border-bottom:1px solid var(--line)}
+.dialog-head svg{color:var(--a)}
+.dialog-head b{font-size:16px}
+.dialog-head button{margin-left:auto}
+#meta{color:var(--a);font-size:12px;margin-top:14px}
+#desc{font-size:14px;line-height:1.75;margin:9px 0}
+#example{border-left:2px solid #2e8c98;color:#b8d1d8;background:#0a232d;border-radius:0 5px 5px 0;line-height:1.7;padding:9px 12px}
+#alias{font-size:12px;color:var(--muted);margin:13px 0;line-height:1.7}
+#back{width:100%;height:34px;border:1px solid #2a626d;background:#0e2a34;border-radius:6px}
+@media(max-width:355px){main{padding-inline:9px}.tool{font-size:11px}.tools{gap:1px}.brand{font-size:11px}.brand small{font-size:10px}}
+@media(max-width:290px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.brand small{display:none}.tools>button{width:25px}}
+@media(min-width:840px){main{margin:20px auto;border:1px solid var(--line);border-radius:14px;min-height:auto;padding:4px 16px 12px}header{border-radius:14px}}
+
+.plan-tabs{display:flex;gap:4px;padding:3px;background:var(--card);border-radius:8px;margin:12px 0 8px}
+.plan-tabs button{flex:1;font-size:12px;padding:7px 0;color:var(--muted);border:1px solid transparent;border-radius:6px}
+.plan-tabs button[aria-pressed=true]{color:var(--a);background:#0c3540;border-color:#24606b}
+.guide{color:var(--muted);font-size:11px;line-height:1.8;margin:6px 1px 8px}
+.tool.existing:after,.dot{width:6px;height:6px}
+.tool.existing:after{top:7px;right:7px}
+@media(max-width:290px){.brand{letter-spacing:0;gap:2px}.brand b{padding-left:5px}.plan-tabs button{font-size:11px}}
+</style>
+<main><p class="guide">旧版布局探索，仅供回顾。<a href="composition-framing.html" style="color:var(--a)">查看新版画布与尺寸规划稿 ↗</a></p>
+<header>
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <mask id="face">
+      <rect width="256" height="256" fill="white"/>
+      <ellipse cx="96" cy="151" rx="10" ry="14" fill="black"/>
+      <ellipse cx="158" cy="151" rx="10" ry="14" fill="black"/>
+    </mask>
+  </defs>
+  <path d="M31 58C30 49 38 44 45 50L103 96C107 99 112 101 118 101H153C160 101 166 103 172 108L213 138C223 146 228 159 228 172V181C228 211 204 230 174 230H83C49 230 28 208 28 175V96C28 81 29 68 31 58Z" fill="#20EEF6" mask="url(#face)"/>
+  <path d="M166 80L207 48C214 43 220 47 221 56L228 110C229 119 221 124 214 119L168 91C163 88 162 84 166 80Z" fill="#fff"/>
+</svg> NYAWORKS<b>合成</b><small>布局草案</small></div>
+<input id="query" type="search" placeholder="搜索工具、别名或用途" aria-label="工具名称" hidden>
+<div class="tools">
+<button id="find" aria-label="搜索本页" title="搜索本页" aria-controls="query" aria-expanded="false"></button>
+<button id="collapse" aria-label="全部收起" title="全部收起"></button>
+</div>
+</header>
+<div class="plan-tabs" aria-label="规划范围"><button id="first" aria-pressed="true">首批 · 9 项</button><button id="all" aria-pressed="false">完整规划 · 27 项</button></div>
+<p class="guide">点击图标查看用法与示例，拖动组名试排顺序。<br>仅演示布局，不会操作 AE 工程。</p>
+<div id="catalog"></div>
+<footer><span><i class="dot"></i>九宫格已有</span><span id="stats"></span><span>0.3.x 规划</span></footer>
+</main>
+<dialog aria-labelledby="name"><div class="dialog-head"><div id="glyph"></div><b id="name"></b><button id="close" aria-label="关闭"></button></div>
+<div id="meta"></div><p id="desc"></p><div id="example"></div><div id="alias"></div><button id="back">返回布局</button></dialog>
+<script>
+const groups=[
+  [
+    "预合成与复制",
+    [
+      [
+        "预合成",
+        "打包、嵌套、逐层预合成、裁切预合成、保留完整时长",
+        "单击把选层一起打包，时长匹配最早入点到最晚出点。与九宫格共用原命令。",
+        "Ctrl 逐层打包，Shift 保留整个合成时长，Alt 按二维动画范围裁切。",
+        "M3 5H21V19H3ZM8 9H16V15H8Z",
+        0
+      ],
+      [
+        "解预合成",
+        "拆包、展开预合成、取消预合成",
+        "选一个可安全解开的预合成层，提取内部图层。沿用九宫格的支持范围。",
+        "成功后只移除这一个外层，项目里的源合成和其他引用保留。",
+        "M9 3H3V9M15 3H21V9M3 15V21H9M21 15V21H15M8 9H16V15H8Z",
+        0
+      ],
+      [
+        "复制合成",
+        "普通复制、批量复制、编号",
+        "在项目面板复制所选合成并自动编号，子合成仍共享。没有项目选区时可复制当前合成。",
+        "复制「片头 01」得到「片头 02」，原时间线的引用保持不变。",
+        "M8 8H21V20H8ZM4 15H3V4H16V5",
+        0
+      ],
+      [
+        "独立副本",
+        "复制并替换、单独修改、解除共享",
+        "选时间线上的预合成层，为每个选中实例各复制一份源合成，并只替换该实例的来源。内部嵌套仍共享。",
+        "三张卡片都用同一合成，选第二张点一次，就能单独改它第一层里的标题。",
+        "M3 5H14V14H3ZM10 18V20H21V11H18M12 11L21 2M15 2H21V8",
+        2
+      ],
+      [
+        "深度复制",
+        "递归复制、独立嵌套、完整副本",
+        "复制整套嵌套合成并重连副本内引用，素材仍共用。先列出依赖和无法可靠改写的表达式。",
+        "原版两处使用同一子合成，副本也只建一份新的子合成，两处都指向它。",
+        "M8 3H16V9H8ZM3 16H10V22H3ZM14 16H21V22H14ZM12 9V12H6.5V16M12 12H17.5V16",
+        2
+      ],
+      [
+        "同规格新建",
+        "新建空合成、沿用参数",
+        "按当前合成的宽高、像素长宽比、帧率、时长和背景色创建空合成。",
+        "新建同规格镜头，省去复制后全选删层的步骤。",
+        "M12 20H3V4H21V11M18 14V22M14 18H22",
+        2
+      ]
+    ]
+  ],
+  [
+    "工作区与时长",
+    [
+      [
+        "选层设工作区",
+        "匹配选层、预览选层、选层定区",
+        "把当前合成的工作区设为所选图层的最早入点到最晚出点，限制在合成范围内。",
+        "选中第 2–5 秒和第 4–8 秒的两层，工作区变为第 2–8 秒。图层和合成时长都不变。",
+        "M3 4V20M21 4V20M3 7H21M6 12H13M11 16H18",
+        0
+      ],
+      [
+        "重置工作区",
+        "完整预览、全长、恢复范围",
+        "把工作区恢复到当前合成的完整时长。",
+        "看完局部动作，点一下就能重新预览全片，播放头保持原位。",
+        "M3 4V9H8M3 9A9 9 0 1 1 4 17M12 7V12L16 14",
+        0
+      ],
+      [
+        "合成时长",
+        "批量改时长、加减帧、延长、缩短",
+        "按秒或帧统一设置或增减合成时长。自动列出目标和修改前后时长，缩短时标出超出新结尾的图层。",
+        "项目面板选 5 个合成，输入 +12 帧，一次完成。默认不递归，也不自动拉伸内部图层。",
+        "M12 4A9 9 0 1 1 11.99 4M12 8V13H17M9 1H15",
+        0
+      ],
+      [
+        "选键设工作区",
+        "关键帧范围、预览动效",
+        "以所选关键帧的首末时间设工作区，包含末键所在帧。Shift 可设置前后预留帧。",
+        "只选一个关键帧时，默认取一帧。多属性选键按整体范围处理。",
+        "M2 5V19M22 5V19M6 9L9 12L6 15L3 12ZM18 9L21 12L18 15L15 12ZM9 12H15",
+        1
+      ],
+      [
+        "裁到工作区",
+        "修剪合成、截取片段",
+        "将当前合成裁为工作区片段。先显示裁切起止与新时长，再一次执行。",
+        "原片 10 秒，工作区第 2–5 秒。结果为 3 秒，开头画面应对应原片第 2 秒。",
+        "M6 3V18H21M3 6H18V21M10 14L15 9",
+        1
+      ],
+      [
+        "结尾对齐选层",
+        "时长匹配选层、去尾、裁到出点",
+        "只把当前合成的结尾对齐到选层最晚出点，保留开头。缩短时提示会被截断的内容。",
+        "选中从第 2 秒到第 8 秒的图层，合成从头保留到第 8 秒。",
+        "M20 3V21M3 6H15V10H3ZM8 14H20V18H8Z",
+        1
+      ]
+    ]
+  ],
+  [
+    "合成导航",
+    [
+      [
+        "进入子合成",
+        "打开源合成、钻入、嵌套",
+        "选中一个预合成层，进入源合成并尽量保持画面对应的时间。",
+        "外层第 5 秒，图层从第 3 秒开始、正常速度，进入后定位到子合成第 2 秒。",
+        "M4 4H20V20H4M2 12H15M10 7L15 12L10 17",
+        0
+      ],
+      [
+        "返回父合成",
+        "回上级、上一层、返回来源",
+        "优先按进入路径返回原父合成，恢复原播放头并选中对应实例。没有记录时查直接引用。",
+        "多个父合成或多个实例时列出候选。只有一个去向就直接返回。",
+        "M9 5L3 11L9 17M3 11H15Q21 11 21 18V20",
+        0
+      ],
+      [
+        "定位合成",
+        "项目面板定位、查找当前合成",
+        "在项目面板中定位当前打开的合成，无需先选图层。",
+        "即使选中的是视频层，也定位当前合成。要找视频源可用图层页的「定位图层源」。",
+        "M10 4A7 7 0 1 1 9.99 4M15 16L21 22M7 9H13V13H7Z",
+        0
+      ],
+      [
+        "查找引用",
+        "被谁使用、父合成、引用位置",
+        "列出直接使用这个合成的父合成、图层名和层序号。点一行跳转到该实例。",
+        "修改公共角标前，先看它出现在多少个镜头、哪些图层里。",
+        "M3 9H10V15H3ZM15 3H22V9H15ZM15 15H22V21H15ZM10 12H12V6H15M12 12V18H15",
+        2
+      ],
+      [
+        "选择同源层",
+        "同一预合成、选择实例",
+        "选中一个预合成层，找出当前时间线中同源的所有实例。按源标识匹配。",
+        "图层改过名字仍能找到，名称相同但来源不同的层不会混入。",
+        "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 17L17 20L22 14",
+        2
+      ],
+      [
+        "切换合成",
+        "最近合成、搜索合成、跳转",
+        "打开最近访问和按名称搜索的小列表，附项目路径以区分重名合成。",
+        "点选跳转，Shift 单击工具可在最近两个合成间来回切换。",
+        "M3 7H21L17 3M21 17H3L7 21M3 7V11M21 17V13",
+        2
+      ]
+    ]
+  ],
+  [
+    "画布与适配",
+    [
+      [
+        "完整适配",
+        "等比适配、完整显示、适应合成",
+        "等比缩放并居中选中的普通二维素材或预合成层，让画面完整显示，允许留边。",
+        "把横版视频放进竖屏，左右画面完整，上下会留空。只修改选层。",
+        "M2 4H22V20H2ZM7 7H17V17H7ZM4 12H7M17 12H20",
+        1
+      ],
+      [
+        "铺满画布",
+        "等比填充、铺满合成、满屏",
+        "等比缩放并居中选中的普通二维素材或预合成层，允许超出画布。",
+        "同一横版视频铺满竖屏，左右超出部分不在画面内。原素材不裁切。",
+        "M3 9V3H9M15 3H21V9M3 15V21H9M21 15V21H15M9 9L3 3M15 9L21 3M9 15L3 21M15 15L21 21",
+        1
+      ],
+      [
+        "合成尺寸",
+        "分辨率、宽高、横竖互换、批量尺寸",
+        "设置合成宽高，提供宽高互换和九点定位。显示受影响的边界，默认不缩放图层。",
+        "制作横竖版本时可先复制合成，再交换画布宽高，保留内容比例。",
+        "M3 4H21V20H3ZM7 9L10 6M7 9H14M17 15L14 18M17 15H10",
+        3
+      ],
+      [
+        "匹配素材",
+        "匹配源尺寸、源分辨率",
+        "按选中素材或预合成的源尺寸设置当前画布，明确显示像素长宽比差异。",
+        "缩放到 50% 的 1920×1080 素材仍取 1920×1080，时长和帧率不变。",
+        "M3 3H17V15H3ZM3 12L8 7L12 11L14 9L17 12M8 18V21H21V8H20",
+        3
+      ],
+      [
+        "按选层裁切",
+        "裁切画布、去透明边、留边",
+        "按选层当前帧的二维几何范围调整当前画布，可留边。预览新尺寸及其他层受影响范围。",
+        "不额外创建预合成。动画全程边界、特效扩张与三维投影另行验证。",
+        "M3 7V3H7M17 3H21V7M3 17V21H7M17 21H21V17M6 9H18V16H6Z",
+        3
+      ],
+      [
+        "参考线",
+        "居中线、九宫格、安全区、清除参考线",
+        "单击添加中心参考线，Shift 选择三分构图、安全边距或管理已有参考线。",
+        "重复添加时跳过已有的同方向同位置参考线，保留手动参考线。",
+        "M3 5H21V19H3ZM9 2V22M15 2V22M1 10H23M1 14H23",
+        3
+      ]
+    ]
+  ],
+  [
+    "合成设置",
+    [
+      [
+        "合成帧率",
+        "批量帧率、FPS",
+        "为选中合成指定帧率，显示新旧帧数和时长。默认保持秒数，提示帧边界变化。",
+        "将 10 秒的合成从 25 fps 改为 30 fps，目标是 300 帧，不改变素材解释。",
+        "M3 5H21V19H3ZM3 9H21M3 15H21M8 5V9M16 5V9M8 15V19M16 15V19",
+        3
+      ],
+      [
+        "起始时间码",
+        "起始帧、归零、时间码重置",
+        "单击把合成显示起始帧归零，Shift 输入指定起始时间码。",
+        "只改时间显示基准，图层、关键帧和播放头的相对位置不移动。",
+        "M2 6H22V18H2ZM6 10V14M9 10V14M12 10H12.1M12 14H12.1M15 10V14M18 10V14",
+        3
+      ],
+      [
+        "同步设置",
+        "复制合成参数、匹配规格、批量同步",
+        "从当前合成选择宽高、帧率、时长、背景色等字段，预览后同步给指定目标。",
+        "只勾选帧率和背景色时，目标的时长、尺寸以及嵌套合成都保持原样。",
+        "M3 6H21M3 12H21M3 18H21M8 3V9M16 9V15M11 15V21",
+        3
+      ]
+    ]
+  ]
+];
+const $=s=>document.querySelector(s);
+const icon=(d,size=17,x=false)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/>'+(x?'<path stroke="#0b2029" stroke-width="5" d="M16 16L22 22M16 22L22 16"/><path stroke="#ff827b" stroke-width="2.7" d="M16 16L22 22M16 22L22 16"/>':'')+'</svg>';
+let firstOnly=true;
+const order=groups.map((_,i)=>i),folded=new Set(),filteredFolded=new Set(),dialog=$("dialog");
+const query=$("#query"),catalog=$("#catalog"),collapse=$("#collapse");
+const visibleGroups=()=>Array.from(catalog.querySelectorAll("section"),section=>Number(section.dataset.group));
+const currentFolds=()=>query.value.trim()?filteredFolded:folded;
+const old=(i,name)=>name==='预合成'||name==='解预合成';
+const make=(tag,cls,parent)=>{const el=document.createElement(tag);el.className=cls;parent.append(el);return el};
+function details(i,item,btn){
+ const [name,alias,desc,example,path,badge]=item;
+ $("#glyph").innerHTML=icon(path,24,badge==='x');
+ $("#name").textContent=name;
+ $("#meta").textContent=groups[i][0]+"　/　"+(old(i,name)?"九宫格已有 · 0.3.0 复用":"拟定 0.3."+badge);
+ $("#desc").textContent=desc;$("#example").textContent=example;$("#alias").textContent="搜索词　"+alias;
+ btn.classList.add("chosen");dialog.onclose=()=>btn.classList.remove("chosen");dialog.showModal();
+}
+function updateCollapse(){
+ const visible=visibleGroups();
+ const closed=visible.length>0 && visible.every(i=>currentFolds().has(i));
+ collapse.disabled=!visible.length;
+ collapse.innerHTML=icon(closed?"M6 8L12 2L18 8M6 16L12 22L18 16":"M6 3L12 9L18 3M6 21L12 15L18 21",18);
+ collapse.title=closed?"全部展开":"全部收起";
+ collapse.setAttribute("aria-label",collapse.title);
+}
+function setFold(i,close){
+ if(close)currentFolds().add(i);else currentFolds().delete(i);
+ $("#g"+i).setAttribute("aria-expanded",String(!close));
+ $("#items"+i).hidden=close;
+}
+function moveGroup(source,target,after){
+ if(source===target)return;
+ order.splice(order.indexOf(source),1);
+ order.splice(order.indexOf(target)+Number(after),0,source);
+ const label=$("#g"+source),other=$("#g"+target).parentElement;
+ if(after)other.after(label.parentElement);else other.before(label.parentElement);
+ label.focus({preventScroll:true});
+}
+function bindHeader(label,i){
+ let dragged=false;
+ label.onclick=e=>{
+   if(dragged && e.detail!==0)return;
+   setFold(i,!currentFolds().has(i));
+   updateCollapse();
+ };
+ label.onkeydown=e=>{
+   if(!e.altKey || !["ArrowUp","ArrowDown"].includes(e.key))return;
+   e.preventDefault();
+   const ids=visibleGroups(),down=e.key==="ArrowDown",target=ids[ids.indexOf(i)+(down?1:-1)];
+   if(target!==undefined)moveGroup(i,target,down);
+   label.scrollIntoView({block:"nearest"});
+ };
+ label.onpointerdown=start=>{
+   if(start.button!==0||!start.isPrimary)return;
+   dragged=false;
+   const source=label.parentElement,sections=Array.from(catalog.querySelectorAll("section"));
+   const id=start.pointerId;
+   let target,after,y=start.clientY,frame;
+   function locate(){
+     const next=sections.find(el=>el.getBoundingClientRect().bottom>y)||sections[sections.length-1];
+     if(target && next!==target)delete target.dataset.drop;
+     target=next;
+     const box=target.getBoundingClientRect();
+     after=y>=box.top+box.height/2;
+     if(target!==source)target.dataset.drop=after?"after":"before";
+   }
+   function scroll(){
+     frame=0;
+     const top=$("header").getBoundingClientRect().bottom+25,bottom=innerHeight-30;
+     const step=y<top?-10:y>bottom?10:0;
+     if(!step)return;
+     const old=scrollY;
+     window.scrollBy(0,step);
+     if(scrollY!==old){locate();frame=requestAnimationFrame(scroll)}
+   }
+   function move(e){
+     if(e.pointerId!==id)return;
+     y=e.clientY;
+     if(!dragged){
+       if(Math.hypot(e.clientX-start.clientX,y-start.clientY)<6)return;
+       dragged=true;
+       source.classList.add("moving");
+       label.setPointerCapture(id);
+     }
+     e.preventDefault();locate();
+     if(!frame)frame=requestAnimationFrame(scroll);
+   }
+   function finish(e){
+     if(e.pointerId!==undefined && e.pointerId!==id)return;
+     if(e.type==="keydown" && e.key!=="Escape")return;
+     if(frame)cancelAnimationFrame(frame);
+     if(label.hasPointerCapture(id))label.releasePointerCapture(id);
+     source.classList.remove("moving");
+     if(target)delete target.dataset.drop;
+     window.removeEventListener("pointermove",move);
+     for(const name of ["pointerup","pointercancel","blur","keydown"])window.removeEventListener(name,finish);
+     if(dragged && target && e.type==="pointerup")moveGroup(i,Number(target.dataset.group),after);
+   }
+   window.addEventListener("pointermove",move);
+   for(const name of ["pointerup","pointercancel","blur","keydown"])window.addEventListener(name,finish);
+ };
+}
+function render(){
+ const root=catalog,term=query.value.toLowerCase().trim();
+ root.replaceChildren();
+ let total=0,n=0;
+ order.forEach(i=>{
+   const [group,list]=groups[i];
+   const items=list.filter(item=>!firstOnly||item[5]===0).filter(item=>!term||[group,...item.slice(0,4)].join(' ').toLowerCase().includes(term));
+   if(!items.length)return;
+   total+=items.length;n++;
+   const section=make("section","",root),label=make("button","label",section);
+   section.dataset.group=String(i);
+   const grip=icon("M9 5h.4M15 5h.4M9 12h.4M15 12h.4M9 19h.4M15 19h.4",15);
+   label.innerHTML=group+'<span>'+items.length+'</span><span class="grip">'+grip+'</span>'+icon('M6 9L12 15L18 9',15);
+   label.title="单击展开或收起，拖动标题或按 Alt + ↑ / ↓ 排序";
+   label.id="g"+i;
+   label.setAttribute("aria-controls","items"+i);
+   bindHeader(label,i);
+   const grid=make("div","grid",section);
+   grid.id="items"+i;
+   setFold(i,currentFolds().has(i));
+   items.forEach(item=>{
+     const [name,alias,desc,example,path,badge]=item;
+     const button=make("button","tool"+(old(i,name)?" existing":"")+(badge==="warn"?" warn":""),grid);
+     button.innerHTML=icon(path,17,badge==="x")+"<span>"+name+"</span>";
+     button.title=alias+"\n"+desc;button.setAttribute("aria-haspopup","dialog");
+     button.onclick=()=>details(i,item,button);
+   });
+ });
+ if(!total)make("div","",root).outerHTML='<div id="empty">没有匹配项，可切到完整规划再搜索</div>';
+ $("#stats").textContent=n+" 组 · "+total+" 个入口";
+ updateCollapse();
+}
+function search(on){
+ query.hidden=!on;$(".brand").hidden=on;
+ $("#find").setAttribute("aria-expanded",String(on));
+ $("#find").title=on?"关闭搜索":"搜索本页";
+ $("#find").setAttribute("aria-label",$("#find").title);
+ if(on)query.focus();else{query.value="";filteredFolded.clear();render();$("#find").focus()}
+}
+$("#find").innerHTML=icon("M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21",18);
+$("#close").innerHTML=icon("M5 5L19 19M19 5L5 19",17);
+$("#close").onclick=$("#back").onclick=()=>dialog.close();
+dialog.addEventListener("click",e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
+query.oninput=()=>{filteredFolded.clear();render();window.scrollTo(0,0)};
+query.onkeydown=e=>{if(e.key==="Escape"&&!e.isComposing){e.preventDefault();search(false)}};
+$("#find").onclick=()=>search(query.hidden);
+collapse.onclick=()=>{
+ const visible=visibleGroups(),close=visible.some(i=>!currentFolds().has(i));
+ visible.forEach(i=>setFold(i,close));
+ updateCollapse();
+};
+function choosePlan(first){
+ firstOnly=first;
+ $("#first").setAttribute("aria-pressed",String(first));
+ $("#all").setAttribute("aria-pressed",String(!first));
+ filteredFolded.clear();render();
+}
+$("#first").onclick=()=>choosePlan(true);
+$("#all").onclick=()=>choosePlan(false);
+choosePlan(location.hash!=="#all");
+</script></html>

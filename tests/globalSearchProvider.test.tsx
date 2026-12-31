@@ -318,6 +318,13 @@ describe("GlobalSearchProvider", () => {
     expect(bridgeActions).toEqual([]);
   });
 
+  it("indexes all three expression tools as animation actions",async()=>{
+    const value=await renderProviders(createSearchBridge(),new MemoryStorage());
+    for(const [title,id] of [["随机抖动","wiggle"],["惯性回弹","overshoot"],["循环往返","loopMotion"],["弹跳动画","bounceMotion"],["持续旋转","spinMotion"],["摆动动画","swingMotion"],["延迟跟随","followMotion"],["分离属性","separateDimensions"],["一键弹性","elasticScale"],["阶梯动画","stepMotion"],["标记触发","markerTrigger"],["万能循环","universalLoop"]]){
+      expect(value.search(title).some(i=>i.actionId==="animation."+id)).toBe(true);
+    }
+  });
+
   it("routes marker modifiers and sorting aliases through the existing actions", async () => {
     const runs: unknown[]=[];
     const value=await renderProviders(createSearchBridge(),new MemoryStorage(),{
@@ -334,11 +341,16 @@ describe("GlobalSearchProvider", () => {
     expect(mirror).toBeTruthy();
     await act(async()=>{await value.executeItem(mirror,false,undefined,true);});
     expect(runs.pop()).toMatchObject({actionId:"layer.tools.mirrorLayers",options:{layerTool:{mirror:"settings"}}});
+    const removeKeys=value.search("删除关键帧").find(i=>i.actionId==="animation.removeKeys")!;
+    expect(removeKeys).toBeTruthy();
+    await act(async()=>{await value.executeItem(removeKeys,false,undefined,true);});
+    expect(runs.pop()).toMatchObject({actionId:"animation.removeKeys",options:{layerTool:{cleanup:{op:"scan",mask:2}}}});
     const clone=value.search("帧克隆").find(i=>i.actionId==="animation.cloneKeys")!;
     expect(clone).toBeTruthy();
     await act(async()=>{await value.executeItem(clone,false,"batch");});
     expect(runs.pop()).toMatchObject({actionId:"animation.cloneKeys",options:{layerTool:{keys:"reverseClone"}}});
-    for (const [title,id] of [["对齐落点","alignEndKeys"],["按各层入点粘贴","pasteInKeys"],["帧等距","spaceKeys"],["时间缩放","scaleKeys"],["帧反向","reverseKeys"],["帧复制","copyKeys"],["帧曲线","curveKeys"],["反向粘贴","pasteReversedKeys"]]) {
+    for(const removed of ["对齐落点","时间缩放"]) expect(value.search(removed).some(i=>i.actionId==="animation.alignEndKeys" || i.actionId==="animation.scaleKeys")).toBe(false);
+    for (const [title,id] of [["按各层入点粘贴","pasteInKeys"],["相对位置粘贴","pasteRelativeKeys"],["按各层末尾反向粘贴","pasteOutKeys"],["帧等距","spaceKeys"],["帧交错","staggerKeys"],["批量改值","valueKeys"],["帧反向","reverseKeys"],["帧复制","copyKeys"],["帧曲线","curveKeys"],["反向粘贴","pasteReversedKeys"]]) {
       expect(value.search(title).some(i=>i.actionId==="animation."+id)).toBe(true);
     }
     const item=value.search("图层标记").find(i=>i.actionId==="layer.tools.addMarker")!;
@@ -410,8 +422,17 @@ describe("GlobalSearchProvider", () => {
       await act(async () => { await value.executeItem(item!); });
     }
     expect(runs).toEqual([
-      { actionId: "layer.precomposeSelected", options: { languageId: "zh-CN" } },
+      { actionId: "layer.precomposeSelected", options: { languageId: "zh-CN",layerModifier:"none" } },
       { actionId: "layer.unprecomposeSelected", options: { languageId: "zh-CN" } }
     ]);
+    const item=value.index.items.find(x=>x.actionId==="layer.precomposeSelected")!;
+    for(const modifier of ["ctrl","shift","alt"]){
+      await act(async()=>{await value.executeItem(item,modifier==="ctrl",modifier==="alt"?"batch":undefined,modifier==="shift");});
+      expect(runs[runs.length-1]?.options).toMatchObject({layerModifier:modifier});
+    }
+    for(const title of ["复制合成","合成时长","选层设工作区","重置工作区","进入子合成","返回父合成","定位合成"]){
+      const hits=value.search(title).filter(x=>x.name===title);
+      expect(hits.map(x=>x.actionId),title).toEqual([expect.stringMatching(/^composition\./)]);
+    }
   });
 });

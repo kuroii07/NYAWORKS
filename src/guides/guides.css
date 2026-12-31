@@ -1,0 +1,61 @@
+.app-dialog.gd-dialog {height:670px;--gd-existing:#48deee;--gd-draft:#ffdb79;font-variant-numeric:tabular-nums}
+.app-dialog.gd-zoom {max-width:1060px;height:94vh}
+.gd-dialog .app-dialog__content {flex:1;overflow-anchor:none}
+.app-dialog.gd-dialog .app-dialog__header,.gd-between {display:flex;align-items:center;gap:6px;justify-content:space-between}
+.app-dialog.gd-dialog .app-dialog__header {padding:8px 13px}
+.gd-dialog h2,.gd-between b {flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.gd-dialog .app-dialog__header button {color:var(--nw-accent);background:none;border:none;padding:5px;cursor:pointer}
+.gd-dialog .app-dialog__header button:hover {background:var(--nw-accent-soft)}
+.gd-dialog fieldset,.gd-list,.gd-card {border:none;min-width:0;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.gd-dialog small,.gd-status,.gd-card span {font-size:11px;color:var(--nw-text-muted);line-height:1.45;overflow-wrap:anywhere}
+.gd-dialog button svg,.gd-list svg {display:block;flex:none;width:16px;height:16px;color:var(--nw-accent)}
+.app-dialog.gd-dialog .app-dialog__content button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:29px;font-size:11px;overflow-wrap:anywhere}
+.gd-dialog button:disabled {cursor:default;opacity:.48}
+.gd-stage {position:relative;background:var(--nw-surface);border:1px solid var(--nw-border);border-radius:var(--nw-radius-control);overflow:hidden}
+.gd-stage>svg {width:100%;display:block}
+.gd-stage button {position:absolute;right:5px;bottom:5px;min-width:29px}
+.gd-dialog .gd-key button {padding:3px 7px}
+.gd-key i {display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--gd-draft)}
+.gd-key i+i {background:var(--gd-existing)}
+.gd-tools,.gd-presets,.gd-options,.gd-fields {display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gd-tools {grid-template-columns:repeat(5,minmax(0,1fr))}
+.gd-options {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.gd-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.gd-card,.gd-list .gd-between {background:var(--nw-surface);border:1px solid var(--nw-border);padding:9px;border-radius:var(--nw-radius-control)}
+.gd-list .gd-between {padding:4px 8px}
+.gd-list .gd-between button {width:30px}
+.gd-card label {gap:3px;font-size:11px;overflow-wrap:anywhere}
+.gd-card input {padding:2px 3px;text-align:center;width:55%;min-height:28px;background:var(--nw-bg)}
+.gd-card>.gd-between label {flex-direction:row;gap:8px}
+.gd-card>.gd-between input {width:64px}
+.gd-card .gd-options label {justify-content:flex-start;gap:8px}
+.gd-card .gd-options label input {flex:1}
+.app-dialog.gd-dialog .app-dialog__content {padding:8px 12px 3px}
+.gd-dialog .gd-card {padding:7px}
+.gd-dialog .gd-stage>svg {height:clamp(105px,calc(100vh - 555px),165px)}
+.gd-dialog.gd-zoom .gd-stage>svg {height:clamp(145px,51vh,700px)}
+.gd-status {padding:6px 14px 0;color:var(--nw-accent);min-height:23px}
+.gd-dialog .app-dialog__actions .app-dialog__button--primary {flex:1.8;white-space:normal;overflow-wrap:anywhere}
+.app-dialog.gd-dialog .gd-presets button {min-height:38px}
+@media(max-width:370px){
+  .app-dialog.gd-dialog {height:735px}
+  .app-dialog.gd-dialog .gd-tools button,.app-dialog.gd-dialog .gd-presets button {flex-direction:column;gap:3px;padding:5px 1px}
+  .gd-card label {flex-direction:column}
+  .gd-card input {width:100%}
+}
+@media(max-width:295px){
+  .gd-dialog:not(.gd-zoom) .gd-stage>svg {height:clamp(105px,calc(100vh - 590px),135px)}
+  .app-dialog.gd-dialog .app-dialog__content {padding:7px}
+  .gd-key {flex-wrap:wrap}
+  .app-dialog.gd-dialog .gd-tools button,.app-dialog.gd-dialog .gd-presets button {padding:3px 1px;gap:2px;line-height:1.15}
+  .app-dialog.gd-dialog .gd-presets button {font-size:10px}
+  .app-dialog.gd-dialog .gd-options button {padding-inline:1px}
+  .gd-dialog fieldset {gap:5px}
+  .app-dialog.gd-dialog .gd-tools button {font-size:10px}
+  .gd-dialog .gd-options {gap:3px}
+  .gd-card {padding:6px}
+}
+
+.gd-targets {display:flex;align-items:center;flex-wrap:wrap;gap:4px;max-height:88px;overflow:auto}
+.gd-targets button {min-width:0;max-width:100%;padding:3px 7px}
+.gd-targets button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -1,3 +1,4 @@
+import { compDefinitions } from "./definitions/compositions";
 import { layerToolDefinitions } from "./definitions/layerTools";
 import { renameAction } from "./definitions/renameAction";
 import { SELECTION_ACTION_DEFINITIONS } from "./definitions/selectionActions";
@@ -68,5 +69,6 @@ export const coreActionRegistry = createActionRegistry([
   ...LAYER_ACTION_DEFINITIONS,
   ...SELECTION_ACTION_DEFINITIONS,
   renameAction,
-  ...layerToolDefinitions
+  ...layerToolDefinitions,
+  ...compDefinitions
 ]);

@@ -1,0 +1,55 @@
+.app-dialog.layer-options.ac-dialog { max-width:360px; font-variant-numeric:tabular-nums }
+.ac-dialog .app-dialog__header,.ac-caption,.ac-padding,.ac-dialog .ac-padding label {
+  display:flex; align-items:center; gap:8px; justify-content:space-between;
+}
+.ac-dialog .app-dialog__header { padding-block:9px }
+.ac-dialog .app-dialog__header button {
+  display:grid; place-items:center; width:28px; height:28px; border:none;
+  border-radius:var(--nw-radius-control); background:transparent; color:var(--nw-text-muted); cursor:pointer;
+}
+.ac-dialog .app-dialog__header button:hover { color:var(--nw-accent); background:var(--nw-accent-soft) }
+.ac-dialog fieldset { min-width:0; margin:0; padding:0; border:none }
+.ac-caption { flex-wrap:wrap; gap:5px }
+.ac-caption b { flex:1; min-width:7ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.ac-caption span,.ac-motion span,.ac-note,.ac-warning { font-size:11px; color:var(--nw-text-muted) }
+.ac-caption strong { color:var(--nw-accent) }
+.ac-warning { color:var(--nw-warning) }
+.ac-note,.ac-warning { margin-top:5px; line-height:1.5; overflow-wrap:anywhere }
+.ac-list { display:flex; flex-wrap:wrap; gap:4px; max-height:82px; overflow:auto; margin-top:8px }
+.ac-list button { overflow-wrap:anywhere }
+.ac-stage {
+  display:flex; align-items:center; justify-content:center; height:clamp(90px,23vh,174px);
+  padding:9px; margin:10px 0 12px; border:1px solid var(--nw-border); border-radius:var(--nw-radius-control);
+  background-color:var(--nw-bg);
+  background-image:conic-gradient(var(--nw-surface) 25%,transparent 0 50%,var(--nw-surface) 0 75%,transparent 0);
+  background-size:14px 14px;
+}
+.ac-stage>svg { width:100%; height:100%; min-width:0; overflow:visible }
+.ac-dialog .ac-stage button,.ac-dialog .ac-padding button {
+  display:flex; align-items:center; justify-content:center; gap:5px; padding:4px 10px;
+}
+.ac-dialog .ac-padding button { padding:4px 7px; font-size:11px; min-height:29px }
+.ac-dialog .ac-padding label { flex:1; justify-content:flex-start; color:var(--nw-text) }
+.ac-dialog .ac-padding input { flex:1; max-width:92px }
+.ac-dialog input[type=number] { padding:4px; text-align:center }
+.ac-dialog input::-webkit-inner-spin-button { appearance:none }
+.ac-dialog input:focus { outline:none; border-color:var(--nw-accent) }
+.ac-sides { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:6px }
+.ac-dialog .ac-sides label { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; text-align:center; font-size:11px }
+.ac-dialog .ac-sides input { width:100% }
+.ac-dialog label.ac-motion { margin-top:11px; justify-content:flex-start; gap:6px; flex-wrap:wrap; color:var(--nw-text); cursor:pointer }
+.ac-dialog .ac-motion input { width:14px; height:14px; min-height:0; margin:0; accent-color:var(--nw-accent); cursor:pointer }
+.ac-motion span { margin-left:auto }
+.ac-dialog progress { width:100%; height:5px; accent-color:var(--nw-accent) }
+.ac-dialog button:disabled { opacity:.5; cursor:default }
+@media(max-width:315px) {
+  .ac-dialog .ac-padding { flex-wrap:wrap }
+  .ac-dialog .ac-padding label { flex-basis:100%; justify-content:space-between }
+  .ac-padding button { margin-left:auto }
+  .ac-sides { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ac-caption b { flex-basis:100% }
+}
+
+.app-dialog.layer-options.ac-sized {height:444px}
+.ac-sized .app-dialog__content {flex:1;overflow-anchor:none}
+@media(max-width:315px){.app-dialog.layer-options.ac-sized {height:512px}}

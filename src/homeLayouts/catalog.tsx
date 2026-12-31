@@ -45,7 +45,8 @@ import { getAnchorActionId } from "../actions/definitions/anchorActions";
 import { getAlignmentActionId } from "../actions/definitions/alignmentActions";
 import { layerTools } from "../actions/definitions/layerTools";
 import { RENAME_ID } from "../actions/definitions/renameAction";
-import { getActionIcon, layerToolIcons } from "../icons/actionIcons";
+import {compKeys} from "../actions/definitions/compositions";
+import { compIcons, getActionIcon, layerToolIcons } from "../icons/actionIcons";
 import { selectionIcons } from "../icons/selectionIcons";
 import type { LayerShortcutId } from "./layerShortcuts";
 import type {
@@ -77,6 +78,7 @@ export const BUILT_IN_CREATIVE_LAYOUT_ID = "built-in:creative-general";
 function layerShortcuts() {
   const entries = {} as Record<LayerShortcutId,HomeToolDefinition>;
   function add(id:LayerShortcutId,icon:HomeToolIcon) { entries[id]={id,icon}; }
+  for (const key of compKeys) if(key!=="duplicateComp")add(key,compIcons[key]);
   for (const key of layerTools) add(key,layerToolIcons[key]);
   add("layerRename",getActionIcon(RENAME_ID)!);
   add("advancedSelection",SelectionAll);
@@ -108,7 +110,7 @@ export const HOME_TOOL_CATALOG: Readonly<Record<ToolId, HomeToolDefinition>> = {
   invertSelection: { id: "invertSelection", icon: SelectionBackground },
   newProjectFolder: { id: "newProjectFolder", icon: FolderSimplePlus },
   organizeProject: { id: "organizeProject", icon: Folders },
-  duplicateComp: { id: "duplicateComp", icon: CopySimple },
+  duplicateComp: { id: "duplicateComp", icon: compIcons.duplicateComp },
   packageLayers: { id: "packageLayers", icon: Stack },
   fitComp: { id: "fitComp", icon: ArrowsOut },
   findFootage: { id: "findFootage", icon: MagnifyingGlass },

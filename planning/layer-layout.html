@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYAWORKS · 图层页布局草案</title>
+<style>
+:root{color-scheme:dark;--bg:#040e14;--card:#0b2029;--text:#dfeef0;--muted:#93acb4;--line:#1e3944;--a:#49e9ef;--danger:#ff9288}
+*{box-sizing:border-box}
+body{margin:0;background:#061219;color:var(--text);font:13px/1.45 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+button,input{font:inherit;color:inherit;border:none;background:transparent}
+button{cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+#query:focus{outline:none;border-color:var(--a)}
+button:hover{color:var(--a)}
+button:disabled{opacity:.25;cursor:default}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+main{max-width:372px;margin:auto;background:var(--bg);min-height:100vh;padding:0 12px 10px}
+header{position:sticky;top:0;background:var(--bg);z-index:5;padding:8px 0;gap:8px;border-bottom:1px solid var(--line)}
+header,.brand,.tools,.label,footer,.dialog-head{display:flex;align-items:center}
+.brand{font-weight:700;letter-spacing:1px;font-size:12px;gap:6px}
+.brand svg{width:26px;height:26px}
+.brand b{border-left:1px solid var(--line);padding-left:10px;margin-left:3px;letter-spacing:0;font-size:14px}
+.brand small{font-weight:400;letter-spacing:0;color:var(--muted);font-size:11px}
+.tools{gap:4px;margin-left:auto}
+.tools>button,.dialog-head button{width:30px;height:30px;border-radius:6px;color:#aec9d2}
+.tools>button:enabled:hover,.tools>button[aria-expanded=true],.dialog-head button:hover{color:var(--a);background:var(--card)}
+input{flex:1;min-width:0;height:30px;border:1px solid #25606d;border-radius:6px;padding:4px 9px;background:var(--card)}
+section{position:relative;break-inside:avoid;border:1px solid var(--line);padding:4px 9px;border-radius:9px;margin-top:9px;background:#07161c}
+.label{width:100%;text-align:left;gap:8px;min-height:29px;font-weight:600;touch-action:none;user-select:none;cursor:grab}
+.label:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--a)}
+.label span{font-size:11px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.label svg{color:var(--muted)}
+.label .grip{margin-left:auto;color:#627f89;display:flex;cursor:grab}
+.label[aria-expanded=false]>svg{transform:rotate(-90deg)}
+.label:hover svg{color:var(--a)}
+section.moving{opacity:.62;border-color:var(--a)}
+section.moving .label,section.moving .grip{cursor:grabbing}
+section[data-drop]::after{content:"";position:absolute;inset-inline:0;height:2px;background:var(--a);border-radius:2px}
+section[data-drop=before]::after{top:-6px}
+section[data-drop=after]::after{bottom:-6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 5px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:6px;height:61px;font-size:12px;color:#cee1e6;gap:4px;position:relative;outline-offset:-1px;flex-direction:column}
+.tool svg{width:22px;height:22px;color:#a4d4dd}
+.tool:hover,.tool:focus-visible,.tool.chosen{color:#bffbff;background:#0c3540;border-color:#268894}
+.tool:hover svg,.tool.chosen svg{color:var(--a)}
+.tool.existing:after,.dot{content:"";width:4px;height:4px;border-radius:50%;background:var(--a)}
+.tool.existing:after{position:absolute;right:5px;top:5px}
+.tool.warn{border-color:#603c40;color:#ffb1a8;background:#261b22}
+.tool.warn svg{color:var(--danger)}
+.tool.warn:hover{border-color:var(--danger)}
+footer{justify-content:space-between;padding:7px 0;color:var(--muted);font-size:11px;gap:6px}
+footer span{display:flex;align-items:center;gap:5px}
+#empty{padding:30px 0;text-align:center;color:var(--muted)}
+dialog{width:min(360px,93vw);padding:0 16px 14px;background:#06151d;border:1px solid #256774;color:var(--text);border-radius:12px;box-shadow:0 12px 44px #0009}
+dialog::backdrop{background:#000a;backdrop-filter:blur(2px)}
+.dialog-head{gap:9px;padding:11px 0;border-bottom:1px solid var(--line)}
+.dialog-head svg{color:var(--a)}
+.dialog-head b{font-size:16px}
+.dialog-head button{margin-left:auto}
+#meta{color:var(--a);font-size:12px;margin-top:14px}
+#desc{font-size:14px;line-height:1.75;margin:9px 0}
+#example{border-left:2px solid #2e8c98;color:#b8d1d8;background:#0a232d;border-radius:0 5px 5px 0;line-height:1.7;padding:9px 12px}
+#alias{font-size:12px;color:var(--muted);margin:13px 0;line-height:1.7}
+#back{width:100%;height:34px;border:1px solid #2a626d;background:#0e2a34;border-radius:6px}
+@media(max-width:355px){main{padding-inline:9px}.tool{font-size:11px}.tools{gap:1px}.brand{font-size:11px}.brand small{font-size:10px}}
+@media(max-width:290px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.brand small{display:none}.tools>button{width:25px}}
+@media(min-width:840px){main{margin:20px auto;border:1px solid var(--line);border-radius:14px;min-height:auto;padding:4px 16px 12px}header{border-radius:14px}}
+
+.brand{flex:1;min-width:0;gap:9px}
+.brand b{margin:0;padding:0;border:0;white-space:nowrap}
+.brand small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand strong{color:var(--a);font-weight:500;letter-spacing:0;white-space:nowrap;margin-left:auto}
+#refresh svg{width:18px;height:18px}
+#glyph svg{width:23px;height:23px}
+#desc{white-space:pre-line}
+#status{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#123740;border:1px solid #2f8190;color:#9cf7fc;padding:7px 16px;border-radius:6px}
+.spatial{display:flex;gap:12px;justify-content:space-evenly;flex-wrap:wrap}
+.pad{width:calc(50% - 6px);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-width:118px}
+.pad b{grid-column:1/-1;font-size:12px;font-weight:500;color:var(--muted);text-align:center}
+.pad .tool{height:auto;aspect-ratio:1}
+.pad .tool svg{width:70%;height:70%}
+@media(max-width:320px){.brand small{display:none}.tools{gap:1px}.brand{gap:4px}}
+.spatial-svg__frame,
+.spatial-svg__guide {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spatial-svg__marker,
+.spatial-svg__object {
+  fill: currentColor;
+}
+
+.spatial-svg__align-object {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spatial-svg__paragraph-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.95;
+  stroke-linecap: round;
+}
+
+</style>
+<main>
+<header>
+<div class="brand"><b>图层</b><small>示例合成</small><strong>已选 3 层</strong></div>
+<input id="query" type="search" placeholder="搜索图层工具，如镜像、锚点" aria-label="工具名称" hidden>
+<div class="tools"><button id="refresh" title="刷新选区（模拟）" aria-label="刷新选区（模拟）"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"></path></svg></button>
+<button id="find" aria-label="搜索本页" title="搜索本页" aria-controls="query" aria-expanded="false"></button>
+<button id="collapse" aria-label="全部收起" title="全部收起"></button>
+</div>
+</header>
+<div id="catalog"></div>
+<aside role="status" id="status" hidden>已刷新模拟选区</aside><footer><span>图层布局草案</span><span id="stats"></span><span>模拟数据 · 不连接 AE</span></footer>
+</main>
+<dialog aria-labelledby="name"><div class="dialog-head"><div id="glyph"></div><b id="name"></b><button id="close" aria-label="关闭"></button></div>
+<div id="meta"></div><p id="desc"></p><div id="example"></div><div id="alias"></div><button id="back">返回布局</button></dialog>
+<script>
+const groups=[["图层管理",[["批量重命名","改名 重命名 编号","支持批量改名、编号和替换文字。","layerRename","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M87.24,52.59a8,8,0,0,0-14.48,0l-64,136a8,8,0,1,0,14.48,6.81L39.9,160h80.2l16.66,35.4a8,8,0,1,0,14.48-6.81ZM47.43,144,80,74.79,112.57,144ZM200,96c-12.76,0-22.73,3.47-29.63,10.32a8,8,0,0,0,11.26,11.36c3.8-3.77,10-5.68,18.37-5.68,13.23,0,24,9,24,20v3.22A42.76,42.76,0,0,0,200,128c-22.06,0-40,16.15-40,36s17.94,36,40,36a42.73,42.73,0,0,0,24-7.25,8,8,0,0,0,16-.75V132C240,112.15,222.06,96,200,96Zm0,88c-13.23,0-24-9-24-20s10.77-20,24-20,24,9,24,20S213.23,184,200,184Z\">\u003c/path>\u003c/svg>",""],["高级选择","advancedSelection","按图层类型或条件选择图层。","advancedSelection","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M104,40a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,40Zm40,168H112a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16ZM208,32H184a8,8,0,0,0,0,16h24V72a8,8,0,0,0,16,0V48A16,16,0,0,0,208,32Zm8,72a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V112A8,8,0,0,0,216,104Zm0,72a8,8,0,0,0-8,8v24H184a8,8,0,0,0,0,16h24a16,16,0,0,0,16-16V184A8,8,0,0,0,216,176ZM40,152a8,8,0,0,0,8-8V112a8,8,0,0,0-16,0v32A8,8,0,0,0,40,152Zm32,56H48V184a8,8,0,0,0-16,0v24a16,16,0,0,0,16,16H72a8,8,0,0,0,0-16ZM40,80a8,8,0,0,0,8-8V48H72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,48V72A8,8,0,0,0,40,80ZM176,184H80a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8h96a8,8,0,0,1,8,8v96A8,8,0,0,1,176,184Zm-8-96H88v80h80Z\">\u003c/path>\u003c/svg>",""],["已锁定层","locked","查看已锁定的图层。","locked","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\">\u003c/path>\u003c/svg>",""],["锁定所选","lockSelected","锁定选中的图层。","lockSelected","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z\">\u003c/path>\u003c/svg>",""],["反选","invertSelection","反转当前选区。","invertSelection","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M160,80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H160a16,16,0,0,0,16-16V96A16,16,0,0,0,160,80Zm0,128H48V96H160ZM136,40a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H144A8,8,0,0,1,136,40Zm88,8v8a8,8,0,0,1-16,0V48h-8a8,8,0,0,1,0-16h8A16,16,0,0,1,224,48Zm0,48v16a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm0,56v8a16,16,0,0,1-16,16h-8a8,8,0,0,1,0-16h8v-8a8,8,0,0,1,16,0ZM80,56V48A16,16,0,0,1,96,32h8a8,8,0,0,1,0,16H96v8a8,8,0,0,1-16,0Z\">\u003c/path>\u003c/svg>",""],["取消选择","clear","取消当前图层选区。","clear","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M104,40a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,40Zm40,168H112a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16ZM208,32H184a8,8,0,0,0,0,16h24V72a8,8,0,0,0,16,0V48A16,16,0,0,0,208,32Zm8,72a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V112A8,8,0,0,0,216,104ZM40,152a8,8,0,0,0,8-8V112a8,8,0,0,0-16,0v32A8,8,0,0,0,40,152Zm32,56H48V184a8,8,0,0,0-16,0v24a16,16,0,0,0,16,16H72a8,8,0,0,0,0-16ZM53.92,34.62A8,8,0,1,0,42.08,45.38l160,176a8,8,0,1,0,11.84-10.76Z\">\u003c/path>\u003c/svg>",""],["定位图层源","locateLayerSource","在项目面板选中源素材或预合成，文字、形状等定位到当前合成","locateLayerSource","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-45.54-48.85a36.05,36.05,0,1,0-11.31,11.31l11.19,11.2a8,8,0,0,0,11.32-11.32ZM104,148a20,20,0,1,1,20,20A20,20,0,0,1,104,148Z\">\u003c/path>\u003c/svg>",""],["打开源文件夹","openSourceFolder","打开所选素材所在的文件夹","openSourceFolder","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M245,110.64A16,16,0,0,0,232,104H216V88a16,16,0,0,0-16-16H130.67L102.94,51.2a16.14,16.14,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V208h0a8,8,0,0,0,8,8H211.1a8,8,0,0,0,7.59-5.47l28.49-85.47A16.05,16.05,0,0,0,245,110.64ZM93.34,64,123.2,86.4A8,8,0,0,0,128,88h72v16H69.77a16,16,0,0,0-15.18,10.94L40,158.7V64Zm112,136H43.1l26.67-80H232Z\">\u003c/path>\u003c/svg>",""]]],["标签与显示",[["图层标签","setLabel","按 AE 标签编号设置，色块仅供参考","setLabel","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z\">\u003c/path>\u003c/svg>",""],["随机标签色","randomLabel","随机标签色","randomLabel","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z\">\u003c/path>\u003c/svg>",""],["添加标记","标记 打点","单击添加，保留已有标记\nShift 编辑 · Alt 批量\nCtrl 删除当前帧标记","addMarker","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z\">\u003c/path>\u003c/svg>",""],["复制图层","duplicateLayer","复制图层","duplicateLayer","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M184,64H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H184a8,8,0,0,0,8-8V72A8,8,0,0,0,184,64Zm-8,144H48V80H176ZM224,40V184a8,8,0,0,1-16,0V48H72a8,8,0,0,1,0-16H216A8,8,0,0,1,224,40Z\">\u003c/path>\u003c/svg>",""],["图层独显","soloLayers","只独显所选层，再点恢复\nCtrl + 点击按标签色独显","soloLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm0-144a56,56,0,1,0,56,56A56.06,56.06,0,0,0,128,72Zm0,96a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\">\u003c/path>\u003c/svg>",""],["显示 / 隐藏","隐藏 显示","全部可见时隐藏，否则显示所有所选层","visibility","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\">\u003c/path>\u003c/svg>",""]]],["排列顺序",[["上移一层","moveUp","上移一层","moveUp","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z\">\u003c/path>\u003c/svg>",""],["下移一层","moveDown","下移一层","moveDown","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z\">\u003c/path>\u003c/svg>",""],["反转层序","reverseOrder","反转层序","reverseOrder","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M117.66,170.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L72,188.69V48a8,8,0,0,1,16,0V188.69l18.34-18.35A8,8,0,0,1,117.66,170.34Zm96-96-32-32a8,8,0,0,0-11.32,0l-32,32a8,8,0,0,0,11.32,11.32L168,67.31V208a8,8,0,0,0,16,0V67.31l18.34,18.35a8,8,0,0,0,11.32-11.32Z\">\u003c/path>\u003c/svg>",""],["移至顶层","toTop","移至顶层","toTop","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M205.66,138.34a8,8,0,0,1-11.32,11.32L136,91.31V224a8,8,0,0,1-16,0V91.31L61.66,149.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0ZM216,32H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z\">\u003c/path>\u003c/svg>",""],["移至底层","toBottom","移至底层","toBottom","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M50.34,117.66a8,8,0,0,1,11.32-11.32L120,164.69V32a8,8,0,0,1,16,0V164.69l58.34-58.35a8,8,0,0,1,11.32,11.32l-72,72a8,8,0,0,1-11.32,0ZM216,208H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z\">\u003c/path>\u003c/svg>",""],["图层排序","sortLayers","预览排序结果，只交换选中图层的位置","sortLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M128,128a8,8,0,0,1-8,8H48a8,8,0,0,1,0-16h72A8,8,0,0,1,128,128ZM48,72H184a8,8,0,0,0,0-16H48a8,8,0,0,0,0,16Zm56,112H48a8,8,0,0,0,0,16h56a8,8,0,0,0,0-16Zm125.66-21.66a8,8,0,0,0-11.32,0L192,188.69V112a8,8,0,0,0-16,0v76.69l-26.34-26.35a8,8,0,0,0-11.32,11.32l40,40a8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,229.66,162.34Z\">\u003c/path>\u003c/svg>",""],["移动到指定层","moveToLayer","选择目标层，再将所选图层按原顺序移到它的上方或下方","moveToLayer","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM101.66,53.66,120,35.31V96a8,8,0,0,0,16,0V35.31l18.34,18.35a8,8,0,0,0,11.32-11.32l-32-32a8,8,0,0,0-11.32,0l-32,32a8,8,0,0,0,11.32,11.32Zm52.68,148.68L136,220.69V160a8,8,0,0,0-16,0v60.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z\">\u003c/path>\u003c/svg>",""]]],["时间控制",[["入点修剪","trimIn","将入点设为当前帧，保留出点","trimIn","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M232,128a8,8,0,0,1-8,8H91.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L91.31,120H224A8,8,0,0,1,232,128ZM40,32a8,8,0,0,0-8,8V216a8,8,0,0,0,16,0V40A8,8,0,0,0,40,32Z\">\u003c/path>\u003c/svg>",""],["出点修剪","trimOut","以当前帧为最后一帧，保留入点","trimOut","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M189.66,122.34a8,8,0,0,1,0,11.32l-72,72a8,8,0,0,1-11.32-11.32L164.69,136H32a8,8,0,0,1,0-16H164.69L106.34,61.66a8,8,0,0,1,11.32-11.32ZM216,32a8,8,0,0,0-8,8V216a8,8,0,0,0,16,0V40A8,8,0,0,0,216,32Z\">\u003c/path>\u003c/svg>",""],["匹配工作区","matchWorkArea","将入点和出点设为工作区边界，不移动图层内容","matchWorkArea","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M48,48V208H80a8,8,0,0,1,0,16H40a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16ZM216,32H176a8,8,0,0,0,0,16h32V208H176a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32Z\">\u003c/path>\u003c/svg>",""],["图层时长","setDuration","保留各层入点，秒数按帧率四舍五入到整帧","setDuration","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z\">\u003c/path>\u003c/svg>",""],["分割图层","splitLayer","在播放头处分割，当前帧归后半段并选中后半段","splitLayer","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z\">\u003c/path>\u003c/svg>",""],["图层偏移","错帧 接续 交错","对齐入点或出点，按组偏移或首尾接续","offset","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M248,56a8,8,0,0,1-8,8H192v40a8,8,0,0,1-8,8H136v40a8,8,0,0,1-8,8H80v40a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H64V152a8,8,0,0,1,8-8h48V104a8,8,0,0,1,8-8h48V56a8,8,0,0,1,8-8h56A8,8,0,0,1,248,56Z\">\u003c/path>\u003c/svg>",""],["延至开头","extendToStart","向前延长至合成开头，保留出点","extendToStart","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M184,72H128V32a8,8,0,0,0-13.66-5.66l-96,96a8,8,0,0,0,0,11.32l96,96A8,8,0,0,0,128,224V184h56a8,8,0,0,0,8-8V80A8,8,0,0,0,184,72Zm-8,96H120a8,8,0,0,0-8,8v28.69L35.31,128,112,51.31V80a8,8,0,0,0,8,8h56Zm48-88v96a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z\">\u003c/path>\u003c/svg>",""],["延至结尾","extendToEnd","向后延长至合成结尾，保留入点","extendToEnd","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M237.66,122.34l-96-96A8,8,0,0,0,128,32V72H72a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8h56v40a8,8,0,0,0,13.66,5.66l96-96A8,8,0,0,0,237.66,122.34ZM144,204.69V176a8,8,0,0,0-8-8H80V88h56a8,8,0,0,0,8-8V51.31L220.69,128ZM48,80v96a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z\">\u003c/path>\u003c/svg>",""],["延至两端","extendBoth","向两端延长至覆盖整个合成，保留超出合成的部分","extendBoth","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M237.66,133.66l-32,32a8,8,0,0,1-11.32-11.32L212.69,136H43.31l18.35,18.34a8,8,0,0,1-11.32,11.32l-32-32a8,8,0,0,1,0-11.32l32-32a8,8,0,0,1,11.32,11.32L43.31,120H212.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,237.66,133.66Z\">\u003c/path>\u003c/svg>",""]]],["变换与关系",[["指定父级","linkParent","选择父级，其余所选层将直接绑定到它","linkParent","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M240,88.23a54.43,54.43,0,0,1-16,37L189.25,160a54.27,54.27,0,0,1-38.63,16h-.05A54.63,54.63,0,0,1,96,119.84a8,8,0,0,1,16,.45A38.62,38.62,0,0,0,150.58,160h0a38.39,38.39,0,0,0,27.31-11.31l34.75-34.75a38.63,38.63,0,0,0-54.63-54.63l-11,11A8,8,0,0,1,135.7,59l11-11A54.65,54.65,0,0,1,224,48,54.86,54.86,0,0,1,240,88.23ZM109,185.66l-11,11A38.41,38.41,0,0,1,70.6,208h0a38.63,38.63,0,0,1-27.29-65.94L78,107.31A38.63,38.63,0,0,1,144,135.71a8,8,0,0,0,16,.45A54.86,54.86,0,0,0,144,96a54.65,54.65,0,0,0-77.27,0L32,130.75A54.62,54.62,0,0,0,70.56,224h0a54.28,54.28,0,0,0,38.64-16l11-11A8,8,0,0,0,109,185.66Z\">\u003c/path>\u003c/svg>",""],["链式父级","chainParent","首层保留原父级，其余依次绑定到上一层","chainParent","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z\">\u003c/path>\u003c/svg>",""],["解除父级","unlinkParent","解除所选图层和父级的关系。","unlinkParent","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M198.63,57.37a32,32,0,0,0-45.19-.06L141.79,69.52a8,8,0,0,1-11.58-11l11.72-12.29a1.59,1.59,0,0,1,.13-.13,48,48,0,0,1,67.88,67.88,1.59,1.59,0,0,1-.13.13l-12.29,11.72a8,8,0,0,1-11-11.58l12.21-11.65A32,32,0,0,0,198.63,57.37ZM114.21,186.48l-11.65,12.21a32,32,0,0,1-45.25-45.25l12.21-11.65a8,8,0,0,0-11-11.58L46.19,141.93a1.59,1.59,0,0,0-.13.13,48,48,0,0,0,67.88,67.88,1.59,1.59,0,0,0,.13-.13l11.72-12.29a8,8,0,1,0-11.58-11ZM216,152H192a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16ZM40,104H64a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm120,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V192A8,8,0,0,0,160,184ZM96,72a8,8,0,0,0,8-8V40a8,8,0,0,0-16,0V64A8,8,0,0,0,96,72Z\">\u003c/path>\u003c/svg>",""],["水平翻转","flipX","水平翻转所选图层。","flipX","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M107.18,24.33a15.86,15.86,0,0,0-17.92,9.45l-.06.14-64,159.93A16,16,0,0,0,40,216h64a16,16,0,0,0,16-16V40A15.85,15.85,0,0,0,107.18,24.33ZM104,200H40l.06-.15L104,40Zm126.77-6.15-64-159.93-.06-.14A16,16,0,0,0,136,40V200a16,16,0,0,0,16,16h64a16,16,0,0,0,14.78-22.15ZM152,200V40l63.93,159.84.06.15Z\">\u003c/path>\u003c/svg>",""],["垂直翻转","flipY","垂直翻转所选图层。","flipY","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M56,120H216a16,16,0,0,0,6.23-30.74l-.14-.06-159.93-64A16,16,0,0,0,40,40v64A16,16,0,0,0,56,120Zm0-80,.15.06L216,104H56l0-64Zm160,96H56a16,16,0,0,0-16,16v64a16,16,0,0,0,22.15,14.78l159.93-64,.14-.06A16,16,0,0,0,216,136ZM56.15,215.93,56,216V152H216Z\">\u003c/path>\u003c/svg>",""],["图层连线","connectLayers","按时间轴从上到下连接锚点\nShift 单击设置放射、闭合与线型","connectLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M200,152a31.84,31.84,0,0,0-19.53,6.68l-23.11-18A31.65,31.65,0,0,0,160,128c0-.74,0-1.48-.08-2.21l13.23-4.41A32,32,0,1,0,168,104c0,.74,0,1.48.08,2.21l-13.23,4.41A32,32,0,0,0,128,96a32.59,32.59,0,0,0-5.27.44L115.89,81A32,32,0,1,0,96,88a32.59,32.59,0,0,0,5.27-.44l6.84,15.4a31.92,31.92,0,0,0-8.57,39.64L73.83,165.44a32.06,32.06,0,1,0,10.63,12l25.71-22.84a31.91,31.91,0,0,0,37.36-1.24l23.11,18A31.65,31.65,0,0,0,168,184a32,32,0,1,0,32-32Zm0-64a16,16,0,1,1-16,16A16,16,0,0,1,200,88ZM80,56A16,16,0,1,1,96,72,16,16,0,0,1,80,56ZM56,208a16,16,0,1,1,16-16A16,16,0,0,1,56,208Zm56-80a16,16,0,1,1,16,16A16,16,0,0,1,112,128Zm88,72a16,16,0,1,1,16-16A16,16,0,0,1,200,200Z\">\u003c/path>\u003c/svg>",""],["图层镜像","mirrorLayers","单击沿合成中心左右镜像\nShift 单击设置方向、参考层、轴偏移与联动","mirrorLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z\">\u003c/path>\u003c/svg>",""]]],["空间排列",[["空间分布","distributeLayers","按图层边界水平或垂直排列\n支持等距和固定间距","distributeLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M136,40V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0ZM96,120H35.31l18.35-18.34A8,8,0,0,0,42.34,90.34l-32,32a8,8,0,0,0,0,11.32l32,32a8,8,0,0,0,11.32-11.32L35.31,136H96a8,8,0,0,0,0-16Zm149.66,2.34-32-32a8,8,0,0,0-11.32,11.32L220.69,120H160a8,8,0,0,0,0,16h60.69l-18.35,18.34a8,8,0,0,0,11.32,11.32l32-32A8,8,0,0,0,245.66,122.34Z\">\u003c/path>\u003c/svg>",""],["网格排列","gridLayers","按层序从左到右排列，格子取最大宽高。","gridLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M216,48H40A16,16,0,0,0,24,64V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM104,144V112h48v32Zm48,16v32H104V160ZM40,112H88v32H40Zm64-16V64h48V96Zm64,16h48v32H168Zm48-16H168V64h48ZM88,64V96H40V64ZM40,160H88v32H40Zm176,32H168V160h48v32Z\">\u003c/path>\u003c/svg>",""],["环形排列","radialLayers","合成中心为圆心，正上方为 0°，负值逆时针。","radialLayers","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M96.26,37.05A8,8,0,0,1,102,27.29a104.11,104.11,0,0,1,52,0,8,8,0,0,1-2,15.75,8.15,8.15,0,0,1-2-.26,88.09,88.09,0,0,0-44,0A8,8,0,0,1,96.26,37.05ZM53.79,55.14a104.05,104.05,0,0,0-26,45,8,8,0,0,0,15.42,4.27,88,88,0,0,1,22-38.09A8,8,0,0,0,53.79,55.14ZM43.21,151.55a8,8,0,1,0-15.42,4.28,104.12,104.12,0,0,0,26,45,8,8,0,0,0,11.41-11.22A88.14,88.14,0,0,1,43.21,151.55ZM150,213.22a88,88,0,0,1-44,0,8,8,0,1,0-4,15.49,104.11,104.11,0,0,0,52,0,8,8,0,0,0-4-15.49ZM222.65,146a8,8,0,0,0-9.85,5.58,87.91,87.91,0,0,1-22,38.08,8,8,0,1,0,11.42,11.21,104,104,0,0,0,26-45A8,8,0,0,0,222.65,146Zm-9.86-41.54a8,8,0,0,0,15.42-4.28,104,104,0,0,0-26-45,8,8,0,1,0-11.41,11.22A88,88,0,0,1,212.79,104.45Z\">\u003c/path>\u003c/svg>",""]]],["属性操作",[["复制属性","copyProperties","选择一个二维图层，勾选要复制的当前帧属性","copyProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\">\u003c/path>\u003c/svg>",""],["粘贴属性","pasteProperties","将复制时的数值写入所选图层","pasteProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M168,152a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,152Zm-8-40H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm56-64V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V48A16,16,0,0,1,56,32H92.26a47.92,47.92,0,0,1,71.48,0H200A16,16,0,0,1,216,48ZM96,64h64a32,32,0,0,0-64,0ZM200,48H173.25A47.93,47.93,0,0,1,176,64v8a8,8,0,0,1-8,8H88a8,8,0,0,1-8-8V64a47.93,47.93,0,0,1,2.75-16H56V216H200Z\">\u003c/path>\u003c/svg>",""],["链接属性","linkProperties","用表达式让所选图层跟随同一合成中的源层","linkProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z\">\u003c/path>\u003c/svg>",""],["解除链接","unlinkProperties","仅解除 NYAWORKS 链接，保留当前帧数值。","unlinkProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M232,80a55.67,55.67,0,0,1-16.4,39.6l-30.07,30.06a8,8,0,0,1-11.31-11.32l30.07-30.06a40,40,0,1,0-56.57-56.56L117.66,81.77a8,8,0,0,1-11.32-11.32L136.4,40.4A56,56,0,0,1,232,80Zm-93.66,94.22-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z\">\u003c/path>\u003c/svg>",""],["重置属性","resetProperties","将所选二维图层的指定属性恢复为默认值","resetProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z\">\u003c/path>\u003c/svg>",""],["交换属性","swapProperties","在两个二维图层间交换指定变换值","swapProperties","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M224,48V152a16,16,0,0,1-16,16H99.31l10.35,10.34a8,8,0,0,1-11.32,11.32l-24-24a8,8,0,0,1,0-11.32l24-24a8,8,0,0,1,11.32,11.32L99.31,152H208V48H96v8a8,8,0,0,1-16,0V48A16,16,0,0,1,96,32H208A16,16,0,0,1,224,48ZM168,192a8,8,0,0,0-8,8v8H48V104H156.69l-10.35,10.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L156.69,88H48a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16H160a16,16,0,0,0,16-16v-8A8,8,0,0,0,168,192Z\">\u003c/path>\u003c/svg>",""]]],["图层快控 · 新建",[["文字图层","textLayer","点击：text\nAlt：文字编辑窗口","textLayer","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003crect x=\"6\" y=\"6\" width=\"36\" height=\"36\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003cpath d=\"M16 19V16H32V19\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M22 34H26\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M24 18L24 34\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""],["纯色图层","solidLayer","点击：黑色纯色","solidLayer","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M42 8H6C4.89543 8 4 8.89543 4 10V38C4 39.1046 4.89543 40 6 40H42C43.1046 40 44 39.1046 44 38V10C44 8.89543 43.1046 8 42 8Z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"3\">\u003c/path>\u003c/svg>",""],["形状图层","shapeLayer","点击：圆角矩形\nAlt：圆形\nCtrl：三角形\nShift：星形","shapeLayer","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M19 32C11.268 32 5 25.732 5 18C5 10.268 11.268 4 19 4C26.732 4 33 10.268 33 18\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M44 18H18V44H44V18Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""],["调整图层","adjustmentLayer","点击：调整层","adjustmentLayer","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M5 8C5 6.34315 6.34315 5 8 5H40C41.6569 5 43 6.34315 43 8V40C43 41.6569 41.6569 43 40 43H8C6.34315 43 5 41.6569 5 40V8Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M36 12L12 36\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M12 16H20\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M27 33H35\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M16 12V20\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""],["空对象","nullObject","点击：选区中心（含 3D 时取平均位置）\nAlt：逐层控制\nCtrl：平均位置\nShift：3D 控制","nullObject","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cline x1=\"14\" y1=\"8\" x2=\"34\" y2=\"8\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\">\u003c/line>\u003cline x1=\"14\" y1=\"8\" x2=\"34\" y2=\"8\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\">\u003c/line>\u003cline x1=\"14\" y1=\"40\" x2=\"34\" y2=\"40\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\">\u003c/line>\u003crect x=\"36\" y=\"4\" width=\"8\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003crect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003crect x=\"36\" y=\"36\" width=\"8\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003crect x=\"4\" y=\"36\" width=\"8\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003cline x1=\"40\" y1=\"14\" x2=\"40\" y2=\"34\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\">\u003c/line>\u003cline x1=\"8\" y1=\"14\" x2=\"8\" y2=\"34\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\">\u003c/line>\u003c/svg>",""],["摄像机","camera","点击：摄像机+控制器\nCtrl：摄像机设置","camera","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M15 12L18 6H30L33 12H15Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003crect x=\"4\" y=\"12\" width=\"40\" height=\"30\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/rect>\u003cpath d=\"M24 35C28.4183 35 32 31.4183 32 27C32 22.5817 28.4183 19 24 19C19.5817 19 16 22.5817 16 27C16 31.4183 19.5817 35 24 35Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""],["灯光","light","点击：点光\nAlt：聚光\nCtrl：平行光\nShift：环境光","light","\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Zm-16.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z\">\u003c/path>\u003c/svg>",""],["预合成","precompose","点击：预合成并匹配选层时长\nAlt：按 2D 动画范围裁切\nCtrl：每层单独预合成\nShift：预合成并保留完整合成时长","precompose","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M12 4H4V12H12V4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M44 36H36V44H44V36Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M12 36H4V44H12V36Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M44 4H36V12H44V4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M8 36V12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M40 36V12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M12 8H36\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M12 40H36\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16 16H25.6V22.4H32V32H22.4V25.6H16V16Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""],["解预合成","unprecompose","点击：解预合成","unprecompose","\u003csvg width=\"24\" height=\"24\" viewBox=\"0 0 48 48\" fill=\"none\">\u003cpath d=\"M11.2727 4H4V11.2727H11.2727V4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M43.9998 36.7271H36.7271V43.9998H43.9998V36.7271Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M11.2727 24H4V31.2727H11.2727V24Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M23.9998 36.7271H16.7271V43.9998H23.9998V36.7271Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M31.2727 4H24V11.2727H31.2727V4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M43.9998 16.7271H36.7271V23.9998H43.9998V16.7271Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M11.2729 7.63623H24.0002\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M24 40.3638H36.7273\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M11.2729 27.6366H27.6366V11.2729\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M28.8275 20.3633H36.7269M20.3633 36.7269V27.6282V36.7269Z\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M7.63672 11.2725V23.9997\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003cpath d=\"M40.3633 24V36.7273\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003c/path>\u003c/svg>",""]]],["空间快控 · 锚点与对齐",[["左上锚点","锚点","将锚点移至左上位置。","anchor.top-left","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"5\" y=\"5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["上锚点","锚点","将锚点移至上位置。","anchor.top","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"13.5\" y=\"5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["右上锚点","锚点","将锚点移至右上位置。","anchor.top-right","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"22\" y=\"5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["左锚点","锚点","将锚点移至左位置。","anchor.left","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"5\" y=\"13.5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["中心锚点","锚点","将锚点移至中心位置。","anchor.center","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"13.5\" y=\"13.5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["右锚点","锚点","将锚点移至右位置。","anchor.right","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"22\" y=\"13.5\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["左下锚点","锚点","将锚点移至左下位置。","anchor.bottom-left","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"5\" y=\"22\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["下锚点","锚点","将锚点移至下位置。","anchor.bottom","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"13.5\" y=\"22\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["右下锚点","锚点","将锚点移至右下位置。","anchor.bottom-right","\u003csvg class=\"anchor-grid-icon\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003crect class=\"spatial-svg__frame\" x=\"10\" y=\"10\" width=\"12\" height=\"12\" rx=\"1.5\">\u003c/rect>\u003crect class=\"spatial-svg__marker\" x=\"22\" y=\"22\" width=\"5\" height=\"5\" rx=\"0.8\">\u003c/rect>\u003c/svg>","锚点"],["图层左对齐","对齐","图层左对齐","align.left","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M7 5v22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"8\" y=\"11\" width=\"13\" height=\"10\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["图层水平居中","对齐","图层水平居中","align.center-x","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M16 5v22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"9.5\" y=\"11\" width=\"13\" height=\"10\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["图层右对齐","对齐","图层右对齐","align.right","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M25 5v22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"11\" y=\"11\" width=\"13\" height=\"10\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["图层顶部对齐","对齐","图层顶部对齐","align.top","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M5 7h22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"11\" y=\"8\" width=\"10\" height=\"13\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["图层垂直居中","对齐","图层垂直居中","align.center-y","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M5 16h22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"11\" y=\"9.5\" width=\"10\" height=\"13\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["图层底部对齐","对齐","图层底部对齐","align.bottom","\u003csvg class=\"align-grid-icon align-grid-icon--layer\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__guide\" d=\"M5 25h22\">\u003c/path>\u003crect class=\"spatial-svg__align-object\" x=\"11\" y=\"11\" width=\"10\" height=\"13\" rx=\"1.3\">\u003c/rect>\u003c/svg>","对齐"],["文字左对齐","对齐","文字左对齐","align.paragraph-left","\u003csvg class=\"align-grid-icon align-grid-icon--paragraph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 8H23\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 13.25H19\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 18.5H26\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 23.75H16\">\u003c/path>\u003c/svg>","对齐"],["文字居中对齐","对齐","文字居中对齐","align.paragraph-center","\u003csvg class=\"align-grid-icon align-grid-icon--paragraph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M9 8H23\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M11 13.25H21\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 18.5H25\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M10 23.75H22\">\u003c/path>\u003c/svg>","对齐"],["文字右对齐","对齐","文字右对齐","align.paragraph-right","\u003csvg class=\"align-grid-icon align-grid-icon--paragraph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\">\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M9 8H25\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M13 13.25H25\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M7 18.5H25\">\u003c/path>\u003cpath class=\"spatial-svg__paragraph-line\" d=\"M15 23.75H25\">\u003c/path>\u003c/svg>","对齐"]]]];
+const $=s=>document.querySelector(s);
+const icon=(d,size=17,x=false)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/>'+(x?'<path stroke="#0b2029" stroke-width="5" d="M16 16L22 22M16 22L22 16"/><path stroke="#ff827b" stroke-width="2.7" d="M16 16L22 22M16 22L22 16"/>':'')+'</svg>';
+const order=groups.map((_,i)=>i),folded=new Set(),filteredFolded=new Set(),dialog=$("dialog");
+const query=$("#query"),catalog=$("#catalog"),collapse=$("#collapse");
+const visibleGroups=()=>Array.from(catalog.querySelectorAll("section"),section=>Number(section.dataset.group));
+const currentFolds=()=>query.value.trim()?filteredFolded:folded;
+const make=(tag,cls,parent)=>{const el=document.createElement(tag);el.className=cls;parent.append(el);return el};
+function details(i,item,btn){
+ const [name,alias,desc,id,glyph,kind]=item;
+ $("#glyph").innerHTML=glyph;
+ $("#name").textContent=name;
+ $("#meta").textContent=groups[i][0]+"　/　布局预览";
+ $("#desc").textContent=desc;
+ $("#example").textContent="此处只演示工具查找和分组操作，不会改动 AE 工程。";
+ $("#alias").hidden=true;
+ btn.classList.add("chosen");dialog.onclose=()=>btn.classList.remove("chosen");dialog.showModal();
+}
+let messageTimer;
+$("#refresh").onclick=()=>{
+ $("#status").hidden=false;
+ clearTimeout(messageTimer);
+ messageTimer=setTimeout(()=>$("#status").hidden=true,1500);
+};
+function updateCollapse(){
+ const visible=visibleGroups();
+ const closed=visible.length>0 && visible.every(i=>currentFolds().has(i));
+ collapse.disabled=!visible.length;
+ collapse.innerHTML=icon(closed?"M6 8L12 2L18 8M6 16L12 22L18 16":"M6 3L12 9L18 3M6 21L12 15L18 21",18);
+ collapse.title=closed?"全部展开":"全部收起";
+ collapse.setAttribute("aria-label",collapse.title);
+}
+function setFold(i,close){
+ if(close)currentFolds().add(i);else currentFolds().delete(i);
+ $("#g"+i).setAttribute("aria-expanded",String(!close));
+ $("#items"+i).hidden=close;
+}
+function moveGroup(source,target,after){
+ if(source===target)return;
+ order.splice(order.indexOf(source),1);
+ order.splice(order.indexOf(target)+Number(after),0,source);
+ const label=$("#g"+source),other=$("#g"+target).parentElement;
+ if(after)other.after(label.parentElement);else other.before(label.parentElement);
+ label.focus({preventScroll:true});
+}
+function bindHeader(label,i){
+ let dragged=false;
+ label.onclick=e=>{
+   if(dragged && e.detail!==0)return;
+   setFold(i,!currentFolds().has(i));
+   updateCollapse();
+ };
+ label.onkeydown=e=>{
+   if(!e.altKey || !["ArrowUp","ArrowDown"].includes(e.key))return;
+   e.preventDefault();
+   const ids=visibleGroups(),down=e.key==="ArrowDown",target=ids[ids.indexOf(i)+(down?1:-1)];
+   if(target!==undefined)moveGroup(i,target,down);
+   label.scrollIntoView({block:"nearest"});
+ };
+ label.onpointerdown=start=>{
+   if(start.button!==0||!start.isPrimary)return;
+   dragged=false;
+   const source=label.parentElement,sections=Array.from(catalog.querySelectorAll("section"));
+   const id=start.pointerId;
+   let target,after,y=start.clientY,frame;
+   function locate(){
+     const next=sections.find(el=>el.getBoundingClientRect().bottom>y)||sections[sections.length-1];
+     if(target && next!==target)delete target.dataset.drop;
+     target=next;
+     const box=target.getBoundingClientRect();
+     after=y>=box.top+box.height/2;
+     if(target!==source)target.dataset.drop=after?"after":"before";
+   }
+   function scroll(){
+     frame=0;
+     const top=$("header").getBoundingClientRect().bottom+25,bottom=innerHeight-30;
+     const step=y<top?-10:y>bottom?10:0;
+     if(!step)return;
+     const old=scrollY;
+     window.scrollBy(0,step);
+     if(scrollY!==old){locate();frame=requestAnimationFrame(scroll)}
+   }
+   function move(e){
+     if(e.pointerId!==id)return;
+     y=e.clientY;
+     if(!dragged){
+       if(Math.hypot(e.clientX-start.clientX,y-start.clientY)<6)return;
+       dragged=true;
+       source.classList.add("moving");
+       label.setPointerCapture(id);
+     }
+     e.preventDefault();locate();
+     if(!frame)frame=requestAnimationFrame(scroll);
+   }
+   function finish(e){
+     if(e.pointerId!==undefined && e.pointerId!==id)return;
+     if(e.type==="keydown" && e.key!=="Escape")return;
+     if(frame)cancelAnimationFrame(frame);
+     if(label.hasPointerCapture(id))label.releasePointerCapture(id);
+     source.classList.remove("moving");
+     if(target)delete target.dataset.drop;
+     window.removeEventListener("pointermove",move);
+     for(const name of ["pointerup","pointercancel","blur","keydown"])window.removeEventListener(name,finish);
+     if(dragged && target && e.type==="pointerup")moveGroup(i,Number(target.dataset.group),after);
+   }
+   window.addEventListener("pointermove",move);
+   for(const name of ["pointerup","pointercancel","blur","keydown"])window.addEventListener(name,finish);
+ };
+}
+function render(){
+ const root=catalog,term=query.value.toLowerCase().trim();
+ root.replaceChildren();
+ let total=0,n=0;
+ order.forEach(i=>{
+   const [group,list]=groups[i];
+   const matches=item=>!term||[item[5]?'空间快控':group,...item.slice(0,4)].join(' ').toLowerCase().includes(term);
+   const items=list.filter(matches);
+   if(!items.length)return;
+   total+=items.length;n++;
+   const section=make("section","",root),label=make("button","label",section);
+   section.dataset.group=String(i);
+   const grip=icon("M9 5h.4M15 5h.4M9 12h.4M15 12h.4M9 19h.4M15 19h.4",15);
+   label.innerHTML=group+'<span>'+items.length+'</span><span class="grip">'+grip+'</span>'+icon('M6 9L12 15L18 9',15);
+   label.title="单击展开或收起，拖动标题或按 Alt + ↑ / ↓ 排序";
+   label.id="g"+i;
+   label.setAttribute("aria-controls","items"+i);
+   bindHeader(label,i);
+   const grid=make("div","grid",section);
+   grid.id="items"+i;
+   setFold(i,currentFolds().has(i));
+   function tile(item,parent){
+     const [name,alias,desc,id,glyph,kind]=item;
+     const button=make("button","tool",parent);
+     button.innerHTML=glyph;
+     if(!kind)make("span","",button).textContent=name;
+     button.title=desc;
+     button.setAttribute("aria-label",name);
+     button.setAttribute("aria-haspopup","dialog");
+     button.onclick=()=>details(i,item,button);
+     if(!matches(item))button.style.visibility="hidden";
+   }
+   if(list[0][5]){
+     grid.classList.add("spatial");
+     for(const kind of ["锚点","对齐"]){
+       if(!items.some(item=>item[5]===kind))continue;
+       const pad=make("div","pad",grid);
+       make("b","",pad).textContent=kind;
+       list.filter(item=>item[5]===kind).forEach(item=>tile(item,pad));
+     }
+   }else items.forEach(item=>tile(item,grid));
+ });
+ if(!total)make("div","",root).outerHTML='<div id="empty">没有匹配项，试试“偏移”或“镜像”</div>';
+ $("#stats").textContent=n+" 组 · "+total+" 个入口";
+ updateCollapse();
+}
+function search(on){
+ query.hidden=!on;$(".brand").hidden=on;
+ $("#find").setAttribute("aria-expanded",String(on));
+ $("#find").title=on?"关闭搜索":"搜索本页";
+ $("#find").setAttribute("aria-label",$("#find").title);
+ if(on)query.focus();else{query.value="";filteredFolded.clear();render();$("#find").focus()}
+}
+$("#find").innerHTML=icon("M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21",18);
+$("#close").innerHTML=icon("M5 5L19 19M19 5L5 19",17);
+$("#close").onclick=$("#back").onclick=()=>dialog.close();
+dialog.addEventListener("click",e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
+query.oninput=()=>{filteredFolded.clear();render();window.scrollTo(0,0)};
+query.onkeydown=e=>{if(e.key==="Escape"&&!e.isComposing){e.preventDefault();search(false)}};
+$("#find").onclick=()=>search(query.hidden);
+collapse.onclick=()=>{
+ const visible=visibleGroups(),close=visible.some(i=>!currentFolds().has(i));
+ visible.forEach(i=>setFold(i,close));
+ updateCollapse();
+};
+render();
+</script></html>

@@ -1,3 +1,4 @@
+import { executeComposition } from "./compositions";
 import { executeLayerTool } from "./layerTools";
 import { executeRename } from "./layerRename";
 import { executeLocks } from "./layerLocks";
@@ -59,6 +60,9 @@ export function createCepHostExecutor(
   layerBridge: LayerHostBridge = createLayerHostBridge(environment)
 ): ActionExecutor {
   return async (definition, context, runOptions) => {
+    if (definition.execute.command === "runComposition") {
+      return executeComposition((definition.execute.payload as {key?:unknown})?.key,runOptions?.composition,environment);
+    }
     if (definition.execute.command === "runLayerTool") {
       return executeLayerTool((definition.execute.payload as {key?:unknown})?.key, runOptions?.layerTool, environment,
         runOptions?.layerModifier === "ctrl",runOptions?.languageId);

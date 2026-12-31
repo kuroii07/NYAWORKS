@@ -1,0 +1,49 @@
+.app-dialog.layer-options.value-dialog { max-width:374px; font-variant-numeric:tabular-nums }
+.value-dialog .app-dialog__header { display:flex; align-items:center; justify-content:space-between; padding:11px 14px; gap:8px }
+.value-dialog .app-dialog__header h2 { margin:0; font-size:15px }
+.value-dialog .app-dialog__header > span { font-size:11px; color:var(--nw-accent); text-align:right }
+.value-dialog .app-dialog__content button { overflow-wrap:anywhere; font-size:12px }
+.value-dialog .value-tabs { grid-auto-flow:row; grid-template-columns:repeat(auto-fit,minmax(74px,1fr)); max-height:114px; overflow:auto; scrollbar-width:thin }
+.value-dialog .value-fields label:only-child span:first-child { max-width:31%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.value-ops b { margin-right:5px; font-size:14px; font-weight:500 }
+.value-fields { display:flex; gap:6px; align-items:center }
+.value-dialog .value-mixed { color:var(--nw-text-muted); font-size:11px; line-height:1.5 }
+.value-dialog .value-mixed + .value-fields { margin-top:5px }
+.value-dialog .value-fields input { width:100%; padding:6px 21px; color:var(--nw-accent); text-align:center; font-size:13px }
+.value-dialog .value-fields--3 input { padding-inline:16px 12px }
+.value-dialog .value-fields--3 span:first-child { left:6px }
+.value-dialog .value-fields--3 span:last-child { right:4px }
+.value-dialog .value-fields--2 button { order:1 }
+.value-dialog .value-fields--2 label:nth-child(2) { order:2 }
+.value-dialog .value-ops { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.value-fields--4 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+.value-fields label { flex:1; position:relative }
+.value-fields span { position:absolute; pointer-events:none; font-size:11px }
+.value-fields span:first-child { left:9px }
+.value-fields span:last-child { right:9px }
+.value-dialog .value-fields label:only-child input { padding-left:34%; text-align:right }
+.value-dialog .value-fields button { width:32px; display:grid; place-items:center; flex:none }
+.value-list { overflow:auto; max-height:220px; background:var(--nw-surface); border:1px solid var(--nw-border); border-radius:var(--nw-radius-control); scrollbar-width:thin }
+.value-list > div { display:grid; grid-template-columns:30% 35% 35%; text-align:right; padding:8px; align-items:center; color:var(--nw-text-muted) }
+.value-list > div + div { border-top:1px solid var(--nw-border) }
+.value-list > .value-head { position:sticky; top:0; background:var(--nw-surface); font-size:11px; padding-block:6px }
+.value-list > div > :first-child { text-align:left; display:flex; align-items:baseline; gap:5px; flex-wrap:wrap }
+.value-list strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; color:var(--nw-text) }
+.value-list small { font-size:10px }
+.value-row b { font-size:10px; font-weight:500; color:var(--nw-accent); line-height:1.4 }
+.value-row > :not(:first-child) { overflow-wrap:anywhere; padding-left:4px }
+.value-row output { color:var(--nw-accent) }
+.value-row[data-invalid=true] output { color:var(--nw-warning) }
+@media(max-width:345px){
+  .value-dialog .app-dialog__content { padding-inline:9px }
+  .value-dialog .app-dialog__content button,.value-list { font-size:11px }
+  .value-dialog .layer-options__choices,.value-fields { gap:4px }
+  .value-dialog .value-fields input { font-size:12px }
+  .value-dialog .value-tabs { grid-template-columns:repeat(auto-fit,minmax(54px,1fr)) }
+  .value-dialog .value-fields--3 input { padding-inline:14px 10px }
+  .value-list > div > :first-child { gap:3px }
+  .value-fields span:first-child { left:5px }
+  .value-fields span:last-child { right:5px }
+  .value-list > div { padding:7px 5px }
+  .value-ops b { margin-right:2px }
+}

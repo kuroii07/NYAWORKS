@@ -1,0 +1,66 @@
+import type { LocalizedActionText } from "../actions/types";
+const t=(zhCN:string,zhTW:string,en:string,ja:string,ko:string):LocalizedActionText=>({zhCN,zhTW,en,ja,ko});
+export const compLabels={
+  compGuides:t("参考线","參考線","Guides","ガイド","안내선"),
+  compExport:t("合成转项目","合成轉專案","Comp to Project","プロジェクト化","컴프 내보내기"),
+  compFps:t("合成帧率","合成影格率","Frame Rate","フレームレート","프레임 속도"),
+  compSize:t("合成尺寸","合成尺寸","Comp Size","コンポサイズ","컴프 크기"),
+  autoCrop:t("自动裁边","自動裁邊","Auto Crop","自動トリミング","자동 자르기"),
+  duplicateComp:t("复制合成","複製合成","Duplicate Comp","コンポを複製","컴프 복제"),
+  workFromLayers:t("选层设工作区","依圖層設工作區","Work Area to Layers","レイヤー範囲","레이어 범위"),
+  resetWorkArea:t("重置工作区","重設工作區","Reset Work Area","全範囲に戻す","작업 영역 초기화"),
+  compDuration:t("合成时长","合成長度","Duration","デュレーション","컴프 길이"),
+  childComp:t("进入子合成","進入子合成","Open Child","子コンポへ","하위 컴프"),
+  parentComp:t("返回父合成","返回父合成","Go to Parent","親コンポへ","상위 컴프"),
+  locateComp:t("定位合成","定位合成","Reveal Comp","プロジェクトで表示","컴프 찾기")
+};
+export type CompKey=keyof typeof compLabels;
+export const compHints:Record<CompKey,LocalizedActionText>={
+  compGuides:t("预览、添加和管理当前合成的参考线与构图辅助层。","預覽、新增和管理目前合成的參考線與構圖輔助圖層。","Preview and manage guides and framing layers in the active comp.","現在のコンポのガイドと構図補助レイヤーをプレビュー・管理します。","현재 컴프의 안내선과 구도 보조 레이어를 미리 보고 관리합니다."),
+  compExport:t("将所选合成分别或合并导出为 AEP，可收集外部素材。","將所選合成分開或合併匯出為 AEP，可收集外部素材。","Export selected comps to separate or combined AEP files with optional media collection.","選択したコンポを個別または一括で AEP に書き出し、素材も収集できます。","선택한 컴프를 개별 또는 하나의 AEP로 내보내고 소스를 수집합니다."),
+  compFps:t("修改合成帧率，保留秒数。可同步子合成。","修改影格率並保留秒數，可同步子合成。","Change FPS while keeping duration in seconds. Optionally include nested comps.","秒数を保ってフレームレートを変更。子コンポも対象にできます。","길이를 초 단위로 유지하며 프레임 속도를 변경합니다. 하위 컴프도 포함할 수 있습니다."),
+  compSize:t("把当前或项目所选合成转为竖版、方版等尺寸，默认生成独立副本。","將目前或專案所選合成轉為直式、方形等尺寸，預設建立獨立副本。","Resize the active or selected comps. Create independent portrait, square or custom versions.","現在または選択したコンポを縦型・正方形などの独立したサイズに変換します。","현재 또는 선택한 컴프를 세로, 정사각형 등 독립 버전으로 만듭니다."),
+  autoCrop:t("按选层自动裁掉透明边，可预览并设置留边。","依選取圖層自動裁掉透明邊，可預覽並設定留邊。","Crop transparent edges based on your selection. Preview and adjust padding.","選択に合わせて透明な余白をカット。プレビューと余白調整ができます。","선택에 맞춰 투명한 가장자리를 자릅니다. 미리 보고 여백을 조정할 수 있습니다."),
+  duplicateComp:t("深度复制全部嵌套合成，素材共用。优先在时间线为每个选中预合成层新建独立副本，其次复制项目所选合成。无选区时复制当前合成。","深度複製所有巢狀合成，共用素材。優先為時間軸所選預合成圖層各建獨立副本，其次複製專案選取的合成。無選取時複製目前合成。","Deep duplicate all nested comps. Footage stays shared. Each selected precomp layer gets an independent copy, followed in priority by Project selections or the active comp.","すべての子コンポも複製し、素材は共有。選択したプリコンポレイヤーごとに独立して複製。次にプロジェクトの選択、未選択時は現在のコンポ。","하위 컴프도 모두 복제하고 소스 파일은 공유합니다. 선택한 프리컴프 레이어별로 독립 복사본을 만듭니다. 다음은 프로젝트 선택, 선택이 없으면 현재 컴프 순입니다."),
+  workFromLayers:t("用选层最早入点和最晚出点设置工作区，不改图层。","以所選圖層的最早入點和最晚出點設定工作區。","Span the selected layers without trimming them.","選択レイヤーの開始から終了までをワークエリアに設定。","선택 레이어 시작부터 끝까지 작업 영역으로 설정합니다."),
+  resetWorkArea:t("恢复整个合成的预览范围。","還原完整合成的預覽範圍。","Preview the full duration of this comp.","ワークエリアをコンポ全体に戻す。","전체 컴프 길이로 작업 영역을 복원합니다."),
+  compDuration:t("按秒或帧批量修改合成时长，预览受影响的图层。","依秒或影格批次修改合成長度並預覽影響。","Set or offset comp durations in seconds or frames. Preview affected layers.","複数コンポの長さを秒またはフレームで一括調整。","초 또는 프레임 단위로 길이를 일괄 변경하고 영향을 확인합니다."),
+  childComp:t("打开所选预合成，尽量对齐当前画面。","開啟所選預合成，盡量對齊目前畫面。","Open the selected precomp at the corresponding time when possible.","選択したプリコンポを対応する時刻で開きます。","선택한 프리컴프의 해당 시점으로 이동합니다."),
+  parentComp:t("返回原父合成与图层。多个来源时可选择。","返回原父合成與圖層。可選擇其他來源。","Return to the parent instance, or choose among references.","親コンポの元のレイヤーに戻るか参照元を選択。","원래 상위 컴프와 레이어로 돌아가거나 참조를 선택합니다."),
+  locateComp:t("在项目面板选中当前合成。","在專案面板選取目前合成。","Reveal the active comp in Project.","現在のコンポをプロジェクトで選択。","프로젝트 패널에서 현재 컴프를 선택합니다.")
+};
+export const compText={
+  fpsRange:t("帧率范围为 1–99 FPS","影格率範圍為 1–99 FPS","Use 1–99 FPS","1〜99 FPS で指定","1–99 FPS 입력"),
+  tooShort:t("新帧率下不足一帧","新影格率下不足一格","Less than one frame at this rate","変更後は1フレーム未満です","변경 후 한 프레임 미만입니다"),
+  compCanvas:t("画布与尺寸","畫布與尺寸","Canvas & size","キャンバスとサイズ","캔버스 및 크기"),
+  compCreate:t("预合成与复制","預合成與複製","Precompose & duplicate","プリコンポーズと複製","사전 구성 및 복제"),
+  compTiming:t("工作区与时长","工作區與長度","Work area & duration","ワークエリアと長さ","작업 영역 및 길이"),
+  compNavigation:t("合成导航","合成導覽","Navigation","コンポ移動","컴프 탐색"),
+  project:t("项目所选","專案選取","Project selection","プロジェクト選択","프로젝트 선택"),
+  active:t("当前合成","目前合成","Active comp","現在のコンポ","현재 컴프"),
+  timeline:t("时间线选层","時間軸選取","Timeline layers","選択レイヤー","타임라인 선택"),
+  selectCopy:t("请选择未锁定的预合成层，或取消选层后复制当前合成","請選取未鎖定的預合成圖層，或取消選取以複製目前合成","Select unlocked precomp layers or deselect layers to copy the active comp.","ロックされていないプリコンポを選択。選択解除で現在のコンポを複製。","잠기지 않은 프리컴프를 선택하거나 선택을 해제하여 현재 컴프를 복제하세요."),
+  independent:t("独立复制，合成总数","獨立複製，合成總數","Independent copies, total comps","独立コピー・コンポ総数","독립 복제 · 총 컴프 수"),
+  reviewLinks:t("以下数量的表达式可能仍引用外部合成，请检查","部分表達式可能仍引用外部合成，請檢查","Check expressions that may still reference external comps","外部コンポ参照の可能性がある式を確認","외부 컴프를 참조할 수 있는 표현식 확인"),
+  timeSkipped:t("已打开，未同步时间","已開啟，未同步時間","Opened without time sync","時刻の同期なし","시간 동기화 없이 열림"),
+  locked:t("已返回，图层锁定","已返回，圖層鎖定","Returned, layer locked","レイヤーはロック中","레이어 잠김"),
+  noComp:t("请先打开合成","請先開啟合成","Open a comp first","コンポを開いてください","먼저 컴프를 여세요"),
+  projectSelection:t("请在项目面板选择合成","請在專案面板選取合成","Select comps in Project","プロジェクトでコンポを選択","프로젝트에서 컴프를 선택하세요"),
+  selectLayers:t("请先选中图层","請先選取圖層","Select layers first","レイヤーを選択","레이어를 선택하세요"),
+  selectChild:t("请选择一个预合成图层","請選取一個預合成圖層","Select one precomp layer","プリコンポレイヤーを1つ選択","프리컴프 레이어 하나를 선택하세요"),
+  noParent:t("没有父合成引用当前合成","目前合成沒有父合成","No parent comp found","親コンポはありません","상위 컴프가 없습니다"),
+  outside:t("选层时间在合成范围外","圖層時間在合成範圍外","Layers outside comp time","レイヤーがコンポ範囲外です","컴프 시간 범위를 벗어납니다"),
+  stale:t("目标已变化，未修改。请核对新范围。","目標已變更，未修改。請核對新範圍。","Targets changed. Check the new selection.","対象が変更されました。再確認してください。","대상이 변경되었습니다. 다시 확인하세요."),
+  range:t("请输入有效时长，结果须在 1 帧至 3 小时内","請輸入有效長度，結果須為 1 影格至 3 小時","Use a duration from 1 frame to 3 hours","1フレームから3時間の間で指定","1프레임부터 3시간까지 입력하세요"),
+  failed:t("操作未完成，请检查合成和选区","操作未完成，請檢查合成與選取範圍","Check the comp and selection","コンポと選択を確認してください","컴프와 선택을 확인하세요"),
+  rollback:t("恢复未完成，请立即撤销一次","復原未完成，請立即還原一次","Recovery incomplete. Undo once now.","復元できません。すぐに一度取り消してください","복원 실패. 즉시 한 번 실행 취소하세요"),
+  same:t("无需修改","無需修改","No changes","変更なし","변경 없음"),
+  skipped:t("跳过","略過","Skipped","スキップ","건너뜀"),
+  set:t("设为","設為","Set to","指定","설정"),
+  add:t("增减","增減","Offset","増減","증감"),
+  seconds:t("秒","秒","Seconds","秒","초"),
+  frames:t("帧","影格","Frames","フレーム","프레임"),
+  affected:t("超出新结尾","超出新結尾","Past new end","新しい終了点を超過","새 끝점 초과"),
+  help:t("仅改合成时长。增减可输入负数，不拉伸图层，不递归修改子合成。","只改合成長度。增減可輸入負數，不拉伸圖層或遞迴修改子合成。","Use a negative offset to shorten. No layer stretching or nested updates.","負の値で短縮。レイヤーの伸縮や子コンポの変更は行いません。","음수로 단축합니다. 레이어와 하위 컴프는 변경하지 않습니다."),
+  choose:t("选择返回的图层","選擇返回的圖層","Choose a parent layer","戻り先を選択","돌아갈 레이어 선택")
+};

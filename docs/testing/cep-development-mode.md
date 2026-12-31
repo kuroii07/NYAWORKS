@@ -33,7 +33,7 @@ npm.cmd run dev:cep
 
 上面的变量仅在当前 PowerShell 窗口生效。每次新开窗口时都运行这两行，让开发脚本与 `npm.cmd ci` 使用同一套依赖。若未指定，脚本会优先使用已安装的 pnpm，可能触发依赖重装。
 
-Host JSX 的修改同样会被复制到开发输出，但为了让宿主重新读取脚本，建议关闭并重新打开 NYAWORKS 面板。修改 `CSXS/manifest.xml`、扩展 ID 或 CEP 权限时，仍需要重启 AE。
+Host JSX 的修改也会同步到开发目录。点齿轮左侧的「刷新开发扩展」会先让 AE 重新加载并检查 `host/index.jsx`，成功后再刷新前端。若提示刷新失败，关闭并重新打开 NYAWORKS 面板。修改 `CSXS/manifest.xml`、扩展 ID 或 CEP 权限时，仍需要重启 AE。
 
 ## 与浏览器预览的区别
 

@@ -41,6 +41,7 @@ export function reloadCepHostScript(
           typeof host.getHostRevision === "function" &&
           typeof host.getActionContext === "function" &&
           typeof host.runLayerRename === "function" &&
+          typeof host.runComposition === "function" &&
           typeof host.runLayerTool === "function" &&
           typeof host.runLayerLocks === "function" &&
           typeof host.runLayerSelection === "function";

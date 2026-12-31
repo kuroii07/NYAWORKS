@@ -763,7 +763,7 @@
       for (index = 0; index < properties.length; index += 1) {
         property = properties[index];
         if (property && property.canSetExpression === true) {
-          property.expression = content;
+          assignExpressionSource(property,content,true);
         }
       }
       app.endUndoGroup();
@@ -5217,12 +5217,16 @@
 
   // The clipboard holds values and interpolation data, never live AE properties.
   var animationClipboard = null;
-  function editAnimationKeys(command,curve,scale) {
+  var valueReview=null,valueSerial=0;
+  var staggerReview=null,staggerSerial=0;
+  function editAnimationKeys(command,curve,staggerToken,atPlayhead) {
     var comp = app.project && app.project.activeItem;
-    var align=command==="alignEndKeys", atIn=command==="pasteInKeys";
-    var retime=align || command==="spaceKeys" || command==="scaleKeys";
+    var atIn=command==="pasteInKeys",atOut=command==="pasteOutKeys";
+    var relative=command==="pasteRelativeKeys";
+    var batch=command==="valueKeys",rhythm=command==="rhythm";
+    var spacing=command==="spaceKeys",stagger=command==="staggerKeys";
     var copy=command==="copyKeys", clone=command==="cloneKeys" || command==="reverseClone";
-    var reverse=command==="reverseClone" || command==="pasteReversedKeys";
+    var reverse=atOut || command==="reverseClone" || command==="pasteReversedKeys";
     var readCurve=command==="read", curves=readCurve || command==="apply";
     var existing=curves || command==="ease" || command==="values";
     var layers = [], jobs = [], started = false, touched = false;
@@ -5230,16 +5234,84 @@
     function fail(code) {
       return JSON.stringify({ok:false,reason:code,layer:layer ? layer.index : 0,property:p ? p.name : ""});
     }
+    // Store an ID rather than an AE layer reference. Null means comp space.
+    function parentSpace(l) {
+      var parent=l.parent;
+      if(!parent) return null;
+      return typeof parent.id==="number" ? parent.id : -1;
+    }
+    function point(v) {
+      return v && (v.length===2 || v.length===3) && typeof v[0]==="number" && isFinite(v[0]) &&
+        typeof v[1]==="number" && isFinite(v[1]) && (v.length===2 || (typeof v[2]==="number" && isFinite(v[2])));
+    }
+    function displacement(group) {
+      if(group.length!==1 || group[0].match!=="ADBE Position" || !group[0].keys[0].tout) return null;
+      var keys=group[0].keys,first=keys[0].value,last=keys[keys.length-1].value;
+      if(keys.length<2 || !point(first) || !point(last)) return null;
+      var delta=[],d;
+      for(d=0;d<first.length;d++) delta.push(last[d]-first[d]);
+      return delta;
+    }
+    function pasteOrigin(l) {
+      if(atIn) return l.inPoint;
+      if(!atOut) return comp.time;
+      // The out point is exclusive. Snap only the final key, preserving subframe offsets.
+      var fd=comp.frameDuration, limit=Math.min(l.outPoint,comp.duration);
+      var last=Math.ceil(limit/fd-1e-7)-1;
+      return last*fd-(clip.end-clip.start);
+    }
     function outcome() {
-      return JSON.stringify({ok:true,count:clip.count*(clip.groups.length===1 && !copy ? layers.length : 1),
+      return JSON.stringify({ok:true,delta:copy?clip.delta:undefined,rhythm:copy?clip.rhythm:undefined,count:clip.count*(clip.groups.length===1 && !copy ? layers.length : 1),
         layers:copy ? clip.groups.length : layers.length,frames:Math.round((clip.end-clip.start)/comp.frameDuration)});
     }
     function validLayer(l) {
-      return !l.locked && !l.threeDLayer && l.matchName!=="ADBE Camera Layer" && l.matchName!=="ADBE Light Layer";
+      return !l.locked;
     }
     function supported(prop) {
-      return prop && /^(ADBE Position|ADBE Scale|ADBE Rotate Z|ADBE Opacity)$/.test(prop.matchName) &&
-        !prop.expression && !(prop.matchName==="ADBE Position" && prop.dimensionsSeparated);
+      if(!prop || prop.propertyType!==PropertyType.PROPERTY || prop.expression) return false;
+      var type=prop.propertyValueType, types=typeof PropertyValueType==="undefined" ? null : PropertyValueType;
+      if(types && (type===types.NO_VALUE || type===types.CUSTOM_VALUE || type===types.UNKNOWN)) return false;
+      return prop.canVaryOverTime!==false;
+    }
+    function propertyPath(prop,l) {
+      if(typeof prop.propertyIndex!=="number") return [
+        {index:"ADBE Transform Group",match:null},
+        {index:prop.matchName,match:prop.matchName}
+      ];
+      var path=[],node=prop,parent,guard=0;
+      while(node && guard++<32) {
+        try { parent=node.propertyGroup(1); } catch(e) { parent=null; }
+        // A layer's Transform/Text groups are addressed by name. Indexed
+        // containers (effects, masks, shape contents) can repeat match names.
+        var named=parent && typeof PropertyType.NAMED_GROUP!=="undefined" &&
+          parent.propertyType===PropertyType.NAMED_GROUP;
+        path.unshift({index:named && node.matchName ? node.matchName : node.propertyIndex,match:node.matchName});
+        if(!parent || parent===node || parent===l) break;
+        node=parent;
+      }
+      return path;
+    }
+    function resolveProperty(l,path) {
+      var node=l,q;
+      if(!path || !path.length) return null;
+      for(q=0;q<path.length;q++) {
+        try { node=node.property(path[q].index); } catch(e) { return null; }
+        if(!node || (path[q].match && node.matchName!==path[q].match)) return null;
+      }
+      return node && node.propertyType===PropertyType.PROPERTY ? node : null;
+    }
+    function samePath(a,b) {
+      return a && b && a.length===b.length && JSON.stringify(a)===JSON.stringify(b);
+    }
+    function numericValues(v) {
+      if(typeof v==="number") return [v];
+      if(!v || typeof v.length!=="number" || v.length<1 || v.length>4) return null;
+      var out=[],q;
+      for(q=0;q<v.length;q++) {
+        if(typeof v[q]!=="number" || !isFinite(v[q])) return null;
+        out.push(v[q]);
+      }
+      return out;
     }
     function snapshot(prop,k) {
       var bez = KeyframeInterpolationType.BEZIER;
@@ -5304,7 +5376,7 @@
       var last=a.value, length=0,step,u,v,next,sq;
       for(step=1;step<=64;step++) {
         u=step/64; v=1-u; next=[]; sq=0;
-        for(d=0;d<2;d++) {
+      for(d=0;d<a.value.length;d++) {
           next[d]=v*v*v*a.value[d]+3*v*v*u*(a.value[d]+a.tout[d])+
             3*v*u*u*(b.value[d]+b.tin[d])+u*u*u*b.value[d];
           sq+=(next[d]-last[d])*(next[d]-last[d]);
@@ -5322,6 +5394,7 @@
     function segment(a,b) {
       var bez=KeyframeInterpolationType.BEZIER,hold=KeyframeInterpolationType.HOLD;
       if(a.outgoing===hold || b.incoming===hold) return null;
+      if(!numericValues(a.value) || !numericValues(b.value)) return null;
       var rate=rates(a,b),out=[],incoming=[],result=null,d,x,y,r,s;
       for(d=0;d<rate.length;d++) {
         if(readCurve) {
@@ -5362,7 +5435,8 @@
         }
         for(j=0;j<group.length;j++) {
           track=group[j];
-          p=layer.property("ADBE Transform Group").property(track.match);
+          p=resolveProperty(layer,track.path);
+          if(!supported(p) || p.propertyValueType!==track.valueType) return fail("keysUnsupported");
           if(curves) {
             if(track.keys.length<2 || (readCurve && clip.count!==2)) return fail("keysCurve");
             for(n=1;n<track.keys.length;n++) {
@@ -5373,8 +5447,9 @@
             match=track;
           } else {
             match=null;
-            for(m=0;m<source.length;m++) if(source[m].match===track.match) match=source[m];
-            if(!match || match.keys.length!==track.keys.length) return fail("keysMismatch");
+            for(m=0;m<source.length;m++) if(source[m].match===track.match && samePath(source[m].path,track.path)) match=source[m];
+            if(!match || match.valueType!==track.valueType || match.keys.length!==track.keys.length)
+              return fail("keysMismatch");
           }
           jobs.push({prop:p,indices:track.indices,items:match.keys});
         }
@@ -5390,23 +5465,206 @@
       }
       return outcome();
     }
-    function retimeSelection() {
-      var spacing=command==="spaceKeys", fd=comp.frameDuration, span=clip.end-clip.start;
-      var points=[], times=[], rows=[], signature=[], changed=false, cursor, first, last, m, q, task;
-      if(!align && span<eps) return fail(spacing?"keysThree":"keysSpan");
+    // Return frame coordinates for the preview. Re-read the selection on Apply
+    // and compare its identity, timing and neighbours before touching the comp.
+    function valueSelection() {
+      var matches=["ADBE Position#2","ADBE Scale#2","ADBE Rotate Z#1","ADBE Opacity#1"];
+      var rows=[], identity=[], h, kind, v, row, fd=comp.frameDuration,kindKey;
+      var display=typeof comp.displayStartFrame==="number" ? comp.displayStartFrame : Math.round((comp.displayStartTime||0)/fd);
+      function finite(x){return typeof x==="number" && isFinite(x);}
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i]; group=clip.groups[i];
+        for(j=0;j<group.length;j++) {
+          track=group[j]; p=resolveProperty(layer,track.path);
+          if(!p || p.matchName!==track.match) return fail("keysUnsupported");
+          v=numericValues(track.keys[0].value);
+          if(!v) continue;
+          // Only layer transforms share XY between 2D and 3D. Other vectors
+          // keep their own arity, including effect points and separated axes.
+          var sharedXY=track.path.length===2 &&
+            (track.path[0].match==="ADBE Transform Group" || track.path[0].index==="ADBE Transform Group") &&
+            (track.match==="ADBE Position" || track.match==="ADBE Anchor Point" || track.match==="ADBE Scale") &&
+            (v.length===2 || v.length===3);
+          kindKey=track.match+"#"+(sharedXY?2:v.length);
+          var pathIndices=[],part;
+          for(part=0;part<track.path.length;part++) {
+            if(typeof track.path[part].index==="number") pathIndices.push(track.path[part].index);
+          }
+          if(sharedXY) pathIndices=[];
+          else if(track.path.length>2 || pathIndices.length) kindKey+="#"+JSON.stringify(track.path);
+          for(kind=0;kind<matches.length && matches[kind]!==kindKey;kind++) {}
+          if(kind===matches.length) matches.push(kindKey);
+          // Roving neighbours can be retimed by an edit to the spatial path.
+          if(p.isSpatial) for(h=1;h<=p.numKeys;h++) if(p.keyRoving(h)) return fail("keysUnsupported");
+          for(h=0;h<track.keys.length;h++) {
+            entry=track.keys[h]; v=entry.value;
+            v=numericValues(v);
+            if(!v) return fail("keysUnsupported");
+            // Some 2D transforms expose a stored third component. Keep it
+            // out of the editor and put it back unchanged when writing XY.
+            if(sharedXY && layer.threeDLayer===false && v.length===3) v=v.slice(0,2);
+            row={index:layer.index,name:layer.name,kind:kind,property:p.name+(pathIndices.length?" #"+pathIndices.join("."):""),match:p.matchName,dimensions:v.length,
+              units:typeof p.unitsText==="string"?p.unitsText:"",frame:display+entry.time/fd,values:v};
+            if(p.hasMin && isFinite(p.minValue)) row.min=p.minValue;
+            if(p.hasMax && isFinite(p.maxValue)) row.max=p.maxValue;
+            rows.push(row);
+            identity.push([layer.id || layer.index,track.path,track.indices[h],entry.time,entry.value]);
+            jobs.push({layer:layer,prop:p,k:track.indices[h],entry:entry,row:row});
+          }
+        }
+      }
+      if(!rows.length) return fail("keysValueNumeric");
+      var signature=JSON.stringify([comp.id,fd,rows,identity]);
+      if(staggerToken===undefined) {
+        valueReview={token:String(new Date().getTime())+"-"+(++valueSerial),signature:signature};
+        return JSON.stringify({ok:true,key:"valueKeys",compName:comp.name,token:valueReview.token,rows:rows});
+      }
+      if(!valueReview || valueReview.token!==staggerToken || valueReview.signature!==signature) return fail("stale");
+      // The widest selected row defines the input count. Each key consumes
+      // only its own axes, so Z alone never schedules a write to a 2D layer.
+      var spec=curve, op, d, next, x, changed, writes=[], found=false, lastLayer=null, total=0, job;
+      if(Object.prototype.toString.call(spec)!=="[object Array]") return fail("invalid-selection");
+      kind=spec[0]; op=spec[1];
+      if(!finite(kind) || kind%1 || kind<0 || kind>=matches.length || !finite(op) || op%1 || op<0 || op>2)
+        return fail("invalid-selection");
+      var selectedDimensions=0;
+      for(i=0;i<rows.length;i++) if(rows[i].kind===kind)
+        selectedDimensions=Math.max(selectedDimensions,rows[i].dimensions);
+      if(!selectedDimensions || spec.length!==selectedDimensions+2) return fail("invalid-selection");
+      for(d=2;d<spec.length;d++) if(!finite(spec[d]) || Math.abs(spec[d])>1000000) return fail("valueRange");
+      for(i=0;i<jobs.length;i++) {
+        job=jobs[i]; row=job.row;
+        if(row.kind!==kind) continue;
+        found=true; layer=job.layer; p=job.prop; changed=false; next=[];
+        for(d=0;d<row.values.length;d++) {
+          v=row.values[d]; x=spec[d+2];
+          // ExtendScript can evaluate a chained conditional left-to-right.
+          // Keep all three operations unambiguous, including a zero sum.
+          if(op===0) x=v+x;
+          else if(op===1) x=v*x;
+          // In set mode x already contains the requested absolute value.
+          if(!finite(x) || Math.abs(x)>1000000 || (p.matchName==="ADBE Opacity" && (x<0 || x>100)) ||
+             (p.hasMin && x<p.minValue) || (p.hasMax && x>p.maxValue)) return fail("valueRange");
+          if(x!==v) changed=true;
+          next.push(x);
+        }
+        if(!changed) continue;
+        if(lastLayer!==layer){lastLayer=layer; total++;}
+        if(next.length===2 && job.entry.value.length===3) next.push(job.entry.value[2]);
+        job.next=next.length===1?next[0]:next;
+        writes.push(job);
+      }
+      if(!found) return fail("invalid-selection");
+      valueReview=null;
+      function write(item,val) {
+        layer=item.layer; p=item.prop;
+        p.setValueAtKey(item.k,val);
+        // Keep native spatial handles. Restore manual temporal easing without recreating keys.
+        if(item.entry.easeIn && !item.entry.auto) restore(p,item.k,item.entry,true);
+        p.setSelectedAtKey(item.k,true);
+      }
+      if(writes.length) {
+        app.beginUndoGroup("NYAWORKS - Key Values"); started=true;
+        try {
+          for(i=0;i<writes.length;i++) write(writes[i],writes[i].next);
+        } catch(writeError) {
+          var recovered=true;
+          for(j=i;j>=0;j--) {
+            try {write(writes[j],writes[j].entry.value);} catch(rollbackError){recovered=false;}
+          }
+          return fail(recovered?"valueRestored":"partial");
+        }
+      }
+      return JSON.stringify({ok:true,count:writes.length,layers:total});
+    }
+    function staggerSelection() {
+      if(layers.length<2) return fail("keysLayers");
+      var fd=comp.frameDuration, rows=[], identity=[], row, start, end, first, last, gap, h, offsets;
+      var display=typeof comp.displayStartFrame==="number" ? comp.displayStartFrame : Math.round((comp.displayStartTime||0)/fd);
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i]; group=clip.groups[i];
+        row={index:layer.index,name:layer.name,times:[],before:null,after:null,
+          low:Math.max(0,layer.inPoint)/fd,high:Math.min(comp.duration,layer.outPoint)/fd};
+        identity.push([layer.id || layer.index,layer.index]);
+        for(j=0;j<group.length;j++) {
+          track=group[j]; p=resolveProperty(layer,track.path);
+          first=track.indices[0];last=track.indices[track.indices.length-1];
+          start=track.keys[0].time; end=track.keys[track.keys.length-1].time;
+          identity.push([track.path,track.indices]);
+          if(first>1) {
+            gap=(p.keyTime(first-1)-start)/fd;
+            if(row.before===null || gap>row.before) row.before=gap;
+          }
+          if(last<p.numKeys) {
+            gap=(p.keyTime(last+1)-end)/fd;
+            if(row.after===null || gap<row.after) row.after=gap;
+          }
+          for(h=0;h<track.keys.length;h++) {
+            identity.push(track.keys[h].time);
+            row.times.push(track.keys[h].time/fd);
+          }
+          jobs.push({layer:layer,prop:p,items:track.keys,first:first,last:last,row:i});
+        }
+        row.times.sort(function(a,b){return a-b;});
+        rows.push(row);
+      }
+      var signature=JSON.stringify([comp.id,fd,display,rows,identity]);
+      if(staggerToken===undefined) {
+        staggerReview={token:String(new Date().getTime())+"-"+(++staggerSerial),signature:signature,time:comp.time};
+        return JSON.stringify({ok:true,key:"staggerKeys",compName:comp.name,token:staggerReview.token,rows:rows,display:display,playhead:comp.time/fd});
+      }
+      if(!staggerReview || staggerToken!==staggerReview.token || signature!==staggerReview.signature ||
+         (atPlayhead && Math.abs(comp.time-staggerReview.time)>eps)) return fail("stale");
+      offsets=curve;
+      if(!offsets || Object.prototype.toString.call(offsets)!=="[object Array]" || offsets.length!==rows.length) return fail("invalid-selection");
+      for(i=0;i<offsets.length;i++) {
+        if(typeof offsets[i]!=="number" || !isFinite(offsets[i])) return fail("invalid-selection");
+      }
+      for(i=0;i<jobs.length;i++) {
+        var task=jobs[i],shift=offsets[task.row]*fd;
+        for(h=0;h<task.items.length;h++) task.items[h].dest=task.items[h].time+shift;
+      }
+      return moveBlocks();
+    }
+    function applyRhythm() {
+      var src=animationClipboard;
+      if(!src || src.comp!==comp.id) return fail("keysClipboard");
+      var offsets=src.rhythm;
+      if(!offsets) return fail("keysRhythmSource");
+      var last=offsets.length-1,items,begin,span,h;
+      for(i=0;i<layers.length;i++) {
+        layer=layers[i]; group=clip.groups[i];
+        for(j=0;j<group.length;j++) {
+          track=group[j]; items=track.keys;
+          p=resolveProperty(layer,track.path);
+          if(!p || p.matchName!==track.match) return fail("keysUnsupported");
+          if(items.length!==offsets.length) return fail("keysRhythmCount");
+          // Even unselected roving keys may shift when a neighbour moves.
+          if(p.isSpatial) for(h=1;h<=p.numKeys;h++) if(p.keyRoving(h)) return fail("keysUnsupported");
+          begin=items[0].time; span=items[last].time-begin;
+          items[0].dest=begin;
+          for(h=1;h<=last;h++) {
+            items[h].dest=h===last ? items[last].time : begin+span*offsets[h]/offsets[last];
+            if(items[h].dest-items[h-1].dest<=eps) return fail("keysConflict");
+          }
+          jobs.push({layer:layer,prop:p,items:items,first:track.indices[0],last:track.indices[last]});
+        }
+      }
+      return moveBlocks();
+    }
+    function spaceSelection() {
+      var span=clip.end-clip.start;
+      var points=[], times=[], m, task;
       for(i=0;i<layers.length;i++) {
         layer=layers[i];
-        rows.push({index:layer.index,name:layer.name});
         group=clip.groups[i];
         for(j=0;j<group.length;j++) {
           track=group[j];
-          p=layer.property("ADBE Transform Group").property(track.match);
+          p=resolveProperty(layer,track.path);
           task={layer:layer,prop:p,items:track.keys,first:track.indices[0],last:track.indices[track.indices.length-1]};
           jobs.push(task);
-          signature.push([layer.index,track.match,track.indices]);
           for(n=0;n<track.keys.length;n++) {
             points.push(track.keys[n]);
-            signature.push(track.keys[n].time);
           }
         }
       }
@@ -5415,31 +5673,18 @@
         if(!times.length || points[m].time-times[times.length-1]>eps) times.push(points[m].time);
         points[m].slot=times.length-1;
       }
-      if(spacing && times.length<3) return fail("keysThree");
-      if(command==="scaleKeys") {
-        if(!scale) {
-          toolReview={key:command,token:String(new Date().getTime())+"-"+(++toolSerial),comp:comp,
-            layers:layers,signature:JSON.stringify(signature),fd:fd};
-          return JSON.stringify({ok:true,key:command,token:toolReview.token,compName:comp.name,rows:rows,
-            count:clip.count,initialFrames:span/fd,slots:times.length});
-        }
-        var review=toolReview;
-        if(!review || review.key!==command || review.token!==scale.token || review.comp!==comp ||
-           review.fd!==fd || review.signature!==JSON.stringify(signature)) return fail("stale");
-        for(m=0;m<layers.length;m++) if(layers[m]!==review.layers[m]) return fail("stale");
-        toolReview=null;
-      }
-      // Compute one destination per distinct time, including keys shared by multiple tracks.
-      var start=(!scale || !scale.end) ? clip.start : clip.end-scale.frames*fd;
-      for(m=0;m<times.length;m++) {
-        cursor=align ? comp.time-(clip.end-times[m]) : spacing ? clip.start+span*m/(times.length-1) :
-          start+Math.round((times[m]-clip.start)/span*scale.frames+1e-8)*fd;
-        if(m && cursor-times[m-1]<eps) {layer=null;p=null;return fail("keysOverlap");}
-        times[m]=cursor;
-      }
+      if(times.length<3) return fail("keysThree");
+      // Preserve both endpoints and share each new time across all tracks.
+      for(m=1;m<times.length-1;m++) times[m]=clip.start+span*m/(times.length-1);
+      for(m=0;m<points.length;m++) points[m].dest=times[points[m].slot];
+      return moveBlocks();
+    }
+    function moveBlocks() {
+      var changed=false,first,last,m,q,task,moved=0,movedLayers=0,lastLayer=-1;
       for(m=0;m<jobs.length;m++) {
         task=jobs[m]; layer=task.layer; p=task.prop;
-        first=times[task.items[0].slot]; last=times[task.items[task.items.length-1].slot];
+        first=task.items[0].dest; last=task.items[task.items.length-1].dest;
+        if(!isFinite(first) || !isFinite(last)) return fail("keysRange");
         if(first < -eps || last>=comp.duration-eps || first<layer.inPoint-eps || last>=layer.outPoint-eps)
           return fail("keysRange");
         // Consecutive selection: neither edge may cross an unselected neighbour.
@@ -5447,11 +5692,15 @@
            (task.last<p.numKeys && last>=p.keyTime(task.last+1)-eps)) return fail("keysConflict");
         for(q=0;q<task.items.length;q++) {
           entry=task.items[q];
-          entry.dest=times[entry.slot];
           if(Math.abs(entry.dest-entry.time)>eps) task.move=changed=true;
+        }
+        if(task.move) {
+          moved+=task.items.length;
+          if(lastLayer!==layer.index) {movedLayers++;lastLayer=layer.index;}
         }
       }
       if(!changed) return JSON.stringify({ok:true,count:0,layers:layers.length});
+      if(stagger) staggerReview=null;
       // Only the selected contiguous block lies between these neighbours, even after a partial write.
       function replaceBlock(job,original) {
         var prop=job.prop,h,item,t,idx;
@@ -5476,13 +5725,23 @@
           attempted.push(task);
           replaceBlock(task,false);
         }
+        if(rhythm) {
+          // Rebuilding the last selected key can deselect its layer in AE.
+          // Restore all target selections after the last block is complete.
+          for(m=0;m<jobs.length;m++) {
+            task=jobs[m];
+            task.layer.selected=true;
+            task.prop.selected=true;
+            for(q=task.first;q<=task.last;q++) task.prop.setSelectedAtKey(q,true);
+          }
+        }
       } catch(writeError) {
         for(m=attempted.length-1;m>=0;m--) {
           try {replaceBlock(attempted[m],true);} catch(restoreError) {rolledBack=false;}
         }
         return fail(rolledBack?"keysRestored":"partial");
       }
-      return JSON.stringify({ok:true,count:clip.count,layers:layers.length});
+      return JSON.stringify({ok:true,count:(stagger || rhythm)?moved:clip.count,layers:(stagger || rhythm)?movedLayers:layers.length});
     }
     function nativeReverse() {
       var count=0,total=0,lo=Infinity,hi=-Infinity,props,inds,has;
@@ -5511,7 +5770,7 @@
         clip=animationClipboard;
         if(!clip || !comp || !(comp instanceof CompItem) || clip.comp!==comp.id)
           return JSON.stringify({ok:true,count:0,layers:0});
-        return JSON.stringify({ok:true,count:clip.count,layers:clip.groups.length});
+        return JSON.stringify({ok:true,count:clip.count,layers:clip.groups.length,delta:clip.delta,rhythm:clip.rhythm});
       }
       if(command==="apply" && !validCurve(curve)) return fail("keysCurve");
       if (!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
@@ -5520,7 +5779,7 @@
       layers.sort(function(a,b){return a.index-b.index;});
       if(!layers.length) return fail("no-selected-layers");
       if(command==="reverseKeys") return nativeReverse();
-      if(copy || clone || existing || retime) {
+      if(copy || clone || existing || spacing || stagger || batch || rhythm) {
         clip={comp:comp.id,start:Infinity,end:-Infinity,count:0,groups:[]};
         var active=[],props,keys,group,k,a;
         for(i=0;i<layers.length;i++) {
@@ -5530,16 +5789,15 @@
             if(p.propertyType!==PropertyType.PROPERTY || !p.numKeys) continue;
             keys=p.selectedKeys;
             if(!keys.length) continue;
-            if(!validLayer(layer) || !supported(p) || p.propertyGroup(1).matchName!=="ADBE Transform Group")
+            if(batch && layer.locked) return fail("locked");
+            if(!validLayer(layer) || !supported(p))
               return fail("keysUnsupported");
-            track={match:p.matchName,keys:[],indices:[]};
+            track={match:p.matchName,path:propertyPath(p,layer),valueType:p.propertyValueType,keys:[],indices:[]};
             for(n=0;n<keys.length;n++) {
               k=keys[n];
-              if(n && k!==keys[n-1]+1) return fail("keysGap");
+              if(!batch && n && k!==keys[n-1]+1) return fail("keysGap");
               if(p.isSpatial && p.keyRoving(k)) return fail("keysUnsupported");
               a=snapshot(p,k);
-              if(reverse && (a.incoming===KeyframeInterpolationType.HOLD || a.outgoing===KeyframeInterpolationType.HOLD))
-                return fail("keysHold");
               track.keys.push(a); track.indices.push(k);
               clip.start=Math.min(clip.start,a.time);
               clip.end=Math.max(clip.end,a.time);
@@ -5550,36 +5808,60 @@
           if(group.length) {clip.groups.push(group); active.push(layer);}
         }
         if(!clip.count) return fail("keysEmpty");
-        if(copy) {animationClipboard=clip; return outcome();}
+        if(copy) {
+          if(clip.groups.length===1) {
+            if(clip.groups[0].length===1 && clip.count>=3 && clip.end-clip.start>eps) {
+              clip.rhythm=[];
+              for(n=0;n<clip.count;n++) clip.rhythm.push((clip.groups[0][0].keys[n].time-clip.start)/comp.frameDuration);
+            }
+            clip.delta=displacement(clip.groups[0]);
+            if(clip.delta) clip.space=parentSpace(active[0]);
+          }
+          animationClipboard=clip; return outcome();
+        }
         layers=active;
-        if(retime) return retimeSelection();
+        if(rhythm) return applyRhythm();
+        if(batch) return valueSelection();
+        if(stagger) return staggerSelection();
+        if(spacing) return spaceSelection();
         if(existing) return updateExisting();
       } else {
         clip=animationClipboard;
         if(!clip || clip.comp!==comp.id) return fail("keysClipboard");
-        if(atIn && clip.groups.length!==1) return fail("keysSingleSource");
+        if((atIn || atOut) && clip.groups.length!==1) return fail("keysSingleSource");
+        if(relative && !clip.delta) return fail("keysPosition");
         if(clip.groups.length!==1 && clip.groups.length!==layers.length) return fail("keysPair");
       }
       // Keep all tracks of a source on one time axis, even at different layer in points.
-      var origin, job, index, left, right;
+      var origin, job, index, left, right, base, firstValue, destValue;
       for(i=0;i<layers.length;i++) {
         layer=layers[i]; p=null;
-        origin=atIn?layer.inPoint:comp.time;
+        origin=pasteOrigin(layer);
         if(!validLayer(layer)) return fail("keysUnsupported");
         group=clip.groups[clip.groups.length===1?0:i];
         for(j=0;j<group.length;j++) {
           track=group[j];
-          p=layer.property("ADBE Transform Group").property(track.match);
-          if(!supported(p) || p.matchName!==track.match) return fail("keysUnsupported");
+          p=resolveProperty(layer,track.path);
+          if(!supported(p) || p.matchName!==track.match || p.propertyValueType!==track.valueType) return fail("keysUnsupported");
           job={layer:layer,prop:p,selected:p.selectedKeys,originalCount:p.numKeys,
             staticValue:p.numKeys===0?p.value:null,first:1,items:[]};
+          if(relative) {
+            if(clip.space===-1 || parentSpace(layer)!==clip.space) return fail("keysSpace");
+            base=p.numKeys ? p.valueAtTime(comp.time,true) : job.staticValue;
+            firstValue=track.keys[0].value;
+            if(!point(base) || base.length!==firstValue.length) return fail("keysUnsupported");
+          }
           for(n=0;n<track.keys.length;n++) {
             entry=track.keys[reverse?track.keys.length-1-n:n];
-            if(reverse && (entry.incoming===KeyframeInterpolationType.HOLD || entry.outgoing===KeyframeInterpolationType.HOLD))
-              return fail("keysHold");
             time=origin+(reverse?clip.end-entry.time:entry.time-clip.start);
             if(time < -eps || time >= comp.duration-eps || time < layer.inPoint-eps || time >= layer.outPoint-eps) return fail("keysRange");
-            job.items.push({time:time,entry:entry});
+            destValue=entry.value;
+            if(relative) {
+              if(!point(entry.value)) return fail("keysUnsupported");
+              destValue=[];
+              for(var axis=0;axis<base.length;axis++) destValue.push(base[axis]+(entry.value[axis]-firstValue[axis]));
+            }
+            job.items.push({time:time,entry:entry,value:destValue});
           }
           left=job.items[0].time; right=job.items[job.items.length-1].time;
           for(k=1;k<=p.numKeys;k++) {
@@ -5597,7 +5879,7 @@
           for(j=0;j<keys.length;j++) p.setSelectedAtKey(keys[j],false);
           for(j=0;j<job.items.length;j++) {
             target=job.items[j];
-            p.setValueAtTime(target.time,target.entry.value);
+            p.setValueAtTime(target.time,target.value);
           }
           for(j=0;j<job.items.length;j++) {
             target=job.items[j]; index=job.first+j;
@@ -5625,17 +5907,1904 @@
     } finally {if(started) app.endUndoGroup();}
   }
 
+  var motionReview=null, motionSerial=0;
+  // The four tools share the same expression body for previewed constants and live controls.
+  var graphicLabels={
+    "zh-CN":{
+      arrowMotion:["箭头动画","时长（帧）","延迟（帧）","线宽 (px)","箭头 (px)","线条样式 0–12","箭头样式 0–12"],
+      typeMotion:["打字动画","每字帧数","延迟（帧）","光标 0无 1竖线 2下划线"],
+      numberMotion:["数字增长","起始值","结束值","时长（帧）","小数位","千分位"],
+      fadeMotion:["渐隐动画","渐显（帧）","渐隐（帧）"],
+      blinkMotion:["闪烁动画","频率 Hz","闪烁次数","暗部 (%)","亮起占比 (%)"]
+    },
+    "zh-TW":{
+      arrowMotion:["箭頭動畫","時長（格）","延遲（格）","線寬 (px)","箭頭 (px)","線條樣式 0–12","箭頭樣式 0–12"],
+      typeMotion:["打字動畫","每字格數","延遲（格）","游標 0無 1豎線 2底線"],
+      numberMotion:["數字增長","起始值","結束值","時長（格）","小數位","千分位"],
+      fadeMotion:["漸隱動畫","淡入（格）","淡出（格）"],
+      blinkMotion:["閃爍動畫","頻率 Hz","閃爍次數","暗部 (%)","亮起佔比 (%)"]
+    },
+    "en":{
+      arrowMotion:["Draw arrow","Duration (fr)","Delay (fr)","Width (px)","Head (px)","Line style 0–12","Arrowhead 0–12"],
+      typeMotion:["Typewriter","Frames/char","Delay (fr)","Cursor 0 Off 1 Bar 2 Line"],
+      numberMotion:["Number counter","From","To","Duration (fr)","Decimals","Thousands"],
+      fadeMotion:["Fade","Fade in (fr)","Fade out (fr)"],
+      blinkMotion:["Blink","Rate Hz","Blinks","Dim (%)","On time (%)"]
+    },
+    "ja":{
+      arrowMotion:["矢印アニメ","長さ (F)","遅延 (F)","線幅 (px)","矢先 (px)","線の種類 0–12","矢印の形 0–12"],
+      typeMotion:["タイプライター","文字間隔 (F)","遅延 (F)","カーソル 0無 1縦 2下線"],
+      numberMotion:["カウントアップ","開始値","終了値","長さ (F)","小数桁","桁区切り"],
+      fadeMotion:["フェード","フェードイン (F)","フェードアウト (F)"],
+      blinkMotion:["点滅","周波数 Hz","点滅回数","暗部 (%)","点灯率 (%)"]
+    },
+    "ko":{
+      arrowMotion:["화살표 애니메이션","길이 (프레임)","지연 (프레임)","선 너비 (px)","화살촉 (px)","선 스타일 0–12","화살촉 0–12"],
+      typeMotion:["타자기","글자당 프레임","지연 (프레임)","커서 0없음 1세로 2밑줄"],
+      numberMotion:["숫자 카운터","시작값","종료값","길이 (프레임)","소수 자릿수","천 단위 구분"],
+      fadeMotion:["페이드","페이드 인 (프레임)","페이드 아웃 (프레임)"],
+      blinkMotion:["깜박임","주파수 Hz","깜박임 횟수","최저 밝기 (%)","켜짐 비율 (%)"]
+    }
+  };
+  function graphicMotion(key){return Object.prototype.hasOwnProperty.call(graphicLabels.en,key);}
+  function extraMotion(key) {
+    if(graphicMotion(key))return true;
+    return key==="bounceMotion" || key==="spinMotion" || key==="swingMotion" || key==="followMotion" ||
+      key==="elasticScale" || key==="universalLoop" || key==="stepMotion" || key==="markerTrigger";
+  }
+  function motionControlType(key,i) {
+    if(key==="numberMotion" && i===4)return "ADBE Checkbox Control";
+    if(key==="loopMotion" || (key==="spinMotion" && i===1) || (key==="universalLoop" && i===2)) return "ADBE Checkbox Control";
+    if(key==="followMotion" && i===0) return "ADBE Layer Control";
+    if(key==="swingMotion" && i===2) return "ADBE Angle Control";
+    return "ADBE Slider Control";
+  }
+  var extraMotionLabels={
+    "zh-CN":["弹跳","强度 %","旋转","速度 °/秒","反向","摆动","相位 °","跟随","主层","延迟 帧","轴 0全 1X 2Y 3Z","弹性","起始键","结束键","阶梯 帧","标记","触发延迟 帧","模式","X 横向","Y 纵向","衰减"],
+    "zh-TW":["彈跳","強度 %","旋轉","速度 °/秒","反向","擺動","相位 °","跟隨","主層","延遲 格","軸 0全 1X 2Y 3Z","彈性","開始格","結束格","階梯 格","標記","觸發延遲 格","模式","X 橫向","Y 縱向","衰減"],
+    en:["Bounce arc","Strength %","Spin","Speed deg/s","Reverse","Swing","Phase","Follow","Leader","Delay frames","Axis 0 All 1X 2Y 3Z","Spring","Start key","End key","Step frames","Marker","Trigger offset frames","Mode","X horizontal","Y vertical","Decay"],
+    ja:["バウンド","強さ %","回転","速度 °/秒","逆回転","揺れ","位相","追従","親レイヤー","遅延フレーム","軸 0全 1X 2Y 3Z","弾性","開始キー","終了キー","階段フレーム","マーカー","トリガー遅延フレーム","モード","X 横","Y 縦","減衰"],
+    ko:["바운스","강도 %","회전","속도 °/초","역방향","흔들림","위상","따라가기","대상","지연 프레임","축 0전체 1X 2Y 3Z","탄성","시작 키","끝 키","스텝 프레임","마커","시작 지연 프레임","모드","X 가로","Y 세로","감쇠"]
+  };
+  function extraMotionBody(key,a,b,c,d,legacySpring,fifth) {
+    if(key==="arrowMotion")return "result=100*Math.min(1,Math.max(0,((time-thisLayer.inPoint)/thisComp.frameDuration-("+b+"))/Math.max(1,"+a+")));";
+    if(key==="typeMotion")return [
+      "var frames=(time-thisLayer.inPoint)/thisComp.frameDuration-("+b+");",
+      "var count=Math.floor((frames+0.00001)/Math.max(1,"+a+"));",
+      "var raw=value.toString(), pos=0;",
+      "for(var k=0;k<count && pos<raw.length;k++){",
+      "  var code=raw.charCodeAt(pos++);",
+      "  if(code>=55296 && code<=56319 && raw.charCodeAt(pos)>=56320 && raw.charCodeAt(pos)<=57343)pos++;",
+      "}",
+      "var cursor=Math.round("+c+");",
+      'result=raw.slice(0,pos)+(frames>=0 && pos<raw.length && cursor>0 ? (cursor===1?"|":"_") : "");'
+    ].join("\n");
+    if(key==="numberMotion")return [
+      "var progress=Math.max(0,Math.min(1,(time-thisLayer.inPoint)/thisComp.frameDuration/Math.max(1,"+c+")));",
+      "var digits=Math.max(0,Math.min(4,Math.round("+d+")));",
+      "var number=(("+a+")*(1-progress)+("+b+")*progress).toFixed(digits);",
+      'var parts=number.split(".");',
+      'if('+fifth+'>0)parts[0]=parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g,",");',
+      'var token=/[-+]?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?/, raw=value.toString(), formatted=parts.join(".");',
+      'result=token.test(raw)?raw.replace(token,formatted):formatted;'
+    ].join("\n");
+    if(key==="fadeMotion")return [
+      "var enter="+a+", exitFrames="+b+", frame=thisComp.frameDuration;",
+      "var fadeIn=enter>0 ? (time-thisLayer.inPoint)/(frame*enter) : 1;",
+      "var fadeOut=exitFrames>0 ? (thisLayer.outPoint-time)/(frame*exitFrames) : 1;",
+      "result=value*Math.max(0,Math.min(1,fadeIn,fadeOut));"
+    ].join("\n");
+    if(key==="blinkMotion")return [
+      "var phase=(time-thisLayer.inPoint)*Math.max(0.1,"+a+")+0.000001;",
+      "var count=Math.max(0,Math.round("+b+"));",
+      "if(phase>=0 && (!count || phase<count) && phase%1>=Math.min(.99,Math.max(.01,("+d+")/100)))",
+      "  result=value*Math.max(0,Math.min(1,("+c+")/100));"
+    ].join("\n");
+
+    if(key==="spinMotion") return [
+      "var elapsed = Math.max(0,time-thisLayer.inPoint);",
+      "result = value + elapsed * Math.max(0,"+a+") * ("+b+" > 0 ? -1 : 1);"
+    ].join("\n");
+    if(key==="swingMotion") return [
+      "var phase = "+c+" * Math.PI / 180;",
+      "var amount = "+b+" * Math.sin((time-thisLayer.inPoint) * 2 * Math.PI * Math.max(0,"+a+") + phase);",
+      "var axis = Math.max(0,Math.min(3,Math.round("+d+")));",
+      "if (typeof value === 'number') result = value + amount;",
+      "else {",
+      "  result = [];",
+      "  for (var i=0; i<value.length; i++) result[i] = value[i] + (axis===0 || axis===i+1 ? amount : 0);",
+      "}"
+    ].join("\n");
+    if(key==="followMotion") return [
+      "var leader = "+a+";",
+      "if (leader && leader.index !== thisLayer.index) {",
+      "  var start = leader.inPoint;",
+      "  var t = Math.max(start,time-Math.max(0,"+b+")*thisComp.frameDuration);",
+      "  var pos = leader.transform.position;",
+      "  var delta = pos.valueAtTime(t) - pos.valueAtTime(start);",
+      "  var gain = "+c+" / 100;",
+      "  result = [value[0]+delta[0]*gain,value[1]+delta[1]*gain];",
+      "  if (value.length>2) result[2] = value[2]+(delta.length>2 ? delta[2]*gain : 0);",
+      "}"
+    ].join("\n");
+    // Keep the exact 0.2.12 body available only to authenticate an existing expression.
+    if(key==="elasticScale") return [
+      legacySpring ? "var dt=time-(numKeys ? key(numKeys).time : thisLayer.inPoint);" : "var dt=time-thisLayer.inPoint;",
+      "if(dt>=0){",
+      "  var axis=Math.round("+d+");",
+      legacySpring ? "  var pulse=Math.sin(dt*2*Math.PI*Math.max(0.1,"+a+"))*Math.exp(-dt*Math.max(0.1,"+c+"))*("+b+"/100);" :
+        "  var pulse=Math.sin(dt*2*Math.PI*Math.max(0.1,"+a+")+("+c+")*Math.PI/180)*("+b+"/100);",
+      "  result=[value[0],value[1]];",
+      "  if(value.length>2)result[2]=value[2];",
+      "  for(var i=0;i<value.length;i++) if((axis===0 && i<2) || axis===i+1) result[i]=value[i]*(1+pulse);",
+      "}"
+    ].join("\n");
+    if(key==="universalLoop") return [
+      "var first=Math.round("+a+"),last=Math.round("+b+");",
+      "if(first>=1 && last>first && last<=numKeys && time>key(last).time){",
+      "  var t0=key(first).time,d=key(last).time-t0,elapsed=time-t0;",
+      "  var n=elapsed%d;",
+      "  if("+c+">0 && Math.floor(elapsed/d)%2===1)n=d-n;",
+      "  result=valueAtTime(t0+n);",
+      "}"
+    ].join("\n");
+    if(key==="stepMotion") return [
+      "if(numKeys>=2 && time>=key(1).time){",
+      "  var start=key(1).time,step=Math.max(1,Math.round("+a+"))*thisComp.frameDuration;",
+      "  result=valueAtTime(Math.min(key(numKeys).time,start+Math.floor((time-start)/step+0.000001)*step));",
+      "}"
+    ].join("\n");
+    if(key==="markerTrigger") return [
+      "var markerIndex=Math.round("+a+");",
+      "if(markerIndex>=1 && thisLayer.marker.numKeys>=markerIndex && numKeys>=2){",
+      "  var start=key(1).time,trigger=thisLayer.marker.key(markerIndex).time+Math.round("+b+")*thisComp.frameDuration;",
+      "  result=valueAtTime(Math.max(start,time-trigger+start));",
+      "}"
+    ].join("\n");
+    // Each parabolic flight is shorter and lower than the previous one.
+    return [
+      "if (numKeys >= 2 && time > key(numKeys).time) {",
+      "  var dt = time-key(numKeys).time;",
+      "  var span = 1 / Math.max(0.1,"+a+");",
+      "  var height = Math.max(0,"+b+") / 100;",
+      "  var loss = Math.exp(-Math.max(0.1,"+c+")/10);",
+      "  for (var n=0; n<500 && dt>=span && height>0.0001; n++) {",
+      "    dt -= span; span *= loss; height *= loss*loss;",
+      "  }",
+      "  if (dt<span && height>0.0001) {",
+      "    var u = dt/span;",
+      "    result = value - (key(numKeys).value-key(numKeys-1).value) * height * 4 * u * (1-u);",
+      "  }",
+      "}"
+    ].join("\n");
+  }
+  function motionProps(key,l) {
+    var props=l.selectedProperties, list=[], i,p;
+    if(key==="typeMotion" || key==="numberMotion"){
+      var text=l.property("ADBE Text Properties");
+      return [text && text.property("ADBE Text Document")];
+    }
+    if(key==="fadeMotion" || key==="blinkMotion"){
+      var transform=l.property("ADBE Transform Group");
+      return [transform && transform.property("ADBE Opacity")];
+    }
+    if(key==="followMotion") return [l.property("ADBE Transform Group").property("ADBE Position")];
+    if(key==="elasticScale") {
+      return [l.property("ADBE Transform Group").property("ADBE Scale")];
+    }
+    if(key!=="spinMotion" && key!=="swingMotion")return props;
+    for(i=0;i<props.length;i++){
+      p=props[i];
+      if(p.propertyType===PropertyType.PROPERTY && (key==="swingMotion" ||
+        /^ADBE Rotate [XYZ]$/.test(p.matchName) || p.matchName==="ADBE Vector Rotation"))list.push(p);
+    }
+    if(!list.length)list.push(l.property("ADBE Transform Group").property("ADBE Rotate Z"));
+    return list;
+  }
+  function validMotion(key,params) {
+    if(Object.prototype.toString.call(params)!=="[object Array]") return false;
+    for(var i=0;i<params.length;i++) if(typeof params[i]!=="number" || !isFinite(params[i])) return false;
+    function within(i,min,max){return params[i]>=min && params[i]<=max;}
+    function whole(i,min,max){return params[i]%1===0 && within(i,min,max);}
+    if(key==="arrowMotion")return params.length===6 && whole(4,0,12) && whole(5,0,12) && whole(0,1,10000) && whole(1,0,10000) && within(2,1,200) && within(3,1,500);
+    if(key==="typeMotion")return params.length===3 && whole(0,1,500) && whole(1,0,10000) && whole(2,0,2);
+    if(key==="numberMotion")return params.length===5 && within(0,-9999999,9999999) && within(1,-9999999,9999999) && whole(2,1,10000) && whole(3,0,4) && whole(4,0,1);
+    if(key==="fadeMotion")return params.length===2 && whole(0,0,10000) && whole(1,0,10000) && params[0]+params[1]>0;
+    if(key==="blinkMotion")return params.length===4 && within(0,.1,30) && whole(1,0,10000) && within(2,0,100) && within(3,1,99);
+    if(key==="elasticScale")return params.length===4 && params[0]>=0.1 && params[0]<=30 && params[1]>=0 && params[1]<=200 &&
+      Math.abs(params[2])<=36000 && params[3]%1===0 && params[3]>=0 && params[3]<=3;
+    if(key==="universalLoop")return params.length===3 && params[0]%1===0 && params[0]>=1 && params[1]%1===0 && params[1]>params[0] && (params[2]===0 || params[2]===1);
+    if(key==="stepMotion")return params.length===1 && params[0]%1===0 && params[0]>=1 && params[0]<=10000;
+    if(key==="markerTrigger")return params.length===2 && params[0]%1===0 && params[0]>=1 && params[1]%1===0 && Math.abs(params[1])<=100000;
+    if(key==="spinMotion")return params.length===2 && params[0]>=0 && params[0]<=36000 && (params[1]===0 || params[1]===1);
+    if(key==="swingMotion")return params.length===4 && params[0]>=0.1 && params[0]<=30 && params[1]>=0 && params[1]<=10000 &&
+      Math.abs(params[2])<=36000 && params[3]%1===0 && params[3]>=0 && params[3]<=3;
+    if(key==="followMotion")return params.length===3 && params[0]>0 && params[0]%1===0 && params[1]>=0 && params[1]<=100000 && params[2]>=0 && params[2]<=100;
+    if(key==="loopMotion") return params.length===1 && (params[0]===0 || params[0]===1);
+    return params[0]>=0.1 && params[0]<=30 && (key==="wiggle" ?
+      params.length===2 && params[1]>=0 && params[1]<=10000 :
+      params.length===3 && params[1]>=0 && params[1]<=100 && params[2]>=0.1 && params[2]<=30);
+  }
+  function motionSource(key,params) {
+    var tag="// NYAWORKS "+key+" "+params.join(",")+"\n";
+    if(extraMotion(key))return tag+wrappedExpression(extraMotionBody(key,params[0],params[1],params[2],params[3],false,params[4]));
+    if(key==="wiggle") return tag+"wiggle("+params[0]+", "+params[1]+");";
+    if(key==="loopMotion") return tag+'numKeys < 2 ? value : loopOut("'+(params[0]?"pingpong":"cycle")+'");';
+    return tag+[
+      "var result = value;",
+      "if (numKeys >= 2 && time > key(numKeys).time) {",
+      "  var dt = time - key(numKeys).time;",
+      "  var delta = key(numKeys).value - key(numKeys-1).value;",
+      "  result = value + delta * ("+params[1]+" / 100) * Math.sin(dt * 2 * Math.PI * "+params[0]+") * Math.exp(-dt * "+params[2]+");",
+      "}",
+      "result;"
+    ].join("\n");
+  }
+  // A comment alone never grants permission to replace a user's edited expression.
+  function ownMotion(key,source) {
+    var text=source.replace(/\r\n?/g,"\n"),header=text.split("\n")[0],parts=header.split(" "),out=[],i;
+    if(parts.length!==4 || parts[2]!==key) return null;
+    parts=parts[3].split(",");
+    for(i=0;i<parts.length;i++) out.push(Number(parts[i]));
+    return validMotion(key,out) && motionSource(key,out)===text ? out : null;
+  }
+  // Names remain in the expression's original language after a UI language change.
+  var motionLabels={
+    "zh-CN":["抖动","回弹","循环","频率 Hz","幅度","过冲 %","衰减","往返"],
+    "zh-TW":["抖動","回彈","循環","頻率 Hz","幅度","過衝 %","衰減","往返"],
+    en:["Wiggle","Bounce","Loop","Rate Hz","Amount","Overshoot %","Decay","Ping-pong"],
+    ja:["振動","反動","ループ","周波数 Hz","振幅","振れ幅 %","減衰","往復"],
+    ko:["흔들기","반동","반복","주파수 Hz","진폭","오버슈트 %","감쇠","왕복"]
+  };
+  function motionNames(key,lang,label,legacySpring) {
+    var t=motionLabels[lang],prefix="Nya ",tail=" · "+label+" · ";
+    var u=extraMotionLabels[lang];
+    if(graphicMotion(key)){
+      var labels=graphicLabels[lang][key],names=[];
+      for(var g=1;g<labels.length;g++)names.push(prefix+labels[0]+tail+labels[g]);
+      return names;
+    }
+    if(key==="bounceMotion"){
+      prefix+=u[0]+tail;
+      return [prefix+t[3],prefix+u[1],prefix+t[6]];
+    }
+    if(key==="spinMotion"){
+      prefix+=u[2]+tail;
+      return [prefix+u[3],prefix+u[4]];
+    }
+    if(key==="swingMotion"){
+      prefix+=u[5]+tail;
+      return [prefix+t[3],prefix+t[4],prefix+u[6],prefix+u[10]];
+    }
+    if(key==="followMotion"){
+      prefix+=u[7]+tail;
+      return [prefix+u[8],prefix+u[9],prefix+u[1]];
+    }
+    if(key==="wiggle"){
+      prefix+=t[0]+tail;
+      return [prefix+t[3],prefix+t[4]];
+    }
+    if(key==="overshoot"){
+      prefix+=t[1]+tail;
+      return [prefix+t[3],prefix+t[5],prefix+t[6]];
+    }
+    if(key==="elasticScale"){
+      prefix+=u[11]+tail;
+      return [prefix+t[3],prefix+u[11]+" %",prefix+(legacySpring?t[6]:u[6]),prefix+"0 XY  1 X  2 Y  3 Z"];
+    }
+    if(key==="universalLoop"){
+      prefix+=t[2]+tail;
+      return [prefix+u[12],prefix+u[13],prefix+t[7]];
+    }
+    if(key==="stepMotion"){
+      prefix+=u[14]+tail;
+      return [prefix+u[14]];
+    }
+    if(key==="markerTrigger"){
+      prefix+=u[15]+tail;
+      return [prefix+u[15],prefix+u[16]];
+    }
+    return [prefix+t[2]+tail+t[7]];
+  }
+  function controlSource(key,lang,label,scalar,legacySpring) {
+    var names=motionNames(key,lang,label,legacySpring);
+    function read(i) { return 'thisLayer.effect("'+names[i]+'")(1).value'; }
+    var body;
+    if(key==="followMotion") body=extraMotionBody(key,'thisLayer.effect("'+names[0]+'")(1)',read(1),read(2));
+    else if(extraMotion(key)) body=extraMotionBody(key,read(0),read(1),read(2),scalar?0:read(3),legacySpring,read(4));
+    else if(key==="loopMotion") body='if (numKeys >= 2) result = loopOut('+read(0)+' > 0 ? "pingpong" : "cycle");';
+    else if(key==="wiggle") body="result = wiggle(Math.max(0, "+read(0)+"), Math.max(0, "+read(1)+"));";
+    else body=[
+      "if (numKeys >= 2 && time > key(numKeys).time) {",
+      "  var dt = time - key(numKeys).time;",
+      "  var delta = key(numKeys).value - key(numKeys-1).value;",
+      "  var hz = Math.max(0, "+read(0)+");",
+      "  var amount = Math.max(0, "+read(1)+") / 100;",
+      "  var decay = Math.max(0, "+read(2)+");",
+      "  result = value + delta * amount * Math.sin(dt * 2 * Math.PI * hz) * Math.exp(-dt * decay);",
+      "}"
+    ].join("\n");
+    return "// NYAWORKS "+key+(scalar?" fx1s ":" fx1 ")+lang+" "+label+"\n"+wrappedExpression(body);
+  }
+  function linkedMotion(key,source,parts) {
+    var text=source.replace(/\r\n?/g,"\n"), header=text.split("\n")[0];
+    var scalar=key==="swingMotion" && header.indexOf("// NYAWORKS swingMotion fx1s ")===0;
+    if(scalar)header=header.replace(" fx1s "," fx1 ");
+    var meta=/^\/\/ NYAWORKS (\w+) fx1 (zh-CN|zh-TW|en|ja|ko) ([^"\\\x00-\x1f\u2028\u2029]{1,40})$/.exec(header);
+    if(!meta || meta[1]!==key) return null;
+    var current=controlSource(key,meta[2],meta[3],scalar);
+    if(current!==text){
+      if(key!=="elasticScale" || !parts || controlSource(key,meta[2],meta[3],false,true)!==text)return null;
+      parts.upgrade={source:current,phase:motionNames(key,meta[2],meta[3])[2]};
+      return motionNames(key,meta[2],meta[3],true);
+    }
+    var names=motionNames(key,meta[2],meta[3]);
+    if(scalar)names.pop();
+    return names;
+  }
+  function motionEffect(effects,name) {
+    var found=null,fx;
+    for(var n=1;n<=effects.numProperties;n++){
+      fx=effects.property(n);
+      if(fx.name===name){
+        if(found) return false;
+        found=fx;
+      }
+    }
+    return found;
+  }
+  function motionTarget(job) {
+    // Adding effects invalidates cached handles inside the indexed Effect Parade.
+    if(!job.effectPath) return job.prop;
+    var p=job.layer.property("ADBE Effect Parade"),path=job.effectPath;
+    for(var i=path.length-1;i>0;i-=2){
+      p=p.property(path[i]);
+      if(!p || p.matchName!==path[i-1]) throw Error("motion-target");
+    }
+    return p;
+  }
+  function reserveMotionNames(job,key,lang,used) {
+    var base=job.label.replace(/["\\\x00-\x1f\u2028\u2029]/g,"").replace(/^\s+|\s+$/g,"").slice(0,12).replace(/[\ud800-\udbff]$/,"") || "Param";
+    var n=1,fx=job.layer.property("ADBE Effect Parade"),label,names,j;
+    do {
+      label=base+(n===1?"":" #"+n);
+      names=motionNames(key,lang,label);
+      if(job.scalar)names.pop();
+      for(j=0;j<names.length;j++) if(used[job.layer.index+":"+names[j]] || motionEffect(fx,names[j])!==null) break;
+      n++;
+    } while(j<names.length);
+    for(j=0;j<names.length;j++) used[job.layer.index+":"+names[j]]=true;
+    job.names=names;
+    job.source=controlSource(key,lang,label,job.scalar);
+  }
+  // Layer-only selection loops the visible source segment, independently for each layer.
+  function mediaSelection(layers){
+    for(var i=0;i<layers.length;i++){
+      var props=layers[i].selectedProperties;
+      for(var j=0;j<props.length;j++){
+        if(props[j].propertyType===PropertyType.PROPERTY && props[j].matchName!=="ADBE Time Remapping")return false;
+      }
+    }
+    return true;
+  }
+  function mediaControl(lang){
+    return "Nya "+motionLabels[lang][2]+" · "+motionLabels[lang][7];
+  }
+  function mediaSource(lang,range){
+    return [
+      "// NYAWORKS mediaLoop 1 "+lang+" "+range.join(","),
+      "var offset="+range[0]+", span="+range[1]+", speed="+range[2]+", frame="+range[3]+";",
+      "var elapsed=Math.max(0,time-thisLayer.inPoint)*speed;",
+      "var last=Math.max(0,span-frame);",
+      'var ping=thisLayer.effect("'+mediaControl(lang)+'")(1).value>0;',
+      "var period=ping ? 2*last : span;",
+      "var n=period>0 ? elapsed%period : 0;",
+      "if(period-n<0.0000001)n=0;",
+      "if(ping && n>last)n=period-n;",
+      "offset+Math.max(0,Math.min(last,n+0.0000001));"
+    ].join("\n");
+  }
+  function existingMedia(p){
+    if(!p || !p.expressionEnabled || p.expressionError)return null;
+    var text=p.expression.replace(/\r\n?/g,"\n");
+    var meta=/^\/\/ NYAWORKS mediaLoop 1 (zh-CN|zh-TW|en|ja|ko) ([0-9e+.,-]+)$/.exec(text.split("\n")[0]);
+    if(!meta)return null;
+    var range=meta[2].split(",");
+    if(range.length!==4)return null;
+    for(var i=0;i<4;i++){
+      range[i]=Number(range[i]);
+      if(!isFinite(range[i]) || (i===0?range[i]<0:range[i]<=0))return null;
+    }
+    return mediaSource(meta[1],range)===text ? {lang:meta[1],range:range} : null;
+  }
+  function mediaLoop(comp,token,params,language){
+    var layers=comp.selectedLayers,rows=[],jobs=[],identity=[],changed=[],started=false,restored=true;
+    var i,l,s,fx,parade,prop,job,lang,range,prior,existing,name,speed,offset,span,ctrl;
+    function fail(reason){return JSON.stringify({ok:false,reason:reason,layer:l?l.index:0});}
+    if(!layers.length)return fail("mediaSelect");
+    if(token!==undefined && !validMotion("loopMotion",params))return fail("invalid-selection");
+    try{
+      for(i=0;i<layers.length;i++){
+        l=layers[i];s=l.source;
+        if(l.locked)return fail("locked");
+        if(!s || !s.hasVideo || !(s.duration>0 && s.frameDuration>0) || (s.mainSource && s.mainSource.isStill) ||
+          !(l.stretch>0 && l.inPoint<comp.duration) || (!l.timeRemapEnabled && !l.canSetTimeRemapEnabled))return fail("mediaSelect");
+        existing=l.timeRemapEnabled ? existingMedia(l.property("ADBE Time Remapping")) : null;
+        if(l.timeRemapEnabled && !existing)return fail("mediaProtected");
+        lang=existing?existing.lang:resolveLayerLanguage(language);
+        name=mediaControl(lang);
+        parade=l.property("ADBE Effect Parade");
+        if(!parade)return fail("mediaSelect");
+        fx=motionEffect(parade,name);
+        prior=null;
+        if(existing){
+          if(!fx || fx.matchName!=="ADBE Checkbox Control")return fail("motionMissing");
+          ctrl=fx.property(1);
+          if(ctrl.numKeys || ctrl.expression)return fail("motionAnimated");
+          prior=[Number(ctrl.value)];
+          range=existing.range;
+          if(range[0]+range[1]>s.duration+0.00001)return fail("mediaProtected");
+        }else{
+          if(fx!==null || !parade.canAddProperty("ADBE Checkbox Control"))return fail("motionMissing");
+          speed=100/l.stretch;
+          offset=Math.max(0,(l.inPoint-l.startTime)*speed);
+          span=Math.min(s.duration-offset,(l.outPoint-l.inPoint)*speed);
+          if(!(span>s.frameDuration+0.000001))return fail("mediaSelect");
+          range=[offset,span,speed,s.frameDuration];
+        }
+        identity.push([l.id||l.index,s.id,s.duration,s.frameDuration,l.inPoint,l.outPoint,l.startTime,l.stretch,range,existing?lang:""]);
+        rows.push({index:l.index,name:l.name,property:"",keys:0,media:true,seconds:range[1]/range[2],
+          until:comp.duration-l.inPoint,prior:prior,linked:!!existing,fixed:false});
+        jobs.push({layer:l,end:l.outPoint,prior:prior,name:name,source:mediaSource(lang,range)});
+      }
+      var signature=JSON.stringify(["mediaLoop",comp.id,comp.duration,rows,identity]);
+      if(token===undefined){
+        motionReview={token:String(new Date().getTime())+"-"+(++motionSerial),signature:signature};
+        return JSON.stringify({ok:true,key:"universalLoop",compName:comp.name,token:motionReview.token,rows:rows});
+      }
+      if(!motionReview || motionReview.token!==token || motionReview.signature!==signature)return fail("stale");
+      motionReview=null;
+      for(i=0;i<jobs.length;i++){
+        job=jobs[i];l=job.layer;
+        if(job.prior && job.prior[0]===params[0] && Math.abs(l.outPoint-comp.duration)<0.000001)continue;
+        if(!started){app.beginUndoGroup("NYAWORKS mediaLoop");started=true;}
+        changed.push(job);
+        parade=l.property("ADBE Effect Parade");
+        if(!job.prior){
+          l.timeRemapEnabled=true;
+          fx=parade.addProperty("ADBE Checkbox Control");
+          job.index=fx.propertyIndex;
+          fx.name=job.name;
+          if(fx.name!==job.name)throw Error("media-name");
+        }else fx=motionEffect(parade,job.name);
+        fx.property(1).setValue(params[0]);
+        prop=l.property("ADBE Time Remapping");
+        if(!job.prior)prop.expression=job.source;
+        l.outPoint=comp.duration;
+        if(!existingMedia(prop) || Math.abs(l.outPoint-comp.duration)>0.00001 || Number(fx.property(1).value)!==params[0])throw Error("media-write");
+      }
+      return JSON.stringify({ok:true,count:changed.length});
+    }catch(e){
+      if(!started)return fail("mediaSelect");
+      for(i=changed.length-1;i>=0;i--){
+        job=changed[i];l=job.layer;
+        try{
+          parade=l.property("ADBE Effect Parade");
+          if(job.prior)motionEffect(parade,job.name).property(1).setValue(job.prior[0]);
+          else if(job.index)parade.property(job.index).remove();
+        }catch(controlError){restored=false;}
+        try{if(!job.prior && l.timeRemapEnabled)l.timeRemapEnabled=false;}catch(remapError){restored=false;}
+        try{l.outPoint=job.end;if(Math.abs(l.outPoint-job.end)>0.00001)restored=false;}catch(endError){restored=false;}
+      }
+      return fail(restored?"motionFailed":"partial");
+    }finally{if(started)app.endUndoGroup();}
+  }
+  // Snapshot the selected Bezier geometry and its enclosing vector transforms.
+  // The new layer inherits the source layer's animated 2D/3D transform by parenting.
+  function arrowTarget(layer){
+    var props=layer.selectedProperties,paths=[],i,p,group,seen={};
+    var root=layer.property("ADBE Root Vectors Group");
+    function findTrim(contents){
+      if(!contents)return null;
+      for(var n=1;n<=contents.numProperties;n++){
+        var item=contents.property(n);
+        if(item.matchName==="ADBE Vector Filter - Trim" && item.name==="Nya Draw")
+          return item.property("ADBE Vector Trim End");
+        if(item.matchName==="ADBE Vector Group"){
+          var child=findTrim(item.property("ADBE Vectors Group"));
+          if(child)return child;
+        }
+      }
+      return null;
+    }
+    var trim=findTrim(root);
+    if(trim)return {trim:trim};
+    for(i=0;i<props.length;i++){
+      p=props[i];
+      if(p.matchName==="ADBE Vector Shape - Group")p=p.property("ADBE Vector Shape");
+      if(p.matchName==="ADBE Mask Atom")p=p.property("ADBE Mask Shape");
+      if(p && (p.matchName==="ADBE Vector Shape" || p.matchName==="ADBE Mask Shape")){
+        // AE can return both a mask and its path as distinct wrappers.
+        var address=p.matchName+":"+p.propertyIndex;
+        for(var level=1;level<p.propertyDepth;level++)address+=":"+p.propertyGroup(level).propertyIndex;
+        if(!seen[address])paths.push(p);
+        seen[address]=true;
+      }
+    }
+    if(paths.length!==1)return null;
+    p=paths[0];
+    var shape=p.value,transforms=[],fields=["Anchor","Position","Scale","Skew","Skew Axis","Rotation"];
+    if(!shape || shape.vertices.length<2)return null;
+    for(i=1;i<p.propertyDepth;i++){
+      group=p.propertyGroup(i);
+      if(group.matchName!=="ADBE Vector Group")continue;
+      var tr=group.property("ADBE Vector Transform Group"),values={};
+      for(var n=0;n<fields.length;n++){
+        var id="ADBE Vector "+fields[n];
+        values[id]=tr.property(id).value;
+      }
+      transforms.unshift(values);
+    }
+    return {path:shape,transforms:transforms,name:p.name};
+  }
+  function addArrow(comp,job,created){
+    var source=job.layer,arrow=comp.layers.addShape(),info=job.arrow;
+    created.push(arrow);
+    arrow.name="Nya ↗ "+source.name;
+    arrow.threeDLayer=!!source.threeDLayer;
+    arrow.parent=source;
+    var tr=arrow.property("ADBE Transform Group"),zero=source.threeDLayer?[0,0,0]:[0,0];
+    tr.property("ADBE Anchor Point").setValue(zero);
+    tr.property("ADBE Position").setValue(zero);
+    tr.property("ADBE Scale").setValue(source.threeDLayer?[100,100,100]:[100,100]);
+    tr.property("ADBE Rotate Z").setValue(0);
+    if(source.threeDLayer){
+      tr.property("ADBE Orientation").setValue(zero);
+      tr.property("ADBE Rotate X").setValue(0);
+      tr.property("ADBE Rotate Y").setValue(0);
+    }
+    arrow.inPoint=source.inPoint;arrow.outPoint=source.outPoint;
+    var contents=arrow.property("ADBE Root Vectors Group"),parent="thisLayer";
+    for(var i=0;i<info.transforms.length;i++){
+      var group=contents.addProperty("ADBE Vector Group");
+      group.name="Nya Space "+(i+1);
+      tr=group.property("ADBE Vector Transform Group");
+      for(var id in info.transforms[i])if(info.transforms[i].hasOwnProperty(id))tr.property(id).setValue(info.transforms[i][id]);
+      parent+='.content("'+group.name+'")';
+      contents=group.property("ADBE Vectors Group");
+    }
+    contents.addProperty("ADBE Vector Group").name="Nya Shaft";
+    contents.addProperty("ADBE Vector Group").name="Nya Tip";
+    var line=contents.property("Nya Shaft").property("ADBE Vectors Group");
+    var path=line.addProperty("ADBE Vector Shape - Group");
+    path.name="Nya Route";
+    path.property("ADBE Vector Shape").setValue(info.path);
+    line.addProperty("ADBE Vector Graphic - Stroke").name="Nya Ink";
+    line.addProperty("ADBE Vector Graphic - Stroke").name="Nya Round";
+    line.addProperty("ADBE Vector Filter - Trim").name="Nya Draw";
+    var tip=contents.property("Nya Tip").property("ADBE Vectors Group");
+    tip.addProperty("ADBE Vector Shape - Group").name="Nya Head";
+    tip.addProperty("ADBE Vector Graphic - Fill").name="Nya Fill";
+    job.shaft=line;job.tip=tip;job.ref=parent+'.content("Nya Shaft")';
+    job.layer=arrow;job.prop=line.property("Nya Draw").property("ADBE Vector Trim End");
+  }
+  var arrowLines=[
+    [1,0,12,0],
+    [1,0,1,1],
+    [1,0,4,2],
+    [1,0,8,2],
+    [1,0,6,1.5,1,1.5],
+    [1,0,6,1.5,1,1.5,1,1.5],
+    [1,1,0.01,2],
+    [1,1,0.01,1.45],
+    [1,1,4,2],
+    [1,1,4,2,0.01,2],
+    [2.8,0,0.42,1],
+    [1,0,1,5,0.22,5],
+    [0.55,0,0.4,1.3,0.4,1.3,0.4,4]
+  ];
+  var arrowTips=[
+    [[0,0],[-1,0.52],[-1,-0.52]],
+    [[0,0],[-1,0.5],[-0.7,0],[-1,-0.5]],
+    [[0,0],[-0.6,0.58],[-0.89,0.58],[-0.3,0],[-0.89,-0.58],[-0.6,-0.58]],
+    [[0,0],[-0.6,0.5],[-0.94,0.5],[-0.34,0],[-0.94,-0.5],[-0.6,-0.5],[0,0],[-0.56,0],[-1.16,0.5],[-1.5,0.5],[-0.9,0],[-1.5,-0.5],[-1.16,-0.5],[-0.56,0]],
+    [[0,0],[-0.55,0.42],[-1,0.42],[-1,-0.42],[-0.55,-0.42]],
+    [[0,0],[-1,0.32],[-1,-0.32]],
+    [[0.98,0],[0.971,0.094],[0.943,0.184],[0.899,0.267],[0.839,0.339],[0.767,0.399],[0.684,0.443],[0.594,0.471],[0.5,0.48],[0.406,0.471],[0.316,0.443],[0.233,0.399],[0.161,0.339],[0.101,0.267],[0.057,0.184],[0.029,0.094],[0.02,0],[0.029,-0.094],[0.057,-0.184],[0.101,-0.267],[0.161,-0.339],[0.233,-0.399],[0.316,-0.443],[0.406,-0.471],[0.5,-0.48],[0.594,-0.471],[0.684,-0.443],[0.767,-0.399],[0.839,-0.339],[0.899,-0.267],[0.943,-0.184],[0.971,-0.094]],
+    [[0.98,0],[0.971,0.094],[0.943,0.184],[0.899,0.267],[0.839,0.339],[0.767,0.399],[0.684,0.443],[0.594,0.471],[0.5,0.48],[0.406,0.471],[0.316,0.443],[0.233,0.399],[0.161,0.339],[0.101,0.267],[0.057,0.184],[0.029,0.094],[0.02,0],[0.029,-0.094],[0.057,-0.184],[0.101,-0.267],[0.161,-0.339],[0.233,-0.399],[0.316,-0.443],[0.406,-0.471],[0.5,-0.48],[0.594,-0.471],[0.684,-0.443],[0.767,-0.399],[0.839,-0.339],[0.899,-0.267],[0.943,-0.184],[0.971,-0.094],[0.98,0],[0.81,0],[0.804,-0.06],[0.786,-0.119],[0.758,-0.172],[0.719,-0.219],[0.672,-0.258],[0.619,-0.286],[0.56,-0.304],[0.5,-0.31],[0.44,-0.304],[0.381,-0.286],[0.328,-0.258],[0.281,-0.219],[0.242,-0.172],[0.214,-0.119],[0.196,-0.06],[0.19,0],[0.196,0.06],[0.214,0.119],[0.242,0.172],[0.281,0.219],[0.328,0.258],[0.381,0.286],[0.44,0.304],[0.5,0.31],[0.56,0.304],[0.619,0.286],[0.672,0.258],[0.719,0.219],[0.758,0.172],[0.786,0.119],[0.804,0.06],[0.81,0]],
+    [[0,0],[0.5,-0.5],[1,0],[0.5,0.5]],
+    [[0,0],[0.5,-0.5],[1,0],[0.5,0.5],[0,0],[0.17,0],[0.5,0.33],[0.83,0],[0.5,-0.33],[0.17,0]],
+    [[0,-0.42],[0.84,-0.42],[0.84,0.42],[0,0.42]],
+    [[0,-0.6],[0.18,-0.6],[0.18,0.6],[0,0.6]],
+    [[0,0],[0,0],[0,0]]
+  ];
+  function linkArrow(job){
+    function bind(prop,expr){
+      prop.expression=expr;
+      if(!prop.expressionEnabled || prop.expressionError)throw Error("arrow-link");
+    }
+    var ref=job.ref;
+    var style='Math.max(0,Math.min(12,Math.round(thisLayer.effect("'+job.names[4]+'")(1).value)))';
+    var width='Math.max(.1,thisLayer.effect("'+job.names[2]+'")(1).value)';
+    function column(index){
+      var numbers=[];
+      for(var i=0;i<arrowLines.length;i++){
+        var line=arrowLines[i],n=index;
+        if(n>=2)n=2+(n-2)%(line.length-2);
+        numbers.push(line[n]);
+      }
+      return "["+numbers.join(",")+"]["+style+"]";
+    }
+    // Cap style is not animatable. Two strokes share the same path and ink.
+    for(var r=0;r<2;r++){
+      var stroke=job.shaft.property(r?"Nya Round":"Nya Ink");
+      var color=stroke.property("ADBE Vector Stroke Color");
+      if(r)bind(color,ref+'.content("Nya Ink").color;');
+      else color.setValue([1,1,1,1]);
+      stroke.property("ADBE Vector Stroke Line Cap").setValue(r+1);
+      bind(stroke.property("ADBE Vector Stroke Opacity"),column(1)+"==="+r+"?100:0;");
+      bind(stroke.property("ADBE Vector Stroke Width"),column(0)+"*"+width+";");
+      var dashes=stroke.property("ADBE Vector Stroke Dashes"),id;
+      for(var j=0;j<6;j++){
+        id="ADBE Vector Stroke "+(j%2?"Gap ":"Dash ")+(1+Math.floor(j/2));
+        dashes.addProperty(id);
+        bind(dashes.property(id),column(j+2)+"*"+width+";");
+      }
+    }
+    bind(job.tip.property("Nya Fill").property("ADBE Vector Fill Color"),ref+'.content("Nya Ink").color;');
+    bind(job.tip.property("Nya Head").property("ADBE Vector Shape"),[
+      'var route='+ref+'.content("Nya Route").path;',
+      'var u='+ref+'.content("Nya Draw").end/100;',
+      'var p=route.pointOnPath(u), d=route.tangentOnPath(u);',
+      'var s=u>0?Math.max(0,thisLayer.effect("'+job.names[3]+'")(1).value):0;',
+      'var index=Math.max(0,Math.min(12,Math.round(thisLayer.effect("'+job.names[5]+'")(1).value)));',
+      'var shape='+JSON.stringify(arrowTips)+'[index], pts=[];',
+      'for(var k=0;k<shape.length;k++){',
+      '  var x=shape[k][0]*s, y=shape[k][1]*s;',
+      '  pts.push([p[0]+x*d[0]-y*d[1],p[1]+x*d[1]+y*d[0]]);',
+      '}',
+      'createPath(pts,[],[],true);'
+    ].join("\n"));
+  }
+  function motionTool(key,token,params,language) {
+    var created=[],arrowInfo;
+    var comp=app.project && app.project.activeItem, rows=[], jobs=[], identity=[], i,j,k,layer,p,props,old,prior,path,depth;
+    var started=false,restored=true,job,count=0,changed=[],added=[],written=[],used={};
+    var type,fx,effects,control,names,linked,follow=key==="followMotion",mandatory=0,leader=0,step=0,markers;
+    var sizes={arrowMotion:6,typeMotion:3,numberMotion:5,fadeMotion:2,blinkMotion:4,bounceMotion:3,spinMotion:2,swingMotion:4,followMotion:3,elasticScale:4,universalLoop:3,stepMotion:1,markerTrigger:2,loopMotion:1,wiggle:2,overshoot:3};
+    function fail(code) {
+      return JSON.stringify({ok:false,reason:code,layer:layer?layer.index:0,property:p?p.name:""});
+    }
+    if(!comp || !(comp instanceof CompItem)) return fail("no-active-comp");
+    if(key==="universalLoop" && mediaSelection(comp.selectedLayers))return mediaLoop(comp,token,params,language);
+    if(token!==undefined && !validMotion(key,params)) return fail("invalid-selection");
+    try {
+      var targets=comp.selectedLayers;
+      for(i=0;i<targets.length;i++){
+        layer=targets[i];
+        if(key==="arrowMotion"){
+          if(layer.locked)return fail("locked");
+          arrowInfo=arrowTarget(layer);
+          if(!arrowInfo)return fail("arrowSelect");
+          if(!arrowInfo.trim){
+            var route=arrowInfo.path;
+            identity.push([layer.id||layer.index,layer.inPoint,layer.outPoint,layer.threeDLayer,route.vertices,route.inTangents,route.outTangents,route.closed,arrowInfo.transforms]);
+            rows.push({index:layer.index,name:layer.name,property:arrowInfo.name,keys:0,prior:null,linked:false,fixed:false,fps:1/comp.frameDuration});
+            jobs.push({layer:layer,arrow:arrowInfo,old:"",label:"↗",suffix:"",fixed:false,linked:false});
+            continue;
+          }
+          if(!linkedMotion(key,arrowInfo.trim.expression))return fail("motionProtected");
+          props=[arrowInfo.trim];
+        }else props=motionProps(key,layer);
+        for(j=0;j<props.length;j++){
+          p=props[j];
+          if(!p)return fail(key==="typeMotion" || key==="numberMotion" ? "textSelect":"motionUnsupported");
+          if(p.propertyType!==PropertyType.PROPERTY) continue;
+          if(follow && (layer.locked || (p.expression && !linkedMotion(key,p.expression)) || (p.isSeparationLeader && p.dimensionsSeparated))){
+            if(mandatory)return fail("followProtected");
+            mandatory=layer.index;
+            rows.push({index:layer.index,name:layer.name,property:p.name,keys:p.numKeys,prior:null,linked:false,fixed:false,sourceOnly:true});
+            identity.push([layer.id || layer.index,p.expression,layer.locked]);
+            continue;
+          }
+          if(layer.locked) return fail("locked");
+          if(!p.canSetExpression || (p.isSeparationLeader && p.dimensionsSeparated)) return fail("motionUnsupported");
+          markers=key==="markerTrigger"?layer.property("ADBE Marker"):null;
+          if(key==="markerTrigger" && (!markers || !markers.numKeys))return fail("markerMissing");
+          old=p.expression || "";
+          var parts=key==="elasticScale" ? scaleParts(layer,p) : {base:old,suffix:""};
+          if(parts.error)return fail(parts.error);
+          names=key==="elasticScale" ? parts.spring : (parts.base ? linkedMotion(key,parts.base) : null);
+          var upgrade=parts.upgrade;
+          linked=!!names;
+          prior=parts.base && !linked ? (parts.fixedPrior || ownMotion(key,parts.base)) : null;
+          if((parts.base && !prior && !linked) || (old && !p.expressionEnabled)) return fail("motionProtected");
+          var textMotion=key==="typeMotion" || key==="numberMotion";
+          if(textMotion && p.matchName!=="ADBE Text Document")return fail("textSelect");
+          if((key==="fadeMotion" || key==="blinkMotion") && p.matchName!=="ADBE Opacity")return fail("motionUnsupported");
+          var structured=textMotion || key==="universalLoop" && typeof PropertyValueType!=="undefined" &&
+            (p.propertyValueType===PropertyValueType.SHAPE || p.propertyValueType===PropertyValueType.TEXT_DOCUMENT);
+          var v=structured ? 0 : p.value;
+          if(typeof v!=="number") {
+            if(!v || !(v.length>=2 && v.length<=4)) return fail("motionUnsupported");
+            for(k=0;k<v.length;k++) if(typeof v[k]!=="number") return fail("motionUnsupported");
+          }
+          if((key==="loopMotion" || key==="universalLoop" || key==="stepMotion" ||
+             key==="markerTrigger" || key==="overshoot" || key==="bounceMotion") && p.numKeys<2) return fail("motionKeys");
+          if(key==="elasticScale" && p.matchName!=="ADBE Scale" && p.matchName!=="ADBE Vector Scale")return fail("motionUnsupported");
+          path=[p.matchName,p.propertyIndex];
+          for(depth=1;depth<p.propertyDepth;depth++){
+            var group=p.propertyGroup(depth);
+            path.push(group.matchName,group.propertyIndex);
+          }
+          var keys=[];
+          for(k=1;k<=p.numKeys;k++) keys.push([p.keyTime(k),structured ? p.matchName : p.keyValue(k)]);
+          effects=layer.property("ADBE Effect Parade");
+          var fixed=!effects || !effects.canAddProperty;
+          for(k=0;!fixed && k<sizes[key];k++)if(!effects.canAddProperty(motionControlType(key,k)))fixed=true;
+          if(follow && fixed && !linked){
+            if(mandatory)return fail("followProtected");
+            mandatory=layer.index;
+          }
+          if(linked) {
+            if(!effects) return fail("motionMissing");
+            prior=[];
+            if(upgrade && motionEffect(effects,upgrade.phase)!==null)return fail("motionProtected");
+            for(k=0;k<names.length;k++){
+              fx=motionEffect(effects,names[k]);
+              if(!fx || fx.matchName!==motionControlType(key,k) || used[layer.index+":"+names[k]]) return fail("motionMissing");
+              used[layer.index+":"+names[k]]=true;
+              control=fx.property(1);
+              if(control.numKeys || control.expression) return fail("motionAnimated");
+              var sliderValue=control.value;
+              if(upgrade && k===2){
+                upgrade.decay=sliderValue;
+                identity.push([upgrade.phase,sliderValue]);
+                sliderValue=0;
+              }
+              if((key==="arrowMotion" && k>=4) || (key==="swingMotion" && k===3))sliderValue=Math.round(sliderValue);
+              prior.push(sliderValue);
+            }
+            if(key==="swingMotion" && prior.length===3)prior.push(0);
+            if(!validMotion(key,prior))return fail("motionOutside");
+            fixed=false;
+          }
+          var sample=textMotion?String(p.valueAtTime(comp.time,true).text).slice(0,180):"";
+          if(graphicMotion(key))identity.push([sample,layer.inPoint,layer.outPoint,comp.frameDuration]);
+          identity.push([layer.id || layer.index,path,keys,old]);
+          rows.push({index:layer.index,name:layer.name,property:p.name,keys:p.numKeys,markers:markers?markers.numKeys:0,prior:prior,linked:linked,fixed:fixed,sourceOnly:follow && fixed,position:p.matchName==="ADBE Position",axes:typeof v==="number"?1:(!layer.threeDLayer && /^ADBE (Position|Scale|Anchor Point)$/.test(p.matchName)?2:v.length)});
+          if(graphicMotion(key)){
+            rows[rows.length-1].fps=1/comp.frameDuration;
+            rows[rows.length-1].sample=sample;
+          }
+          jobs.push({prop:p,old:old,suffix:parts.suffix,upgrade:upgrade,layer:layer,label:p.name,prior:prior,linked:linked,names:names,fixed:fixed,scalar:key==="swingMotion" && typeof v==="number",
+            effectPath:path[path.length-2]==="ADBE Effect Parade"?path.slice(0,-2):null});
+        }
+      }
+      if(follow && rows.length<2)return fail("followPair");
+      if(!jobs.length) return fail("motionSelect");
+      if(follow){
+        var available=false;
+        for(i=0;i<rows.length;i++)if(!rows[i].linked)available=true;
+        if(!available)return fail("followCycle");
+        rows.sort(function(a,b){return a.index-b.index;});
+        jobs.sort(function(a,b){return a.layer.index-b.layer.index;});
+      }
+      var signature=JSON.stringify([key,comp.id,rows,identity]);
+      if(token===undefined) {
+        motionReview={token:String(new Date().getTime())+"-"+(++motionSerial),signature:signature};
+        return JSON.stringify({ok:true,key:key,compName:comp.name,token:motionReview.token,rows:rows});
+      }
+      if(!motionReview || motionReview.token!==token || motionReview.signature!==signature) return fail("stale");
+      if(follow){
+        for(i=0;i<rows.length;i++)if(rows[i].index===params[0])leader=rows[i].index;
+        if(!leader || (mandatory && leader!==mandatory))return fail("followProtected");
+        for(i=jobs.length-1;i>=0;i--)if(jobs[i].layer.index===leader){
+          if(jobs[i].linked)return fail("followCycle");
+          jobs.splice(i,1);
+        }
+        if(!jobs.length || params[1]*jobs.length>100000)return fail("followPair");
+      }
+      for(i=0;i<rows.length;i++){
+        if((key==="universalLoop" && params[1]>rows[i].keys) ||
+           (key==="markerTrigger" && params[0]>rows[i].markers) ||
+           (key==="elasticScale" && params[3]>rows[i].axes))return fail("motionOutside");
+      }
+      motionReview=null;
+      // An unchanged bulk migration keeps the different settings of old expressions.
+      var interval=follow?params[1]:0,jobParams;
+      var preserve=!follow && jobs.length>1 && jobs[0].prior && jobs[0].prior.join(",")===params.join(",");
+      for(i=0;i<jobs.length;i++)if(!jobs[i].prior || (jobs[i].linked && !jobs[i].upgrade) || jobs[i].fixed)preserve=false;
+      for(i=0;i<jobs.length;i++){
+        job=jobs[i];
+        jobParams=params.slice(0);
+        if(preserve)jobParams=job.prior.slice(0);
+        if(follow)jobParams=[leader,interval*(++step),params[2]];
+        if(job.arrow){
+          if(!started){app.beginUndoGroup("NYAWORKS "+key);started=true;}
+          addArrow(comp,job,created);
+        }
+        if(job.fixed) job.source=motionSource(key,jobParams);
+        else if(!job.linked) reserveMotionNames(job,key,resolveLayerLanguage(language),used);
+        if(job.upgrade)job.source=job.upgrade.source+job.suffix;
+        else if(!job.linked)job.source+=job.suffix;
+        if(job.linked && !job.upgrade && job.prior.slice(0,job.names.length).join(",")===jobParams.slice(0,job.names.length).join(",")) continue;
+        if(job.fixed && job.old.replace(/\r\n?/g,"\n")===job.source) continue;
+        if(!started){app.beginUndoGroup("NYAWORKS "+key);started=true;}
+        layer=job.layer; p=job.prop;
+        effects=layer.property("ADBE Effect Parade");
+        if(!job.fixed) for(k=0;k<job.names.length;k++){
+          if(job.linked){
+            var rename=job.upgrade && k===2;
+            if(!rename && job.prior[k]===jobParams[k]) continue;
+            fx=motionEffect(effects,job.names[k]);
+            changed.push({layer:layer,index:fx.propertyIndex,name:job.names[k],old:rename?job.upgrade.decay:job.prior[k]});
+            if(rename){
+              fx.name=job.upgrade.phase;
+              if(fx.name!==job.upgrade.phase)throw Error("motion-name");
+            }
+          } else {
+            type=motionControlType(key,k);
+            fx=effects.addProperty(type);
+            added.push({layer:layer,index:fx.propertyIndex});
+            fx.name=job.names[k];
+            if(fx.name!==job.names[k]) throw Error("motion-name");
+          }
+          control=fx.property(1);
+          control.setValue(jobParams[k]);
+          if(Math.abs(control.value-jobParams[k])>0.00001*Math.max(1,jobParams[k]))throw Error("motion-value");
+        }
+        p=motionTarget(job);
+        if(!job.linked || job.upgrade){
+          written.push(job);
+          p.expression=job.source;
+          if(p.expression.replace(/\r\n?/g,"\n")!==job.source)throw Error("motion-source");
+        }
+        if(!p.expressionEnabled || p.expressionError) throw Error("motion-expression");
+        if(job.arrow)linkArrow(job);
+        count++;
+      }
+      return JSON.stringify({ok:true,count:count});
+    } catch(e) {
+      if(!started) return fail("motionUnsupported");
+      for(i=changed.length-1;i>=0;i--){
+        try {
+          var item=changed[i];
+          fx=item.layer.property("ADBE Effect Parade").property(item.index);
+          if(fx.name!==item.name)fx.name=item.name;
+          fx.property(1).setValue(item.old);
+          if(fx.name!==item.name || fx.property(1).value!==item.old)restored=false;
+        } catch(restoreValue){restored=false;}
+      }
+      for(i=written.length-1;i>=0;i--){
+        job=written[i];
+        try {
+          var target=motionTarget(job);
+          if(target.expression!==job.old)target.expression=job.old;
+          if(target.expression!==job.old || (!!job.old)!==!!target.expressionEnabled)restored=false;
+        } catch(restoreError){restored=false;}
+      }
+      for(i=added.length-1;i>=0;i--){
+        try {added[i].layer.property("ADBE Effect Parade").property(added[i].index).remove();}
+        catch(removeError){restored=false;}
+      }
+      for(i=created.length-1;i>=0;i--)try{created[i].remove();}catch(removeArrow){restored=false;}
+      return fail(restored?"motionFailed":"partial");
+    } finally {if(started) app.endUndoGroup();}
+  }
+
+  // Append an independently verifiable axis stage to an optional NYAWORKS spring.
+  function scaleNames(n) {
+    return ["Nya Scale X %","Nya Scale Y %","Nya Scale Z %"].slice(0,n);
+  }
+  function scaleSuffix(n) {
+    var names=scaleNames(n),body="\n// NYAWORKS separateDimensions "+n+"\nvar scaled=[result[0],result[1]];\n";
+    body+="if(result.length>2)scaled[2]=result[2];\n";
+    for(var i=0;i<n;i++)body+='if(scaled.length>'+i+')scaled['+i+']*=thisLayer.effect("'+names[i]+'")(1).value/100;\n';
+    return body+"scaled;";
+  }
+  function legacyFixedSpring(text,parts){
+    var params=text.split("\n")[0].split(" ")[3];
+    if(!params)return false;
+    params=params.split(",");
+    for(var i=0;i<params.length;i++)params[i]=Number(params[i]);
+    if(!validMotion("elasticScale",params) || params[2]<0.1 || params[2]>30)return false;
+    var body=extraMotionBody("elasticScale",params[0],params[1],params[2],params[3],true);
+    if(text!=="// NYAWORKS elasticScale "+params.join(",")+"\n"+wrappedExpression(body))return false;
+    params[2]=0;
+    parts.fixedPrior=params;
+    return true;
+  }
+  function scaleParts(layer,p) {
+    var text=(p.expression||"").replace(/\r\n?/g,"\n"),pos=text.indexOf("\n// NYAWORKS separateDimensions ");
+    var base=pos<0?text:text.slice(0,pos),suffix=pos<0?"":text.slice(pos),n=0,i,fx;
+    var effects=layer.property("ADBE Effect Parade");
+    if(text && !p.expressionEnabled)return {error:"motionProtected"};
+    if(suffix){
+      if(suffix===scaleSuffix(2))n=2;
+      else if(suffix===scaleSuffix(3))n=3;
+      else return {error:"motionProtected"};
+      if(base==="// NYAWORKS scale\nvar result=value;")base="";
+      else if(!base)return {error:"motionProtected"};
+      var names=scaleNames(n);
+      for(i=0;i<n;i++){
+        fx=effects && motionEffect(effects,names[i]);
+        if(!fx || fx.matchName!=="ADBE Slider Control")return {error:"motionMissing"};
+      }
+    }
+    var parts={base:base,suffix:suffix,axes:n};
+    if(base){
+      var spring=linkedMotion("elasticScale",base,parts);
+      if(!spring && !ownMotion("elasticScale",base) && !legacyFixedSpring(base,parts))return {error:"motionProtected"};
+      parts.spring=spring;
+      if(!spring)return parts;
+      for(i=0;i<spring.length;i++){
+        fx=effects && motionEffect(effects,spring[i]);
+        if(!fx || fx.matchName!==motionControlType("elasticScale",i))return {error:"motionMissing"};
+      }
+    }
+    return parts;
+  }
+
+  function separateTransformDimensions() {
+    var comp=app.project && app.project.activeItem,scales=[],positions=[],added=[],written=[],separated=[];
+    var i,j,layer,props,p,group,fx,parade,started=false,restored=true,found=false;
+    function fail(reason){return JSON.stringify({ok:false,reason:reason,count:0});}
+    if(!comp || !(comp instanceof CompItem))return fail("no-active-comp");
+    try{
+      var layers=comp.selectedLayers;
+      // Preflight every layer before touching native position interpolation.
+      for(i=0;i<layers.length;i++){
+        layer=layers[i];props=layer.selectedProperties;
+        if(layer.locked)return fail("locked");
+        var position=!props.length,scale=!props.length;
+        for(j=0;j<props.length;j++){
+          var id=props[j].matchName;
+          if(id==="ADBE Position" || id==="ADBE Position_0" || id==="ADBE Position_1" || id==="ADBE Position_2")position=true;
+          if(id==="ADBE Scale")scale=true;
+        }
+        if(!position && !scale)return fail("separateSelect");
+        group=layer.property("ADBE Transform Group");
+        if(position){
+          p=group.property("ADBE Position");
+          if(!p || !p.isSeparationLeader)return fail("motionUnsupported");
+          if(!p.dimensionsSeparated){
+            if(p.expression)return fail("motionProtected");
+            positions.push(p);
+          }
+          found=true;
+        }
+        if(scale){
+          p=group.property("ADBE Scale");
+          if(!p || !p.canSetExpression)return fail("motionUnsupported");
+          var parts=scaleParts(layer,p),axes=layer.threeDLayer?3:2;
+          if(parts.error)return fail(parts.error);
+          found=true;
+          if(parts.axes>=axes)continue;
+          parade=layer.property("ADBE Effect Parade");
+          if(!parade || !parade.canAddProperty("ADBE Slider Control"))return fail("motionUnsupported");
+          var names=scaleNames(axes);
+          for(j=parts.axes;j<axes;j++)if(motionEffect(parade,names[j])!==null)return fail("motionMissing");
+          scales.push({layer:layer,prop:p,old:p.expression||"",names:names,offset:parts.axes,
+            source:(parts.base || "// NYAWORKS scale\nvar result=value;")+scaleSuffix(axes)});
+        }
+      }
+      if(!found)return fail("separateSelect");
+      if(!scales.length && !positions.length)return JSON.stringify({ok:true,count:0});
+      app.beginUndoGroup("NYAWORKS separate dimensions");started=true;
+      for(i=0;i<scales.length;i++){
+        var job=scales[i];p=job.prop;
+        parade=job.layer.property("ADBE Effect Parade");
+        for(j=job.offset;j<job.names.length;j++){
+          fx=parade.addProperty("ADBE Slider Control");
+          added.push({layer:job.layer,index:fx.propertyIndex});
+          fx.name=job.names[j];fx.property(1).setValue(100);
+          if(fx.name!==job.names[j] || fx.property(1).value!==100)throw Error("separate-control");
+        }
+        written.push(job);
+        p.expression=job.source;
+        if(!p.expressionEnabled || p.expression.replace(/\r\n?/g,"\n")!==job.source || p.expressionError)throw Error("separate-expression");
+      }
+      for(i=0;i<positions.length;i++){
+        p=positions[i];p.dimensionsSeparated=true;
+        separated.push(p);
+        if(!p.dimensionsSeparated)throw Error("separate-position");
+      }
+      return JSON.stringify({ok:true,count:positions.length+scales.length});
+    }catch(e){
+      for(i=separated.length-1;i>=0;i--)try{separated[i].dimensionsSeparated=false;}catch(ignorePosition){restored=false;}
+      for(i=written.length-1;i>=0;i--)try{
+        p=written[i].prop;p.expression=written[i].old;
+        if(p.expression!==written[i].old)restored=false;
+      }catch(ignoreSource){restored=false;}
+      for(i=added.length-1;i>=0;i--)try{added[i].layer.property("ADBE Effect Parade").property(added[i].index).remove();}catch(ignoreEffect){restored=false;}
+      return fail(restored?"motionFailed":"partial");
+    }finally{if(started)app.endUndoGroup();}
+  }
+
+  // File resources, the manager and the library share the same source assignment contract.
+  function assignExpressionSource(property,source,enabled){
+    if(String(property.expression||"")!==source)property.expression=source;
+    if(!!property.expressionEnabled!==enabled)property.expressionEnabled=enabled;
+    if(String(property.expression||"").replace(/\r\n?/g,"\n")!==source.replace(/\r\n?/g,"\n") || !!property.expressionEnabled!==enabled)throw Error("expression-write");
+  }
+  var utilitySerial=0,utilityReviews={},utilityRecovery={},pathFocusStates={};
+  function utilityPath(prop){
+    var out=[],n=prop.propertyDepth||1,k,node;
+    for(k=0;k<n;k++){
+      node=k?prop.propertyGroup(k):prop;
+      out.unshift({index:node.propertyIndex,match:node.matchName,name:node.name});
+    }
+    return out;
+  }
+  function utilityResolve(layer,path){
+    var p=layer,i;
+    for(i=0;i<path.length;i++){
+      p=p.property(path[i].index);
+      if(!p || p.matchName!==path[i].match || p.name!==path[i].name)throw Error("stale");
+    }
+    return p;
+  }
+  function utilityPropertyLabel(path){
+    var names=[],i;
+    for(i=0;i<path.length;i++)names.push(path[i].name);
+    return names.join(" / ");
+  }
+  function utilityType(p){
+    var v=p.valueAtTime ? p.valueAtTime(0,true) : p.value;
+    if(p.matchName==="ADBE Text Document")return "text";
+    if(p.matchName==="ADBE Mask Shape" || p.matchName==="ADBE Vector Shape")return "path";
+    if(typeof v==="number" && isFinite(v))return "scalar";
+    if(v && typeof v.length==="number" && v.length>=2 && v.length<=4){
+      for(var i=0;i<v.length;i++)if(typeof v[i]!=="number" || !isFinite(v[i]))return "unsupported";
+      return v.length===4?"color":"vector";
+    }
+    return "unsupported";
+  }
+  // Punctuation is normalized only outside string, regex, template and comment tokens.
+  // Ambiguous slash syntax or ES6 templates are left for manual inspection.
+  function utilityPunctuation(text){
+    var map={"（":"(","）":")","，":",","；":";","：":":","［":"[","］":"]","｛":"{","｝":"}","＝":"=","＋":"+","－":"-","＊":"*","！":"!","＜":"<","＞":">"};
+    var out="",state="code",quote="",i,c,next,escaped=false,changed=false,positions=[];
+    if(text.indexOf(String.fromCharCode(96))>=0)return {code:text,positions:[],changed:false};
+    for(i=0;i<text.length;i++){
+      c=text.charAt(i);next=text.charAt(i+1);positions[i]=state==="code";
+      if(state==="line"){out+=c;if(c==="\n" || c==="\r")state="code";continue;}
+      if(state==="block"){out+=c;if(c==="*" && next==="/"){out+=next;positions[++i]=false;state="code";}continue;}
+      if(state==="string" || state==="regex"){
+        out+=c;
+        if(escaped)escaped=false;
+        else if(c==="\\")escaped=true;
+        else if(c===quote)state="code";
+        continue;
+      }
+      if(c==="/" && next==="/"){out+="//";positions[++i]=false;state="line";continue;}
+      if(c==="/" && next==="*"){out+="/*";positions[++i]=false;state="block";continue;}
+      if(c==='"' || c==="'"){state="string";quote=c;out+=c;continue;}
+      // A slash might begin a regexp. Leave the entire candidate untouched.
+      if(c==="/")return {code:text,positions:[],changed:false};
+      if(typeof map[c]==="string"){out+=map[c];changed=true;}else out+=c;
+    }
+    if(state==="string" || state==="block")return {code:text,positions:[],changed:false};
+    return {code:out,positions:positions,changed:changed};
+  }
+  function utilityRepairCandidate(layer,source){
+    var normalized=utilityPunctuation(source),code=normalized.code,rule=normalized.changed?"punctuation":"",matched=false;
+    var re=/(^|[^\w$.])(?:thisLayer\.)?effect\(\s*(["'])([^"'\\\r\n]+)\2\s*\)\(\s*(["'])(Slider|滑块|滑桿|スライダー|슬라이더|Checkbox|复选框|核取方塊|チェックボックス|체크박스|Angle|角度|角度制御|각도)\4\s*\)/g;
+    code=code.replace(re,function(all,prefix,q,name,q2,control,offset){
+      var start=offset+prefix.length;
+      if(!normalized.positions[start])return all;
+      var effects=layer.property("ADBE Effect Parade"),fx=effects && motionEffect(effects,name),match;
+      if(!fx || !fx.property(1))return all;
+      match=fx.matchName;
+      if(match!=="ADBE Slider Control" && match!=="ADBE Checkbox Control" && match!=="ADBE Angle Control")return all;
+      if(fx.property(1).matchName!==match+"-0001")return all;
+      if((/Slider|滑块|滑桿|スライダー|슬라이더/.test(control) && match!=="ADBE Slider Control") ||
+         (/Checkbox|复选框|核取方塊|チェックボックス|체크박스/.test(control) && match!=="ADBE Checkbox Control") ||
+         (/Angle|角度|각도/.test(control) && match!=="ADBE Angle Control"))return all;
+      matched=true;
+      return all.replace(/\(\s*["'][^"']+["']\s*\)$/, "(1)");
+    });
+    if(matched)rule=rule?rule+" reference":"reference";
+    return {candidate:code!==source?code:null,rule:rule||"manual"};
+  }
+  function utilitySampleTimes(comp){
+    var last=Math.max(0,comp.duration-comp.frameDuration),times=[0,last/3,2*last/3,last,Math.max(0,Math.min(last,comp.time))],out=[],i,j,found;
+    for(i=0;i<times.length;i++){
+      found=false;for(j=0;j<out.length;j++)if(Math.abs(out[j]-times[i])<.000001)found=true;
+      if(!found)out.push(times[i]);
+    }
+    return out.sort(function(a,b){return a-b;});
+  }
+  function utilityEvaluate(p,times){
+    var i,error="";
+    for(i=0;i<times.length;i++){
+      try{p.valueAtTime(times[i],false);if(p.expressionError)error=String(p.expressionError);}catch(e){error=String(e);}
+      if(error)break;
+    }
+    return error;
+  }
+  function utilitySpatial(p){
+    if(typeof PropertyValueType==="undefined" || p.propertyValueType===undefined)return !!p.isSpatial;
+    return p.propertyValueType===PropertyValueType.TwoD_SPATIAL || p.propertyValueType===PropertyValueType.ThreeD_SPATIAL;
+  }
+  function utilityKeySnapshot(p){
+    var out=[],k,a,bez=KeyframeInterpolationType.BEZIER;
+    for(k=1;k<=p.numKeys;k++){
+      a={time:p.keyTime(k),value:p.keyValue(k),incoming:p.keyInInterpolationType(k),outgoing:p.keyOutInterpolationType(k),selected:p.keySelected?p.keySelected(k):false};
+      if(a.incoming===bez || a.outgoing===bez){
+        a.easeIn=p.keyInTemporalEase(k);a.easeOut=p.keyOutTemporalEase(k);
+        a.auto=p.keyTemporalAutoBezier(k);a.continuous=p.keyTemporalContinuous(k);
+      }
+      if(utilitySpatial(p)){
+        a.tin=p.keyInSpatialTangent(k);a.tout=p.keyOutSpatialTangent(k);
+        a.spatialAuto=p.keySpatialAutoBezier(k);a.spatialContinuous=p.keySpatialContinuous(k);a.roving=p.keyRoving(k);
+      }
+      if(p.keyLabel)a.label=p.keyLabel(k);
+      out.push(a);
+    }
+    return out;
+  }
+  function utilityRestoreKeys(p,keys,base){
+    var k,a;
+    while(p.numKeys)p.removeKey(p.numKeys);
+    if(!keys.length)p.setValue(base);
+    for(k=0;k<keys.length;k++)p.setValueAtTime(keys[k].time,keys[k].value);
+    for(k=0;k<keys.length;k++){
+      a=keys[k];
+      p.setInterpolationTypeAtKey(k+1,a.incoming,a.outgoing);
+      if(a.easeIn){
+        p.setTemporalAutoBezierAtKey(k+1,false);p.setTemporalContinuousAtKey(k+1,false);
+        p.setTemporalEaseAtKey(k+1,a.easeIn,a.easeOut);
+        p.setInterpolationTypeAtKey(k+1,a.incoming,a.outgoing);
+        if(a.continuous)p.setTemporalContinuousAtKey(k+1,true);
+        if(a.auto)p.setTemporalAutoBezierAtKey(k+1,true);
+      }
+      if(a.tin){
+        p.setSpatialAutoBezierAtKey(k+1,false);p.setSpatialContinuousAtKey(k+1,false);
+        p.setSpatialTangentsAtKey(k+1,a.tin,a.tout);
+        if(a.spatialContinuous)p.setSpatialContinuousAtKey(k+1,true);
+        if(a.spatialAuto)p.setSpatialAutoBezierAtKey(k+1,true);
+        if(a.roving && k>0 && k<keys.length-1)p.setRovingAtKey(k+1,true);
+      }
+      if(a.label!==undefined)p.setLabelAtKey(k+1,a.label);
+      if(p.setSelectedAtKey)p.setSelectedAtKey(k+1,a.selected);
+    }
+  }
+  function utilityJobStamp(job,includeKeys){
+    var p=utilityResolve(job.layer,job.path),keys=[],i;
+    function value(v){
+      if(v && v.vertices)return [v.vertices,v.inTangents,v.outTangents,v.closed];
+      if(v && typeof v.text==="string")return [v.text,v.font,v.fontSize];
+      return v;
+    }
+    if(includeKeys){
+      var snapshot=utilityKeySnapshot(p),a,k,ein,eout;
+      for(i=0;i<snapshot.length;i++){
+        a=snapshot[i];ein=[];eout=[];
+        if(a.easeIn)for(k=0;k<a.easeIn.length;k++){ein.push([a.easeIn[k].speed,a.easeIn[k].influence]);eout.push([a.easeOut[k].speed,a.easeOut[k].influence]);}
+        keys.push([a.time,value(a.value),a.incoming,a.outgoing,ein,eout,a.auto,a.continuous,a.tin,a.tout,a.spatialAuto,a.spatialContinuous,a.roving,a.label]);
+      }
+    }
+    return JSON.stringify([job.layer.id||job.layer.index,job.layer.index,job.layer.name,job.path,job.layer.locked,String(p.expression||""),!!p.expressionEnabled,keys]);
+  }
+  function utilityTemplateSpec(id){
+    var specs={cycle:{key:"loopMotion",params:[0]},pingpong:{key:"loopMotion",params:[1]},wiggle:{key:"wiggle",params:[3,20]},sine:{key:"swingMotion",params:[1,20,0,0]},spin:{key:"spinMotion",params:[90,0]},step:{key:"stepMotion",params:[3]},fade:{key:"fadeMotion",params:[10,10]},counter:{key:"numberMotion",params:[0,100,25,0,0]}};
+    return Object.prototype.hasOwnProperty.call(specs,id)?specs[id]:null;
+  }
+  function utilityBuiltin(job,id,lang,sequence){
+    var p=utilityResolve(job.layer,job.path),spec=utilityTemplateSpec(id),names,params,source,types=[],i,body,path="thisProperty",val=utilityType(p);
+    var numeric=val==="scalar" || val==="vector" || val==="color";
+    if((id==="counter" && val!=="text") || (id!=="counter" && !numeric))throw Error("protected");
+    if((id==="cycle" || id==="pingpong" || id==="offset") && p.numKeys<2)throw Error("protected");
+    if(id==="breath" && p.matchName!=="ADBE Scale")throw Error("protected");
+    if(id==="spin" && !/^ADBE Rotate [XYZ]$/.test(p.matchName))throw Error("protected");
+    if(id==="fade" && !/Opacity$/.test(p.matchName))throw Error("protected");
+    var label="L"+new Date().getTime().toString(36)+"-"+String(sequence);
+    if(spec){
+      names=motionNames(spec.key,lang,label);params=spec.params.slice(0);
+      if(spec.key==="swingMotion" && val==="scalar")names.pop();
+      for(i=0;i<names.length;i++)types.push(motionControlType(spec.key,i));
+      source=controlSource(spec.key,lang,label,spec.key==="swingMotion" && val==="scalar");
+    }else{
+      names=[];params=[];
+      var controlLabels={
+        "zh-CN":["种子","幅度","频率 Hz","幅度 %","主层","延迟（帧）"],
+        "zh-TW":["種子","幅度","頻率 Hz","幅度 %","主層","延遲（格）"],
+        en:["Seed","Amount","Hz","Amount %","Leader","Delay frames"],
+        ja:["シード","振幅","周波数 Hz","振幅 %","追従先","遅延 (F)"],
+        ko:["시드","진폭","주파수 Hz","진폭 %","대상","지연 프레임"]
+      };
+      function control(name,value,type){
+        var keys=["Seed","Amount","Hz","Amount %","Leader","Delay frames"],labelIndex=0;
+        for(var ci=0;ci<keys.length;ci++)if(keys[ci]===name)labelIndex=ci;
+        var n="Nya Library "+label+" · "+controlLabels[lang][labelIndex];
+        names.push(n);params.push(value);types.push(type||"ADBE Slider Control");
+        return 'thisLayer.effect('+JSON.stringify(n)+')(1).value';
+      }
+      if(id==="offset")body='numKeys >= 2 && time > key(numKeys).time ? loopOut("offset") : value;';
+      else if(id==="random"){
+        var seed=control("Seed",1),amp=control("Amount",20);
+        body='seedRandom(index+Math.round('+seed+'),true);\n';
+        body+=val==="scalar"?'value+random(-Math.abs('+amp+'),Math.abs('+amp+'));':
+          'var result=[];for(var i=0;i<value.length;i++)result[i]=value[i]+random(-Math.abs('+amp+'),Math.abs('+amp+'));result;';
+      }else if(id==="breath"){
+        var hz=control("Hz",1),amount=control("Amount %",10);
+        body='value*(1+Math.sin((time-inPoint)*2*Math.PI*Math.max(0,'+hz+'))*'+amount+'/100);';
+      }else if(id==="delay"){
+        var leader=control("Leader",job.layer.index,"ADBE Layer Control"),delay=control("Delay frames",3),depth=job.path.length;
+        path="src";
+        for(i=0;i<depth;i++)path+='('+JSON.stringify(job.path[i].index)+')';
+        body='var src=thisLayer.effect('+JSON.stringify(names[0])+')(1);\nvar result=value;\n';
+        body+='if(src && src.index!==index){var target='+path+';result=target.valueAtTime(time-Math.max(0,'+delay+')*thisComp.frameDuration);}\nresult;';
+      }else throw Error("protected");
+      source="// NYAWORKS library "+id+"\n"+body;
+    }
+    return {source:source,names:names,params:params,types:types};
+  }
+  // Displays selected paths through AE selection, without changing render or global view switches.
+  function utilityFocus(comp,request){
+    var saved=pathFocusStates[comp.id],layers=comp.selectedLayers,original=[],paths=[],i,j,p,props,all=[];
+    function capture(){
+      var a=[],l,n;
+      for(n=1;n<=comp.numLayers;n++){
+        l=comp.layer(n);props=l.selectedProperties;
+        if(l.selected || props.length)a.push({layer:l,id:l.id||l.index,selected:!!l.selected,properties:Array.prototype.slice.call(props)});
+      }
+      return a;
+    }
+    function clear(){
+      var n,l,ps,k;
+      for(n=1;n<=comp.numLayers;n++){
+        l=comp.layer(n);ps=l.selectedProperties;
+        for(k=ps.length-1;k>=0;k--)ps[k].selected=false;
+        l.selected=false;
+      }
+    }
+    try{
+      if(saved && saved.comp===comp){
+        for(i=0;i<saved.items.length;i++)if((saved.items[i].layer.id||saved.items[i].layer.index)!==saved.items[i].id)return {ok:false,reason:"stale"};
+        clear();
+        for(i=0;i<saved.items.length;i++){
+          saved.items[i].layer.selected=saved.items[i].selected;
+          for(j=0;j<saved.items[i].properties.length;j++)saved.items[i].properties[j].selected=true;
+        }
+        delete pathFocusStates[comp.id];return {ok:true,count:saved.items.length,notice:"restored"};
+      }
+      for(i=0;i<layers.length;i++){
+        if(layers[i].locked)return {ok:false,reason:"locked"};
+        props=layers[i].selectedProperties;
+        for(j=0;j<props.length;j++){
+          p=props[j];
+          if(p.propertyType===PropertyType.PROPERTY && (p.matchName==="ADBE Mask Shape" || p.matchName==="ADBE Vector Shape" || p.matchName==="ADBE Position" || /^ADBE Position_[012]$/.test(p.matchName)))paths.push({layer:layers[i],prop:p});
+        }
+      }
+      if(!paths.length)return {ok:false,reason:"protected"};
+      original=capture();clear();
+      for(i=0;i<paths.length;i++){paths[i].layer.selected=true;paths[i].prop.selected=true;}
+      pathFocusStates[comp.id]={comp:comp,items:original};
+      return {ok:true,count:paths.length,notice:"focused"};
+    }catch(e){return {ok:false,reason:"utilityFailed"};}
+  }
+  function expressionUtility(key,encoded){
+    var request={},comp=app.project && app.project.activeItem,rows=[],jobs=[],times=[],scope="selection",i,j,p,l,path,code,error,type,candidate,stamp;
+    var review,record,items=[],picks=[],written=[],effectsAdded=[],started=false,recovery,notice="",restored=true;
+    function fail(reason){return JSON.stringify({ok:false,reason:reason});}
+    // Read only the explicit leaf properties, or the four unambiguous layer defaults.
+    // No sampling or expression evaluation on an unchanged background check.
+    var library=key==="expressionLibrary",layerOnly=false,selectionStamp="";
+    function librarySelection(){
+      var layers=comp?comp.selectedLayers:[],targets=[],selection=[],groups=[],explicit=false,k,n;
+      function add(layer,prop,autoFor){
+        if(!prop || prop.propertyType!==PropertyType.PROPERTY || !prop.canSetExpression || (prop.isSeparationLeader && prop.dimensionsSeparated))return;
+        var path=utilityPath(prop);
+        selection.push([layer.id||layer.index,path,prop.numKeys,String(prop.expression||""),!!prop.expressionEnabled,autoFor]);
+        targets.push({layer:layer,prop:prop,autoFor:autoFor});
+      }
+      function defaultProp(layer,group,name,id){
+        var prop=null;
+        try{if(group)prop=group.property(name);}catch(unsupported){}
+        if(prop && prop.matchName===name)add(layer,prop,id);
+      }
+      for(k=0;k<layers.length;k++){
+        var layer=layers[k],props=layer.selectedProperties;
+        selection.push([layer.id||layer.index,layer.index,layer.name,!!layer.locked,!!layer.threeDLayer,props.length]);
+        if(props.length)explicit=true;
+        groups.push(props);
+      }
+      layerOnly=layers.length>0 && !explicit;
+      for(k=0;k<layers.length;k++){
+        layer=layers[k];
+        if(explicit){
+          for(n=0;n<groups[k].length;n++)add(layer,groups[k][n],"");
+        }else{
+          var tr=layer.property("ADBE Transform Group");
+          defaultProp(layer,tr,"ADBE Scale","breath");
+          defaultProp(layer,tr,"ADBE Rotate Z","spin");
+          defaultProp(layer,tr,"ADBE Opacity","fade");
+          defaultProp(layer,layer.property("ADBE Text Properties"),"ADBE Text Document","counter");
+        }
+      }
+      selectionStamp=JSON.stringify(selection);
+      return targets;
+    }
+    function rememberJob(layer,prop,autoFor){
+      var path=utilityPath(prop),identity=String(layer.id||layer.index)+JSON.stringify(path),k;
+      for(k=0;k<jobs.length;k++)if(jobs[k].identity===identity)return;
+      var source=String(prop.expression||""),active=!!prop.expressionEnabled;
+      if(key!=="expressionLibrary" && !source)return;
+      var err=library?"":active?utilityEvaluate(prop,times):String(prop.expressionError||"");
+      var own=/^\/\/ NYAWORKS (\w+) fx1/.exec(source),names=own?linkedMotion(own[1],source):null;
+      if(names){
+        var group=layer.property("ADBE Effect Parade"),ni;
+        for(ni=0;ni<names.length;ni++)if(!group || !motionEffect(group,names[ni]))err="Missing NYAWORKS control · "+names[ni];
+      }
+      if((key==="locateExpressions" || key==="repairExpressions") && !err && active)return;
+      var fix=!library && err?utilityRepairCandidate(layer,source):{candidate:null,rule:"inactive"};
+      var job={layer:layer,prop:prop,path:path,identity:identity,code:source,enabled:active,autoFor:autoFor};
+      job.stamp=utilityJobStamp(job,key==="bakeExpressions");
+      jobs.push(job);
+      rows.push({index:layer.index,name:layer.name,property:utilityPropertyLabel(path),matchName:prop.matchName,keys:prop.numKeys,type:utilityType(prop),code:source,enabled:active,error:err,locked:!!layer.locked,candidate:fix.candidate,rule:layer.locked?"locked":fix.rule});
+      if(autoFor)rows[rows.length-1].autoFor=autoFor;
+    }
+    function walk(layer,group,depth){
+      if(depth>32)throw Error("range");
+      if(group.propertyType===PropertyType.PROPERTY){
+        if(group.canSetExpression && !(group.isSeparationLeader && group.dimensionsSeparated))rememberJob(layer,group);
+      }else for(var n=1;n<=group.numProperties;n++)walk(layer,group.property(n),depth+1);
+    }
+    function collect(targets){
+      var layers=[],props,k,n;
+      if(library){
+        targets=targets||librarySelection();
+        for(k=0;k<targets.length;k++)rememberJob(targets[k].layer,targets[k].prop,targets[k].autoFor);
+        return;
+      }
+      if(scope==="comp"){for(n=1;n<=comp.numLayers;n++)layers.push(comp.layer(n));}
+      else layers=comp.selectedLayers;
+      for(k=0;k<layers.length;k++){
+        props=layers[k].selectedProperties;
+        if(scope==="comp" || !props.length)walk(layers[k],layers[k],0);
+        else for(n=0;n<props.length;n++)walk(layers[k],props[n],0);
+      }
+    }
+    function output(){
+      var token=String(new Date().getTime())+"-"+(++utilitySerial);
+      utilityReviews[key]={token:token,comp:comp,jobs:jobs,scope:scope,rows:rows,times:times,selectionStamp:selectionStamp};
+      var fps=comp?1/comp.frameDuration:25,start=comp?Math.round(comp.workAreaStart*fps):0;
+      var end=comp?Math.min(Math.ceil(comp.duration*fps)-1,Math.round((comp.workAreaStart+comp.workAreaDuration)*fps)-1):0;
+      var r=comp && utilityRecovery[comp.id];
+      return JSON.stringify({ok:true,utility:true,key:key,token:token,layerOnly:layerOnly,compName:comp?comp.name:"",rows:rows,scope:scope,fps:fps,maxFrame:comp?Math.max(0,Math.ceil((comp.duration-.0000001)*fps)-1):0,start:isFinite(start)?start:0,end:isFinite(end)?Math.max(0,end):0,recoverable:r && r.comp===comp?r.items.length:0,sampleTimes:times,notice:notice});
+    }
+    try{
+      if(encoded!==undefined){if(typeof encoded!=="string" || encoded.length>200000)return fail("invalid-selection");request=JSON.parse(encoded);}
+      if(!request || typeof request!=="object")return fail("invalid-selection");
+      if(request.scope!==undefined && request.scope!=="selection" && request.scope!=="comp")return fail("invalid-selection");
+      scope=request.scope||"selection";
+      if(library && scope!=="selection")return fail("invalid-selection");
+      if(library && request.op==="sync"){
+        if(!(comp instanceof CompItem))comp=null;
+        var targets=librarySelection(),last=utilityReviews[key];
+        if(last && request.token===last.token && last.comp===comp && last.selectionStamp===selectionStamp)
+          return JSON.stringify({ok:true,unchanged:true,token:last.token});
+        if(comp)times=utilitySampleTimes(comp);
+        collect(targets);return output();
+      }
+      if(!comp || !(comp instanceof CompItem)){
+        comp=null;if(library && (!request.op || request.op==="scan")){librarySelection();return output();}
+        return fail("no-active-comp");
+      }
+      if(key==="isolatePaths")return JSON.stringify(utilityFocus(comp,request));
+      times=utilitySampleTimes(comp);
+      if(!request.op || request.op==="scan"){collect();return output();}
+      review=utilityReviews[key];
+      if(!review || review.token!==request.token || review.comp!==comp)return fail("stale");
+      if(library){
+        librarySelection();
+        if(selectionStamp!==review.selectionStamp)return fail("stale");
+      }
+      scope=review.scope;rows=review.rows;jobs=review.jobs;times=review.times;
+      if(request.op==="restore" && key==="bakeExpressions"){
+        recovery=utilityRecovery[comp.id];
+        if(!recovery || recovery.comp!==comp || !recovery.items.length)return fail("stale");
+        for(i=0;i<recovery.items.length;i++){
+          if(recovery.items[i].layer.locked || utilityJobStamp(recovery.items[i],true)!==recovery.items[i].bakedStamp)return fail("stale");
+        }
+        app.beginUndoGroup("NYAWORKS Restore Expressions");started=true;
+        for(i=0;i<recovery.items.length;i++){
+          var original=recovery.items[i];p=utilityResolve(original.layer,original.path);
+          written.push({layer:original.layer,path:original.path,keys:utilityKeySnapshot(p),base:p.valueAtTime(comp.time,true),code:String(p.expression||""),enabled:!!p.expressionEnabled});
+          utilityRestoreKeys(p,original.keys,original.base);p.expression=original.code;p.expressionEnabled=original.enabled;
+        }
+        delete utilityRecovery[comp.id];notice="restored";rows=[];jobs=[];collect();return output();
+      }
+      picks=request.picks;
+      if(Object.prototype.toString.call(picks)!=="[object Array]" || !picks.length)return fail("invalid-selection");
+      for(i=0;i<picks.length;i++){
+        j=picks[i];
+        if(typeof j!=="number" || j!==Math.floor(j) || j<0 || j>=jobs.length || (i && j<=picks[i-1]))return fail("invalid-selection");
+        var job=jobs[j];
+        if(utilityJobStamp(job,key==="bakeExpressions")!==job.stamp)return fail("stale");
+        if(job.layer.locked && request.op!=="locate")return fail("locked");
+        items.push(job);
+      }
+      if(request.op==="locate" && (key==="locateExpressions" || key==="repairExpressions")){
+        if(items.length!==1)return fail("invalid-selection");
+        var all=comp.selectedLayers;
+        for(i=all.length-1;i>=0;i--)all[i].selected=false;
+        comp.openInViewer();items[0].layer.selected=true;utilityResolve(items[0].layer,items[0].path).selected=true;
+        return JSON.stringify({ok:true,count:1,notice:"applied"});
+      }
+      if(request.op==="repair" && key==="repairExpressions"){
+        for(i=0;i<picks.length;i++)if(!rows[picks[i]].candidate || !rows[picks[i]].error)return fail("protected");
+        var successes=0;app.beginUndoGroup("NYAWORKS Repair Expressions");started=true;
+        for(i=0;i<items.length;i++){
+          p=utilityResolve(items[i].layer,items[i].path);var row=rows[picks[i]];
+          try{
+            assignExpressionSource(p,row.candidate,true);
+            error=utilityEvaluate(p,times);if(error || !p.expressionEnabled)throw Error(error||"disabled");
+            p.expressionEnabled=items[i].enabled;
+            successes++;row.status="repaired";row.error="";row.code=String(p.expression);row.candidate=null;row.enabled=items[i].enabled;items[i].code=row.code;
+          }catch(repairError){
+            p.expression=items[i].code;p.expressionEnabled=items[i].enabled;row.status="failed";
+          }
+          items[i].stamp=utilityJobStamp(items[i],false);
+        }
+        notice="partial";if(!successes)notice="failed";else if(successes===items.length)notice="repaired";return output();
+      }
+      if(request.op==="apply" && key==="expressionLibrary"){
+        var lang=resolveLayerLanguage(request.language),templates=["cycle","pingpong","offset","wiggle","random","sine","breath","spin","delay","step","fade","counter"];
+        var isTemplate=false;
+        for(i=0;i<templates.length;i++)if(request.template===templates[i])isTemplate=true;
+        if(request.template && !isTemplate)return fail("invalid-selection");
+        if(!isTemplate && (typeof request.code!=="string" || !/\S/.test(request.code) || request.code.length>100000))return fail("invalid-selection");
+        for(i=0;i<items.length;i++){
+          if(items[i].autoFor && items[i].autoFor!==request.template)return fail("protected");
+          if(items[i].code && request.overwrite!==true)return fail("protected");
+          if(!isTemplate && request.expectedType && request.expectedType!=="any" && request.expectedType!==utilityType(utilityResolve(items[i].layer,items[i].path)))return fail("protected");
+          items[i].builtin=isTemplate?utilityBuiltin(items[i],request.template,lang,utilitySerial*1000+i):null;
+        }
+        app.beginUndoGroup("NYAWORKS Expression Library");started=true;
+        for(i=0;i<items.length;i++){
+          var b=items[i].builtin;
+          written.push(items[i]);
+          if(b && b.names.length){
+            var fxGroup=items[i].layer.property("ADBE Effect Parade"),fx;
+            if(!fxGroup)throw Error("protected");
+            for(j=0;j<b.names.length;j++){
+              if(motionEffect(fxGroup,b.names[j])!==null)throw Error("protected");
+              fx=fxGroup.addProperty(b.types[j]);fx.name=b.names[j];
+              effectsAdded.push({layer:items[i].layer,name:b.names[j]});fx.property(1).setValue(b.params[j]);
+            }
+          }
+          p=utilityResolve(items[i].layer,items[i].path);assignExpressionSource(p,b?b.source:request.code,true);
+          error=utilityEvaluate(p,times);if(error || !p.expressionEnabled)throw Error(error||"expression");
+        }
+        notice="applied";rows=[];jobs=[];collect();return output();
+      }
+      if(request.op==="bake" && key==="bakeExpressions"){
+        var start=request.start,end=request.end,step=request.step,sampleFrames=[],f,total=0;
+        if(typeof start!=="number" || typeof end!=="number" || typeof step!=="number" || !isFinite(start+end+step) || start!==Math.floor(start) || end!==Math.floor(end) || step!==Math.floor(step) || start<0 || start>end || step<1 || end*comp.frameDuration>=comp.duration-.0000001)return fail("range");
+        for(f=start;f<=end;f+=step){sampleFrames.push(f);if(sampleFrames.length*items.length>10000)return fail("range");}
+        if(sampleFrames[sampleFrames.length-1]!==end)sampleFrames.push(end);
+        if(sampleFrames.length*items.length>10000)return fail("range");
+        recovery=utilityRecovery[comp.id];
+        for(i=0;i<items.length;i++){
+          p=utilityResolve(items[i].layer,items[i].path);
+          if(!p.expressionEnabled || utilityType(p)==="unsupported" || !p.canVaryOverTime)return fail("protected");
+          if(recovery && recovery.comp===comp)for(j=0;j<recovery.items.length;j++)if(recovery.items[j].identity===items[i].identity)return fail("protected");
+          items[i].keys=utilityKeySnapshot(p);items[i].base=p.valueAtTime(comp.time,true);items[i].values=[];
+          for(j=0;j<sampleFrames.length;j++){
+            items[i].values.push(p.valueAtTime(sampleFrames[j]*comp.frameDuration,false));
+            if(p.expressionError)throw Error("protected");
+          }
+        }
+        app.beginUndoGroup("NYAWORKS Bake Expressions");started=true;
+        for(i=0;i<items.length;i++){
+          p=utilityResolve(items[i].layer,items[i].path);written.push(items[i]);
+          p.expressionEnabled=false;
+          for(j=p.numKeys;j>=1;j--)if(p.keyTime(j)>=start*comp.frameDuration-.0000001 && p.keyTime(j)<=end*comp.frameDuration+.0000001)p.removeKey(j);
+          for(j=0;j<sampleFrames.length;j++){
+            p.setValueAtTime(sampleFrames[j]*comp.frameDuration,items[i].values[j]);
+            var k=p.nearestKeyIndex(sampleFrames[j]*comp.frameDuration),hold=rows[picks[i]].type==="text";
+            p.setInterpolationTypeAtKey(k,hold?KeyframeInterpolationType.HOLD:KeyframeInterpolationType.LINEAR,hold?KeyframeInterpolationType.HOLD:KeyframeInterpolationType.LINEAR);
+            if(utilitySpatial(p)){p.setSpatialAutoBezierAtKey(k,false);p.setSpatialContinuousAtKey(k,false);var z=[],zv=items[i].values[j];for(var zi=0;zi<zv.length;zi++)z.push(0);p.setSpatialTangentsAtKey(k,z,z);}
+          }
+          items[i].bakedStamp=utilityJobStamp(items[i],true);
+        }
+        utilityRecovery[comp.id]={comp:comp,items:recovery && recovery.comp===comp?recovery.items.concat(items):items};
+        notice="baked";rows=[];jobs=[];collect();return output();
+      }
+      return fail("invalid-selection");
+    }catch(e){
+      for(i=written.length-1;i>=0;i--){
+        try{
+          p=utilityResolve(written[i].layer,written[i].path);
+          if(written[i].keys)utilityRestoreKeys(p,written[i].keys,written[i].base);
+          p.expression=written[i].code;if(written[i].code)p.expressionEnabled=written[i].enabled;
+        }catch(rollback){restored=false;}
+      }
+      for(i=effectsAdded.length-1;i>=0;i--){
+        try{motionEffect(effectsAdded[i].layer.property("ADBE Effect Parade"),effectsAdded[i].name).remove();}catch(cleanup){restored=false;}
+      }
+      return fail(e && e.message==="stale"?"stale":e && e.message==="protected"?"protected":"utilityFailed");
+    }finally{if(started)app.endUndoGroup();}
+  }
+
+  // Keep expressions inside the host. CEP only sends reviewed row indices and a command.
+  var expressionClip=null, expressionReview=null, expressionSerial=0, expressionStates={};
+  function expressionManager(key,token,op,picks,immediate) {
+    var comp=app.project && app.project.activeItem, layer,p,i,j,rows=[],jobs=[],identity=[],updates=[],written=[];
+    var transfer=key==="transferExpressions",switching=key==="switchExpressions",started=false,rolledBack=true;
+    var record,saved=[],savedJobs=[],locked=false,restoring=switching && op==="restore";
+    var clip=transfer?expressionClip:null,selection,props,item,signature,code,on,job,skipped=0;
+    function fail(reason) {
+      return JSON.stringify({ok:false,reason:reason});
+    }
+    function done(n) {return JSON.stringify({ok:true,count:n,skipped:skipped});}
+    function pathOf(prop) {
+      var path=[],n=prop.propertyDepth||1,k,node;
+      for(k=0;k<n;k++){
+        node=k?prop.propertyGroup(k):prop;
+        path.unshift([node.propertyIndex,node.matchName,node.name]);
+      }
+      return JSON.stringify(path);
+    }
+    function describe(l,prop,prior) {
+      var source=String(prop.expression||""),active=!!prop.expressionEnabled,path=pathOf(prop);
+      if(!transfer && !prior && !source)return;
+      var type=String(prop.propertyValueType);
+      if(/^ADBE (Position|Scale|Anchor Point)$/.test(prop.matchName))type=l.threeDLayer?"3D":"2D";
+      var id=l.id||l.index;
+      var invalid=!!prior && (prior.id!==id || prior.path!==path || prior.code!==source || !prop.canSetExpression);
+      var label=prop.name;
+      if(prop.propertyDepth>1){
+        var parent=prop.propertyGroup(1);
+        if(parent && parent.matchName!=="ADBE Transform Group")label=parent.name+" / "+label;
+      }
+      var row={index:l.index,name:l.name,property:label,enabled:active,original:prior?prior.enabled:active,
+        sample:source.slice(0,240),compatible:!!clip && type===clip.type,invalid:invalid};
+      identity.push([id,path,type,source]);
+      rows.push(row);
+      jobs.push({id:id,layer:l,prop:prop,path:path,type:type,code:source,enabled:active,row:row});
+    }
+    function write(prop,text,enabled,verify){
+      assignExpressionSource(prop,text,enabled);
+      if(verify && enabled && prop.valueAtTime)prop.valueAtTime(comp.time,false);
+      if(String(prop.expression||"").replace(/\r\n?/g,"\n")!==text.replace(/\r\n?/g,"\n") ||
+         !!prop.expressionEnabled!==enabled || (verify && enabled && prop.expressionError))throw Error("expression");
+    }
+    if(!comp || !(comp instanceof CompItem))return fail("no-active-comp");
+    try{
+      record=switching && expressionStates[comp.id];
+      if(record && record.comp===comp){
+        // Never redirect an old snapshot to the current selection or a replacement property.
+        for(i=0;i<record.items.length;i++){
+          item=record.items[i];
+          try{
+            if(item.layer.locked)locked=true;
+            describe(item.layer,item.prop,item);
+          }catch(missing){
+            rows.push({index:item.row.index,name:item.row.name,property:item.row.property,enabled:false,
+              original:item.enabled,sample:"",compatible:false,invalid:true});
+            jobs.push(null);identity.push(null);
+          }
+        }
+        saved=rows;savedJobs=jobs;
+        rows=[];jobs=[];
+      }
+      selection=comp.selectedLayers;
+      if(key==="removeExpressions"){
+        if(!selection.length)return fail("invalid-selection");
+        var targets=cleanupPlan(comp,{mask:32},true);
+        for(i=0;i<targets.rows.length;i++){
+          var target=targets.rows[i];
+          identity.push([selection[i].id,selection[i].index,target.locked]);
+          skipped+=target.locked?1:target.skipped;
+        }
+        for(i=0;i<targets.jobs.length;i++){
+          item=targets.jobs[i];
+          describe(item.layer,item.prop,null);
+        }
+        if(immediate){
+          expressionReview=null;
+          if(!jobs.length)return done(0);
+          picks=[];
+          for(i=0;i<jobs.length;i++)picks.push(i);
+        }
+      }else for(i=0;i<selection.length;i++){
+        layer=selection[i];props=layer.selectedProperties;
+        if(layer.locked)return fail("locked");
+        for(j=0;j<props.length;j++){
+          p=props[j];
+          if(p.propertyType!==PropertyType.PROPERTY || !p.canSetExpression ||
+             (p.isSeparationLeader && p.dimensionsSeparated))continue;
+          describe(layer,p,null);
+        }
+      }
+      if(!rows.length && !saved.length)return fail(transfer?"exprSelect":"exprEmpty");
+      if(!immediate)signature=JSON.stringify([key,comp.id,saved,rows,identity,clip]);
+      if(!immediate && token===undefined){
+        expressionReview={token:String(new Date().getTime())+"-"+(++expressionSerial),signature:signature};
+        return JSON.stringify({ok:true,key:key,token:expressionReview.token,compName:comp.name,rows:rows,saved:saved,
+          clip:clip?{name:clip.name,property:clip.property,sample:clip.code.slice(0,240),enabled:clip.enabled}:null});
+      }
+      if(!immediate && (!expressionReview || expressionReview.token!==token || expressionReview.signature!==signature))return fail("stale");
+      if(restoring){
+        if(locked)return fail("locked");
+        rows=saved;jobs=savedJobs;
+      }
+      if(Object.prototype.toString.call(picks)!=="[object Array]" || picks.length<1 || picks.length>rows.length)return fail("invalid-selection");
+      var allowed=false;
+      if(transfer)allowed=op==="copy" || op==="paste" || op==="replace";
+      else if(switching)allowed=op==="enable" || op==="disable" || restoring;
+      else allowed=op==="remove";
+      if(!allowed)return fail("invalid-selection");
+      if(restoring && picks.length!==rows.length)return fail("invalid-selection");
+      for(i=0;i<picks.length;i++){
+        j=picks[i];
+        if(typeof j!=="number" || j!==Math.floor(j) || j<0 || j>=rows.length || (i && j<=picks[i-1]))return fail("invalid-selection");
+        if(rows[j].invalid)continue;
+        job=jobs[j];code=job.code;on=job.enabled;
+        if(op==="copy"){
+          if(picks.length!==1 || !code)return fail("invalid-selection");
+          expressionClip={name:job.row.name,property:job.row.property,type:job.type,code:code,enabled:on};
+          expressionReview=null;
+          return done(1);
+        }
+        if(transfer){
+          if(!clip || !job.row.compatible || (code && op!=="replace"))return fail("invalid-selection");
+          code=clip.code;on=clip.enabled;
+        }else{
+          if(op==="remove")code="";
+          on=restoring?job.row.original:op==="enable";
+        }
+        if(job.code!==code || job.enabled!==on)updates.push({job:job,code:code,enabled:on});
+      }
+      expressionReview=null;
+      if(updates.length){
+        app.beginUndoGroup("NYAWORKS · "+key);started=true;
+        for(i=0;i<updates.length;i++){
+          item=updates[i];written.push(item.job);
+          write(item.job.prop,item.code,item.enabled,true);
+        }
+      }
+      if(restoring)delete expressionStates[comp.id];
+      else if(switching && updates.length){
+        // Keep each checked property's first state until the user restores this comp.
+        var originals=[],seen={},prior;
+        for(i=0;i<savedJobs.length;i++){
+          prior=savedJobs[i];
+          if(!prior || saved[i].invalid)continue;
+          seen[prior.id+"|"+prior.path]=true;
+          originals.push(record.items[i]);
+        }
+        for(i=0;i<picks.length;i++){
+          job=jobs[picks[i]];
+          if(!seen[job.id+"|"+job.path])originals.push(job);
+        }
+        expressionStates[comp.id]={comp:comp,items:originals};
+      }
+      return done(updates.length);
+    }catch(error){
+      for(i=written.length-1;i>=0;i--){
+        job=written[i];
+        try{write(job.prop,job.code,job.enabled,false);}catch(restoreError){rolledBack=false;}
+      }
+      return fail(rolledBack?"exprFailed":"partial");
+    }finally{if(started)app.endUndoGroup();}
+  }
+
+  // Bits: effects, keys, masks, layer markers, static transforms, expressions.
+  var cleanupMasks={removeEffects:1,removeKeys:2,removeMasks:4,removeMarkers:8,resetTransforms:16,batchCleanup:0};
+  var cleanupReview=null,cleanupSerial=0;
+  function cleanupPlan(comp,options,quick){
+    var mask=options.mask,layers=comp.selectedLayers,rows=[],jobs=[],stamps=[],total=0;
+    var layer,row,i,j,props,seen;
+    function add(bit,label,job,n,stamp){
+      row.items.push({bit:bit,label:label,count:n});
+      jobs.push(job);
+      if(!quick)stamps.push(stamp);
+      total+=n;
+    }
+    function instances(bit,match){
+      var group=layer.property(match),n,p;
+      if(!group)return;
+      // Deleting from an indexed group invalidates sibling references. Resolve in reverse order.
+      for(n=group.numProperties;n>0;n--){
+        p=group.property(n);
+        if(bit===4 && p.locked){row.skipped++;continue;}
+        add(bit,p.name,{layer:layer,match:match,index:n},1,[n,p.matchName,p.name]);
+      }
+    }
+    function markers(){
+      var p=layer.property("ADBE Marker"),n,v,stamp=[],names=[];
+      if(!p || !p.numKeys)return;
+      for(n=1;n<=p.numKeys;n++){
+        v=p.keyValue(n);
+        stamp.push([p.keyTime(n),v.comment,v.duration,v.label]);
+        if(v.comment)names.push(v.comment);
+      }
+      add(8,names.join(" · "),{markers:p},p.numKeys,stamp);
+    }
+    function transforms(){
+      var n,p,before,next;
+      for(n=0;n<propertyNames.length;n++)if(options.fields&(1<<n)){
+        p=propertyLayer(layer)?transferProperty(layer,n):null;
+        if(!p || p.numKeys || p.expression){row.skipped++;continue;}
+        next=resetTransformValue(comp,layer,n);
+        if(next===null){row.skipped++;continue;}
+        before=p.value;
+        // AE can return an internal Z component even on a 2D layer.
+        if(n<3)before=[before[0],before[1]];
+        if(String(before)===String(next))continue;
+        add(16,p.name+"  "+String(before)+" → "+String(next),{prop:p,next:next},1,[n,before,next]);
+      }
+    }
+    function leaf(p,path){
+      var code=p.canSetExpression?String(p.expression||""):"",n,indices=[],stamp=[],value=null,label=utilityPropertyLabel(path);
+      if((mask&32) && code)add(32,label,{layer:layer,prop:p,clear:true},1,[path,code,!!p.expressionEnabled]);
+      if(!(mask&2) || !p.numKeys)return;
+      if(p.matchName==="ADBE Time Remapping" || p.canVaryOverTime===false){row.skipped++;return;}
+      for(n=1;n<=p.numKeys;n++){
+        if(!options.selectedOnly || p.keySelected(n))indices.push(n);
+        if(!quick)stamp.push(p.keyTime(n));
+      }
+      if(!indices.length)return;
+      try{
+        if(utilityType(p)==="unsupported"){row.skipped++;return;}
+        if(indices.length===p.numKeys)value=p.valueAtTime(comp.time,true);
+        if(typeof value==="undefined"){row.skipped++;return;}
+      }catch(unreadable){row.skipped++;return;}
+      add(2,label,{prop:p,indices:indices,value:value},indices.length,[path,stamp,indices,code]);
+    }
+    function walk(p,depth){
+      if(!p || p.matchName==="ADBE Marker")return;
+      if(depth>40)throw Error("range");
+      if(p.matchName==="ADBE Mask Atom" && p.locked){row.skipped++;return;}
+      if(p.propertyType===PropertyType.PROPERTY){
+        if((p.isSeparationLeader && p.dimensionsSeparated) || (!p.numKeys && !(mask&32)))return;
+        var path=utilityPath(p),id=JSON.stringify(path),k;
+        if(seen[id])return;
+        seen[id]=true;
+        for(k=0;k<path.length;k++){
+          if(path[k].match==="ADBE Mask Atom" && p.propertyGroup(path.length-1-k).locked){row.skipped++;return;}
+        }
+        leaf(p,path);
+      }else for(var n=1;n<=p.numProperties;n++)walk(p.property(n),depth+1);
+    }
+    for(i=0;i<layers.length;i++){
+      layer=layers[i];
+      row={index:layer.index,name:layer.name,locked:!!layer.locked,skipped:0,items:[]};
+      rows.push(row);
+      stamps.push([layer.id,layer.index,layer.name,row.locked]);
+      if(row.locked)continue;
+      seen={};
+      if(mask&34){
+        if(options.propertiesOnly){
+          props=layer.selectedProperties;
+          for(j=0;j<props.length;j++)if(props[j].propertyType===PropertyType.PROPERTY)walk(props[j],0);
+        }else{
+          for(j=1;j<=layer.numProperties;j++){
+            var group=layer.property(j);
+            // An effect or mask already scheduled for removal includes its children.
+            if(((mask&1) && group.matchName==="ADBE Effect Parade") || ((mask&4) && group.matchName==="ADBE Mask Parade"))continue;
+            walk(group,0);
+          }
+        }
+      }
+      if(mask&16)transforms();
+      if(mask&8)markers();
+      if(mask&1)instances(1,"ADBE Effect Parade");
+      if(mask&4)instances(4,"ADBE Mask Parade");
+    }
+    return {rows:rows,jobs:jobs,total:total,stamp:quick?null:JSON.stringify([app.project.revision,comp.id,comp.time,rows,stamps])};
+  }
+
+  function cleanupWrite(job){
+    var n,p=job.prop,group;
+    if(job.match){
+      group=job.layer.property(job.match);
+      n=group.numProperties;
+      group.property(job.index).remove();
+      if(group.numProperties!==n-1)throw Error("remove");
+    }else if(job.markers){
+      for(n=job.markers.numKeys;n>0;n--)job.markers.removeKey(n);
+      if(job.markers.numKeys)throw Error("markers");
+    }else if(job.clear)assignExpressionSource(p,"",false);
+    else if(job.indices){
+      var left=p.numKeys-job.indices.length;
+      for(n=job.indices.length-1;n>=0;n--)p.removeKey(job.indices[n]);
+      if(p.numKeys!==left)throw Error("keys");
+      if(!left)p.setValue(job.value);
+    }else p.setValue(job.next);
+  }
+
+  function cleanupTool(key,encoded){
+    var comp=app.project && app.project.activeItem,started=false,request,options,plan,token,i;
+    function fail(reason){return JSON.stringify({ok:false,reason:reason});}
+    function bits(value,max){return typeof value==="number" && value>=0 && value<=max && Math.floor(value)===value;}
+    try{
+      if(!comp || !(comp instanceof CompItem))return fail("no-active-comp");
+      if(!comp.selectedLayers.length)return fail("invalid-selection");
+      if(typeof encoded!=="string" || encoded.length>512)return fail("invalid-selection");
+      request=JSON.parse(encoded);
+      if(request.op==="scan"){
+        cleanupReview=null;
+        if(!bits(request.mask,63) || (key!=="batchCleanup" && request.mask!==cleanupMasks[key]) ||
+           !bits(request.fields,31) || typeof request.selectedOnly!=="boolean" ||
+           (request.propertiesOnly!==undefined && typeof request.propertiesOnly!=="boolean") ||
+           (key!=="removeKeys" && (request.selectedOnly || request.propertiesOnly)) ||
+           (request.selectedOnly && request.propertiesOnly===false))return fail("invalid-selection");
+        options={mask:request.mask,fields:request.fields,selectedOnly:request.selectedOnly,
+          propertiesOnly:key==="removeKeys" && request.propertiesOnly!==false};
+        plan=cleanupPlan(comp,options);
+        token=String(new Date().getTime())+"-"+(++cleanupSerial);
+        cleanupReview={key:key,token:token,comp:comp,options:options,stamp:plan.stamp};
+        return JSON.stringify({ok:true,cleanup:true,key:key,compName:comp.name,token:token,rows:plan.rows,total:plan.total,options:options});
+      }
+      if(request.op==="quick"){
+        // A single synchronous dispatch reads the live layer selection. Never accept a caller's mask.
+        if(key==="batchCleanup")return fail("invalid-selection");
+        for(var field in request)if(field!=="op")return fail("invalid-selection");
+        cleanupReview=null;
+        plan=cleanupPlan(comp,{mask:cleanupMasks[key],fields:31,selectedOnly:false,propertiesOnly:false},true);
+      }else{
+        if(request.op!=="apply" || request.confirm!==true)return fail("invalid-selection");
+        var previous=cleanupReview;
+        cleanupReview=null;
+        if(!previous || previous.key!==key || previous.token!==request.token || previous.comp!==comp)return fail("stale");
+        plan=cleanupPlan(comp,previous.options);
+        if(plan.stamp!==previous.stamp)return fail("stale");
+        if(!plan.total || request.total!==plan.total)return fail("invalid-selection");
+      }
+      var skipped=0;
+      for(i=0;i<plan.rows.length;i++)skipped+=plan.rows[i].locked?1:plan.rows[i].skipped;
+      if(!plan.total)return JSON.stringify({ok:true,count:0,skipped:skipped});
+      app.beginUndoGroup("NYAWORKS · Cleanup");
+      started=true;
+      for(i=0;i<plan.jobs.length;i++)cleanupWrite(plan.jobs[i]);
+      return JSON.stringify({ok:true,count:plan.total,skipped:skipped});
+    }catch(error){return fail(started?"partial":"cleanupScan");}
+    finally{if(started)app.endUndoGroup();}
+  }
+
+
   function runLayerTool(key, token, value, reverse) {
-    if(key==="alignEndKeys" || key==="spaceKeys" || key==="scaleKeys") {
-      if(arguments.length===1) return editAnimationKeys(key);
-      if(key==="scaleKeys" && arguments.length===4 && typeof token==="string" && /^\d+-\d+$/.test(token) &&
-         typeof value==="number" && isFinite(value) && value>=1 && value===Math.floor(value) && typeof reverse==="boolean")
-        return editAnimationKeys(key,null,{token:token,frames:value,end:reverse});
+    if(Object.prototype.hasOwnProperty.call(cleanupMasks,key)){
+      if(arguments.length!==2)return JSON.stringify({ok:false,reason:"invalid-selection"});
+      return cleanupTool(key,token);
+    }
+    if(key==="expressionLibrary" || key==="locateExpressions" || key==="repairExpressions" || key==="bakeExpressions" || key==="isolatePaths"){
+      if(arguments.length>2)return JSON.stringify({ok:false,reason:"invalid-selection"});
+      return expressionUtility(key,token);
+    }
+    if(key==="transferExpressions" || key==="switchExpressions" || key==="removeExpressions"){
+      if(key==="removeExpressions" && arguments.length===2 && token==="quick")return expressionManager(key,null,"remove",null,true);
+      if(arguments.length===1)return expressionManager(key);
+      if(arguments.length===4 && typeof token==="string")return expressionManager(key,token,value,reverse);
       return JSON.stringify({ok:false,reason:"invalid-selection"});
     }
-    if (arguments.length===1 && (key==="cloneKeys" || key==="copyKeys" || key==="pasteKeys" || key==="pasteInKeys" || key==="reverseKeys" || key==="pasteReversedKeys")) return editAnimationKeys(key);
+    if(key==="separateDimensions" && arguments.length===1)return separateTransformDimensions();
+    if(extraMotion(key) || key==="wiggle" || key==="overshoot" || key==="loopMotion") {
+      if(arguments.length===1) return motionTool(key);
+      if((arguments.length===3 || (arguments.length===4 && resolveLayerLanguage(reverse)===reverse)) && typeof token==="string") return motionTool(key,token,value,reverse);
+      return JSON.stringify({ok:false,reason:"invalid-selection"});
+    }
+    if(key==="valueKeys") {
+      if(arguments.length===1) return editAnimationKeys(key);
+      if(arguments.length===3 && typeof token==="string") return editAnimationKeys(key,value,token);
+      return JSON.stringify({ok:false,reason:"invalid-selection"});
+    }
+    if(key==="staggerKeys") {
+      if(arguments.length===1) return editAnimationKeys(key);
+      if((arguments.length===3 || (arguments.length===4 && reverse===true)) && typeof token==="string")
+        return editAnimationKeys(key,value,token,reverse);
+      return JSON.stringify({ok:false,reason:"invalid-selection"});
+    }
+    if (arguments.length===1 && (key==="spaceKeys" || key==="cloneKeys" || key==="copyKeys" || key==="pasteKeys" || key==="pasteInKeys" || key==="pasteOutKeys" || key==="pasteRelativeKeys" || key==="reverseKeys" || key==="pasteReversedKeys")) return editAnimationKeys(key);
     if(arguments.length===2) {
-      if(key==="copyKeys" && (token==="status" || token==="clear" || token==="ease" || token==="values")) return editAnimationKeys(token);
+      if(key==="copyKeys" && (token==="status" || token==="clear" || token==="ease" || token==="values" || token==="rhythm")) return editAnimationKeys(token);
       if(key==="cloneKeys" && token==="reverseClone") return editAnimationKeys(token);
       if(key==="curveKeys" && token==="read") return editAnimationKeys(token);
     }
@@ -7016,8 +9185,1387 @@
     }
   }
 
+  // Composition tools. Reviews and navigation history live in this Host session only.
+  var compTrail=[],compSerial=0;
+  // A selection probe must never create a review, inspect layer contents or render frames.
+  var selectionRoot=null,selectionSerial=0;
+  function compositionSelection(p,key){
+    var root=p.rootFolder,s=p.selection||[],ids=[],layers=[],active=p.activeItem,i,selected,same=false;
+    try{same=selectionRoot===root && (!root || selectionRoot.id===root.id);}catch(expired){}
+    if(!same){selectionRoot=root;selectionSerial++;}
+    for(i=0;i<s.length;i++)ids.push(s[i].id);
+    var crop=key==="autoCrop",settings=key==="compSize" || key==="compDuration" || key==="compFps";
+    if(crop && active instanceof CompItem && (!s.length || (s.length===1 && s[0]===active))){
+      selected=active.selectedLayers||[];
+      for(i=0;i<selected.length;i++)layers.push(selected[i].id||selected[i].index);
+    }
+    var fallback=!s.length || (crop && s.length===1 && s[0]===active) || (settings && s.length===1 && !(s[0] instanceof CompItem) && s[0].width);
+    return JSON.stringify([selectionSerial,ids,fallback && active instanceof CompItem?active.id:0,layers,
+      key==="compExport"?[p.file?p.file.fsName:"",p.dirty,!!(p.renderQueue && p.renderQueue.rendering)]:null]);
+  }
+  function compTargets(project) {
+    var selected=project.selection||[],comps=[],seen={},i,c;
+    for(i=0;i<selected.length;i++){
+      c=selected[i];
+      if(c instanceof CompItem && !seen[c.id]){seen[c.id]=true;comps.push(c);}
+    }
+    if(!selected.length && project.activeItem instanceof CompItem)comps.push(project.activeItem);
+    return {comps:comps,project:!!selected.length,skipped:selected.length?selected.length-comps.length:0};
+  }
+  function duplicateTargets(project) {
+    var c=project.activeItem,selected=c instanceof CompItem?c.selectedLayers:[],layers=[],comps=[],i,l;
+    // Capture layer objects before duplicate() changes indices and selection.
+    for(i=0;i<selected.length;i++){
+      l=selected[i];
+      if(l.source instanceof CompItem && !l.locked){layers.push(l);comps.push(l.source);}
+    }
+    if(layers.length)return {comps:comps,layers:layers,project:false,skipped:selected.length-layers.length};
+    if(selected.length && !(project.selection||[]).length)return {comps:[],layers:[],project:false};
+    return compTargets(project);
+  }
+
+  function independentCompCopies(project,targets) {
+    var used={},names={},created=[],roots=[],inserted=[],issues=0,started=false,clean=true,i,item;
+    var selection=targets.layers?project.activeItem.selectedLayers:project.selection||[];
+    function nextName(original){
+      var m=/^(.*?)(\d+)$/.exec(original),base,width,number,suffix,name;
+      if(m && m[2].length>10)m=null;
+      base=m?m[1]:original+" ";width=m?m[2].length:2;number=m?Number(m[2]):0;
+      do{
+        suffix=String(++number);while(suffix.length<width)suffix="0"+suffix;
+        name=base+suffix;
+      }while(used["$"+name]);
+      used["$"+name]=true;
+      return name;
+    }
+    // Only rewrite unambiguous literal calls inside copied expressions.
+    function relinkExpression(p,map){
+      var code=String(p.expression||""),enabled,positions,review=false,updated;
+      if(!/\bcomp\s*\(/.test(code))return;
+      enabled=!!p.expressionEnabled;
+      positions=utilityPunctuation(code).positions;
+      if(!positions.length){issues++;return;}
+      updated=code.replace(/\bcomp\s*\(\s*(?:(["'])([^"'\\\r\n]*)\1\s*\))?/g,function(all,q,name,offset){
+        if(!positions[offset])return all;
+        if(offset && /[.$\w]/.test(code.charAt(offset-1)))return all;
+        var id=names["$"+name];
+        if(!q || !id || !map[id]){review=true;return all;}
+        return "comp("+JSON.stringify(map[id].name)+")";
+      });
+      if(updated!==code){
+        try{
+          assignExpressionSource(p,updated,enabled);
+          if(enabled && p.expressionError)throw Error("expression");
+        }catch(writeError){
+          assignExpressionSource(p,code,enabled);review=true;
+        }
+      }
+      if(review)issues++;
+    }
+    function visitProperties(group,map){
+      var k,p;
+      for(k=1;k<=group.numProperties;k++){
+        p=group.property(k);
+        if(!p)continue;
+        if(p.propertyType===PropertyType.PROPERTY){
+          if(p.canSetExpression && !(p.isSeparationLeader && p.dimensionsSeparated))relinkExpression(p,map);
+        }else visitProperties(p,map);
+      }
+    }
+    function patchLayer(layer,map,source,outer){
+      var locked=layer.locked,oldName=layer.name;
+      if(locked)layer.locked=false;
+      try{
+        if(source instanceof CompItem){
+          var replacement=map[source.id];
+          if(!replacement || replacement===source)throw Error("missing copy");
+          layer.replaceSource(replacement,false);
+          if(layer.source!==replacement)throw Error("source mismatch");
+          // Keep internal layer names stable for thisComp.layer("...") lookups.
+          layer.name=outer?replacement.name:oldName;
+        }
+        if(layer.numProperties){
+          visitProperties(layer,map);
+        }
+      }finally{if(locked)layer.locked=true;}
+    }
+    function cloneTree(root,outer,rootName){
+      // A separate id map per requested root keeps independent variants separate.
+      var originals=[root],map={},seen={},k,j,src,copy,child,layer;
+      seen[root.id]=true;
+      for(k=0;k<originals.length;k++){
+        src=originals[k];
+        copy=src.duplicate();
+        if(!copy || copy===src || copy.id===src.id)throw Error("duplicate");
+        created.push(copy);
+        var name;
+        if(k===0 && rootName){
+          name=rootName;
+          var serial=1;
+          while(used["$"+name])name=rootName+"_"+(++serial);
+          used["$"+name]=true;
+        }else name=nextName(src.name);
+        copy.name=name;
+        if(copy.name!==name || copy.numLayers!==src.numLayers)throw Error("copy mismatch");
+        map[src.id]=copy;
+        for(j=1;j<=src.numLayers;j++){
+          child=src.layer(j).source;
+          if(child instanceof CompItem && !seen[child.id]){
+            seen[child.id]=true;originals.push(child);
+          }
+        }
+      }
+      for(k=originals.length-1;k>=0;k--){
+        src=originals[k];copy=map[src.id];
+        for(j=1;j<=src.numLayers;j++)patchLayer(copy.layer(j),map,src.layer(j).source,false);
+      }
+      if(outer){
+        layer=outer.duplicate();
+        if(!layer || layer===outer)throw Error("layer duplicate");
+        inserted.push(layer);
+        patchLayer(layer,map,root,true);
+      }
+      roots.push(map[root.id]);
+    }
+    function selectOnly(items){
+      var current=targets.layers?project.activeItem.selectedLayers:project.selection||[],j;
+      for(j=current.length-1;j>=0;j--)current[j].selected=false;
+      for(j=0;j<items.length;j++)items[j].selected=true;
+    }
+    try{
+      for(i=1;i<=project.numItems;i++){
+        item=project.item(i);used["$"+item.name]=true;
+        if(item instanceof CompItem)names["$"+item.name]=names["$"+item.name]===undefined?item.id:0;
+      }
+      if(!targets.capture){app.beginUndoGroup("NYAWORKS Deep Duplicate Compositions");started=true;}
+      for(i=0;i<targets.comps.length;i++)cloneTree(targets.comps[i],targets.layers && targets.layers[i],targets.rootNames && targets.rootNames[i]);
+      if(targets.capture){
+        for(i=0;i<created.length;i++)targets.capture.push(created[i]);
+        return {ok:true,root:roots[0],roots:roots,issues:issues};
+      }
+      selectOnly(targets.layers?inserted:roots);
+      return {ok:true,count:roots.length,name:roots.length===1?roots[0].name:"",skipped:targets.skipped,
+        total:created.length,issues:issues,notice:issues?"reviewLinks":"independent"};
+    }catch(error){
+      for(i=inserted.length-1;i>=0;i--)try{inserted[i].remove();}catch(layerError){clean=false;}
+      for(i=0;i<created.length;i++)try{created[i].remove();}catch(copyError){clean=false;}
+      try{selectOnly(selection);}catch(selectionError){clean=false;}
+      return {ok:false,reason:clean?"failed":"rollback"};
+    }finally{if(started)app.endUndoGroup();}
+  }
+  // Auto Crop. The panel measures decoded RGBA. Only this host owns temporary paths.
+  var cropFiles=[],cropSerial=0,cropIdentity=null,cropGeneration=0;
+  function clearCropFiles(){
+    var f,i,remaining=[];
+    for(i=0;i<cropFiles.length;i++){
+      f=new File(cropFiles[i].fsName);
+      try{if(f.exists && !f.remove())remaining.push(f);}catch(ignore){remaining.push(f);}
+    }
+    cropFiles=remaining;
+  }
+  // Layer.numProperties omits named groups such as Transform and Text.
+  function cropConstantGroup(group){
+    if(!group || !(group.numProperties>=0))return false;
+    for(var j=1;j<=group.numProperties;j++){
+      var prop=group.property(j);
+      if(!prop)return false;
+      if(prop.propertyType==PropertyType.PROPERTY){
+        if(prop.numKeys!=0 || prop.isTimeVarying || prop.expressionEnabled)return false;
+      }else if(!cropConstantGroup(prop))return false;
+    }
+    return true;
+  }
+  // Return one representative frame only when all visible contributions are
+  // constant and have the same active interval. Unknown sources stay on the full path.
+  function cropStaticFrame(comp,first,last,selected){
+    var keep={},j,l,start=-1,end=-1,a,b,group,src,fd=comp.frameDuration;
+    try{
+      if(selected)for(j=0;j<selected.length;j++)keep[selected[j]]=true;
+      for(j=1;j<=comp.numLayers;j++){
+        l=comp.layer(j);
+        if((selected && !keep[j]) || l.enabled===false)continue;
+        if(l.parent || l.hasTrackMatte || l.isTrackMatte || l.adjustmentLayer || l.timeRemapEnabled ||
+           l.property("ADBE Effect Parade").numProperties || l.property("ADBE Mask Parade").numProperties ||
+           l.property("ADBE Layer Styles").enabled)return -1;
+        if(l.matchName==="ADBE Text Layer"){
+          group=l.property("ADBE Text Properties");
+          if(group.property("ADBE Text Animators").numProperties || !cropConstantGroup(group))return -1;
+        }else{
+          src=l.source;
+          if(!src || src instanceof CompItem || src.useProxy || !src.mainSource || !src.mainSource.isStill)return -1;
+        }
+        if(!cropConstantGroup(l.property("ADBE Transform Group")))return -1;
+        a=Math.max(first,Math.ceil(l.inPoint/fd-0.00001));
+        b=Math.min(last,Math.ceil(l.outPoint/fd-0.00001));
+        if(!(a<b) || (start>=0 && (a!==start || b!==end)))return -1;
+        start=a;end=b;
+      }
+    }catch(unknownProperty){return -1;}
+    return start;
+  }
+  function cropSelection(project,req){
+    var active=project.activeItem,selected=project.selection||[],i,j,k,l,c,p,parents;
+    // Keep timeline crop when the same comp is selected in Project. A different comp or batch takes priority.
+    var layers=active instanceof CompItem && (!selected.length || (selected.length===1 && selected[0]===active))?active.selectedLayers:[];
+    var nested=0,scope=req.scope,rows=[],jobs=[],byId={},indices=[],refs=[],stamp=[],reason="",t;
+    function add(comp,instance){
+      var job=byId[comp.id];
+      if(!job){
+        job={comp:comp,selected:[],refs:[]};jobs.push(job);byId[comp.id]=job;
+      }
+      if(instance)job.selected.push(instance);
+    }
+    for(i=0;i<layers.length;i++){
+      indices.push(layers[i].index);
+      if(layers[i].source instanceof CompItem)nested++;
+    }
+    if(!layers.length)scope="all";
+    if(!scope || scope==="auto" || (scope==="source" && !nested)){
+      // A mixed selection defines one rectangle in the active comp. Never edit its nested sources.
+      scope=nested===layers.length?"source":"selected";
+    }
+    if(scope==="source"){
+      for(i=0;i<layers.length;i++)if(layers[i].source instanceof CompItem)add(layers[i].source,layers[i]);
+    }else if(layers.length){
+      add(active);
+    }else{
+      var targets=compTargets(project);
+      for(i=0;i<targets.comps.length;i++)add(targets.comps[i]);
+    }
+    if(!jobs.length)reason="noComp";
+    for(i=0;i<jobs.length;i++){
+      var job=jobs[i],blocked="",fd,first,last,frames;
+      c=job.comp;fd=c.frameDuration;
+      parents=c.usedIn||[];refs=[];
+      for(j=0;j<parents.length;j++){
+        p=parents[j];
+        for(k=1;k<=p.numLayers;k++){
+          l=p.layer(k);
+          if(l.source===c){job.refs.push(l);refs.push([p.id,l.id||k]);}
+        }
+      }
+      job.copy=!!job.selected.length && !req.shared && job.refs.length>job.selected.length;
+      job.affected=job.copy?job.selected:job.refs;
+      for(j=1;j<=c.numLayers;j++){
+        l=c.layer(j);
+        if(l.threeDLayer || (l.source instanceof CompItem && l.collapseTransformation) || !layerTransformProperty(l,"ADBE Position"))blocked="unsupported";
+        else if(!l.parent && !cropWritable(positionChannelsForCrop(l)))blocked="driven";
+      }
+      for(j=0;j<job.affected.length;j++){
+        l=job.affected[j];p=l.containingComp;
+        if(l.locked || l.threeDLayer || l.collapseTransformation || l.property("ADBE Mask Parade").numProperties ||
+           l.property("ADBE Effect Parade").numProperties || !cropWritable([layerTransformProperty(l,"ADBE Anchor Point")]))blocked="outer";
+        for(k=1;k<=p.numLayers;k++)if(p.layer(k).parent===l)blocked="outer";
+      }
+      frames=Math.max(1,Math.ceil(c.duration/fd-0.00001));
+      first=0;last=frames;
+      if(req.range==="work"){
+        first=Math.max(0,Math.floor(c.workAreaStart/fd+0.00001));
+        last=Math.min(frames,Math.ceil((c.workAreaStart+c.workAreaDuration)/fd-0.00001));
+      }else if(req.range==="frame"){
+        t=c.time;
+        for(j=0;j<job.selected.length;j++){
+          l=job.selected[j];
+          if(active.time<l.inPoint || active.time>=l.outPoint){blocked="outside";break;}
+          var mapped=l.timeRemapEnabled?l.property("ADBE Time Remapping").valueAtTime(active.time,false):
+            (active.time-l.startTime)*100/l.stretch+(l.stretch<0?c.duration:0);
+          if(j && Math.floor(t/fd+0.00001)!==Math.floor(mapped/fd+0.00001))blocked="different";
+          t=mapped;
+        }
+        first=Math.max(0,Math.min(frames-1,Math.floor(t/fd+0.00001)));last=first+1;
+      }
+      if(last<=first)blocked="outside";
+      if(c.resolutionFactor && (c.resolutionFactor[0]!==1 || c.resolutionFactor[1]!==1))job.full=true;
+      job.row={id:c.id,name:c.name,width:c.width,height:c.height,first:first,frames:last-first,
+        refs:refs.length,instances:job.selected.length,copy:job.copy,blocked:blocked};
+      if(!blocked && (job.row.frames>1 || req.range==="frame")){
+        var sample=cropStaticFrame(c,first,last,scope==="selected"?indices:null);
+        if(sample>=0){
+          job.row.staticContent=true;
+          job.row.first=sample;
+          job.row.frames=1;
+        }
+      }
+      rows.push(job.row);stamp.push(refs);
+    }
+    if(jobs.length && cropIdentity!==jobs[0].comp){cropIdentity=jobs[0].comp;cropGeneration++;}
+    return {jobs:jobs,indices:indices,info:{ok:true,kind:"crop",rows:rows,scope:scope,project:!layers.length && !!(project.selection||[]).length,nested:nested,layers:layers.length,reason:reason,
+      token:JSON.stringify([cropGeneration,project.revision,active && active.id,indices,scope,req.range,rows,stamp])}};
+  }
+  function cropWritable(props){
+    for(var i=0;i<props.length;i++)if(!props[i] || props[i].expressionEnabled || props[i].expression)return false;
+    return true;
+  }
+  function savePreviewFrames(c,first,limit){
+    var files=[],urls=[],j,f,start,ready;
+    for(j=0;j<limit;j++){
+      f=new File(Folder.temp.fsName+"/nyaworks-crop-"+new Date().getTime()+"-"+(++cropSerial)+"-"+Math.floor(Math.random()*100000000)+".png");
+      if(f.exists)throw Error("collision");
+      files.push(f);cropFiles.push(f);urls.push(f.fsName);
+      c.saveFrameToPng((first+j)*c.frameDuration,f);
+    }
+    // saveFrameToPng returns before the encoder finishes. Require the PNG end marker.
+    start=new Date().getTime();
+    for(j=0;j<files.length;j++){
+      ready=false;
+      while(!ready){
+        f=new File(urls[j]);
+        if(f.exists && f.length>=12){
+          f.encoding="BINARY";
+          if(f.open("r")){
+            try{f.encoding="BINARY";f.seek(f.length-8,0);ready=f.read(4)==="IEND";}finally{f.close();}
+          }
+        }
+        if(!ready){
+          if(new Date().getTime()-start>10000)throw Error("timeout");
+          $.sleep(10);
+        }
+      }
+    }
+    return urls;
+  }
+  function renderCropFrames(project,req,state){
+    var job=state.jobs[req.index],temp=null,urls=[],j,c,keep={},l,sel=project.selection||[];
+    if(!job || job.row.blocked || !(req.frame>=0 && req.frame<job.row.frames && req.frame===Math.floor(req.frame)))return {ok:false,reason:"invalid"};
+    c=job.comp;
+    var limit=Math.min(job.row.frames-req.frame,Math.max(1,Math.min(6,Math.floor(10000000/(c.width*c.height)))));
+    var group=false;
+    try{
+      // Isolate a subset on a disposable duplicate. Never change switches on the user's layers.
+      if((state.info.scope==="selected" && state.indices.length<c.numLayers) || job.full){
+        app.beginUndoGroup("NYAWORKS Crop Preview");group=true;
+        temp=c.duplicate();c=temp;
+        if(job.full)c.resolutionFactor=[1,1];
+        if(state.info.scope==="selected"){
+          for(j=0;j<state.indices.length;j++)keep[state.indices[j]]=true;
+          for(j=1;j<=c.numLayers;j++){
+            l=c.layer(j);
+            if(!keep[j] && l.enabled){if(l.locked)l.locked=false;l.enabled=false;}
+          }
+        }
+      }
+      urls=savePreviewFrames(c,job.row.first+req.frame,limit);
+    }catch(e){clearCropFiles();return {ok:false,reason:"render"};}
+    finally{
+      try{
+        if(temp){temp.remove();for(j=0;j<sel.length;j++)if(!sel[j].selected)sel[j].selected=true;}
+      }finally{if(group)app.endUndoGroup();}
+    }
+    var after=cropSelection(project,req).info;
+    if(JSON.stringify(after.rows)!==JSON.stringify(state.info.rows) || after.scope!==state.info.scope)return {ok:false,reason:"stale"};
+    return {ok:true,kind:"cropFrames",token:after.token,paths:urls};
+  }
+  function applyCrop(project,state,rects){
+    var jobs=state.jobs,changes=[],undo=[],created=[],begun=false,i,j,job,r,count=0,clean=true;
+    if(!rects || rects.length!==jobs.length)return {ok:false,reason:"invalid"};
+    for(i=0;i<jobs.length;i++){
+      job=jobs[i];r=rects[i];
+      if(r===null)continue;
+      if(!r || job.row.blocked)return {ok:false,reason:"invalid"};
+      var values=[r.x,r.y,r.width,r.height];
+      for(j=0;j<4;j++)if(typeof values[j]!=="number" || !isFinite(values[j]) || Math.floor(values[j])!==values[j] || Math.abs(values[j])>30000)return {ok:false,reason:"invalid"};
+      if(r.width<4 || r.height<4 || r.x>=job.comp.width || r.y>=job.comp.height || r.x+r.width<=0 || r.y+r.height<=0)return {ok:false,reason:"invalid"};
+      if(r.x || r.y || r.width!==job.comp.width || r.height!==job.comp.height){job.rect=r;changes.push(job);}
+    }
+    if(!changes.length)return {ok:false,reason:"same"};
+    function move(layer,dx,dy){
+      if(!dx && !dy)return;
+      var locked=layer.locked,props=positionChannelsForCrop(layer);
+      if(locked)layer.locked=false;
+      try{
+        for(var a=0;a<props.length;a++){
+          var prop=props[a],n=prop.numKeys,old=[],k;
+          if(n)for(k=1;k<=n;k++)old.push(prop.keyValue(k));else old.push(prop.value);
+          undo.push({layer:layer,anchor:false,channel:a,n:n,old:old});
+          if(!shiftPropertyForCrop(prop,a?dy:dx,props.length===1?dy:undefined))throw Error("transform");
+        }
+      }finally{if(locked)layer.locked=true;}
+    }
+    // AE scales anchor coordinates when a source is resized or replaced.
+    // Snapshot first, then set absolute coordinates after all source changes.
+    function captureAnchor(layer){
+      var p=layerTransformProperty(layer,"ADBE Anchor Point"),old=[],k,n=p.numKeys;
+      if(n)for(k=1;k<=n;k++)old.push(p.keyValue(k));else old.push(p.value);
+      var entry={layer:layer,anchor:true,old:old,n:n};
+      undo.push(entry);return entry;
+    }
+    function writeAnchor(entry,r){
+      var p=layerTransformProperty(entry.layer,"ADBE Anchor Point"),k,v;
+      for(k=0;k<entry.old.length;k++){
+        v=entry.old[k].slice(0);v[0]-=r.x;v[1]-=r.y;
+        if(entry.n)p.setValueAtKey(k+1,v);else p.setValue(v);
+      }
+    }
+    function restore(entry){
+      var l=entry.layer,k,p,locked;
+      if(entry.comp){entry.comp.width=entry.width;entry.comp.height=entry.height;return;}
+      if(entry.source){l.replaceSource(entry.source,false);if(l.name!==entry.name)l.name=entry.name;return;}
+      locked=l.locked;if(locked)l.locked=false;
+      try{
+        p=entry.anchor?layerTransformProperty(l,"ADBE Anchor Point"):positionChannelsForCrop(l)[entry.channel];
+        if(entry.n)for(k=1;k<=entry.n;k++)p.setValueAtKey(k,entry.old[k-1]);else p.setValue(entry.old[0]);
+      }finally{if(locked)l.locked=true;}
+    }
+    try{
+      app.beginUndoGroup("NYAWORKS Auto Crop");begun=true;
+      for(i=0;i<changes.length;i++){
+        job=changes[i];r=job.rect;
+        var c=job.comp,l,clone;
+        if(job.copy){
+          clone=independentCompCopies(project,{comps:[c],capture:created});
+          if(!clone.ok)throw Error("copy");
+          c=clone.root;
+        }
+        for(j=1;j<=c.numLayers;j++){
+          l=c.layer(j);
+          if(!l.parent)move(l,r.x,r.y);
+        }
+        var anchors=[];
+        for(j=0;j<job.affected.length;j++)anchors.push(captureAnchor(job.affected[j]));
+        undo.push({comp:c,width:c.width,height:c.height});
+        c.width=r.width;c.height=r.height;
+        if(c.width!==r.width || c.height!==r.height)throw Error("size");
+        for(j=0;j<job.affected.length;j++){
+          l=job.affected[j];
+          if(job.copy){
+            var oldName=l.name;
+            undo.push({layer:l,source:job.comp,name:oldName});
+            l.replaceSource(c,false);
+            if(l.name!==oldName)l.name=oldName;
+          }
+          writeAnchor(anchors[j],r);
+        }
+        count++;
+      }
+      return {ok:true,kind:"cropped",count:count};
+    }catch(e){
+      for(i=undo.length-1;i>=0;i--)try{restore(undo[i]);}catch(bad){clean=false;}
+      for(i=0;i<created.length;i++)try{created[i].remove();}catch(badCopy){clean=false;}
+      return {ok:false,reason:clean?"failed":"rollback"};
+    }finally{if(begun)app.endUndoGroup();}
+  }
+  function autoCrop(project,req){
+    if(req.op==="clear"){clearCropFiles();return {ok:true,kind:"cleared"};}
+    if(!/^(auto|source|selected|all)$/.test(req.scope) || !/^(frame|work|full)$/.test(req.range))return {ok:false,reason:"invalid"};
+    if(req.op==="inspect" && cropFiles.length)clearCropFiles();
+    var state=cropSelection(project,req);
+    if(req.op==="inspect"){state.info.selection=compositionSelection(project,"autoCrop");return state.info;}
+    if(!state.jobs.length || req.token!==state.info.token)return {ok:false,reason:"stale"};
+    if(req.op==="render")return renderCropFrames(project,req,state);
+    if(req.op==="crop")return applyCrop(project,state,req.rects);
+    return {ok:false,reason:"invalid"};
+  }
+  function compRows(targets) {
+    var rows=[],i,j,c,l,layers;
+    for(i=0;i<targets.comps.length;i++){
+      c=targets.comps[i];layers=[];
+      for(j=1;j<=c.numLayers;j++){
+        l=c.layer(j);
+        layers.push({index:j,id:l.id||j,name:l.name,end:l.outPoint});
+      }
+      rows.push({id:c.id,name:c.name,frame:c.frameDuration,seconds:c.duration,layers:layers});
+    }
+    return rows;
+  }
+  function compSetRange(c,start,length){
+    // AE can swap the range endpoints if the new start passes the old end.
+    // Set the end from zero first, then move the start and reassert the length.
+    var epsilon=c.frameDuration/100;
+    if(Math.abs(c.workAreaStart-start)<epsilon && Math.abs(c.workAreaDuration-length)<epsilon)return;
+    c.workAreaStart=0;
+    c.workAreaDuration=Math.min(c.duration,start+length);
+    c.workAreaStart=start;
+    c.workAreaDuration=length;
+    if(Math.abs(c.workAreaStart-start)>epsilon || Math.abs(c.workAreaDuration-length)>epsilon)throw Error("range");
+  }
+  function compTime(c,t){
+    return Math.max(0,Math.min(c.duration-c.frameDuration,t));
+  }
+  function compVisit(child,request){
+    var i,j,p,l,entry,options=[],matches=[],parents,chosen=null;
+    // Object identity matters when a project is closed or IDs are reused.
+    if(request.op!=="choose"){
+      for(i=compTrail.length-1;i>=0;i--){
+        entry=compTrail[i];
+        try{
+          if(entry.child!==child || entry.layer.containingComp!==entry.parent || entry.layer.source!==child)continue;
+          chosen=entry;break;
+        }catch(expired){}
+      }
+    }
+    if(!chosen){
+      parents=child.usedIn||[];
+      for(i=0;i<parents.length;i++){
+        p=parents[i];
+        for(j=1;j<=p.numLayers;j++){
+          l=p.layer(j);
+          if(l.source!==child)continue;
+          matches.push({parent:p,layer:l,time:p.time});
+          options.push({parentId:p.id,layerId:l.id||l.index,index:l.index,name:p.name,layer:l.name});
+        }
+      }
+      if(request.op==="choose"){
+        if(request.childId!==child.id)return {ok:false,reason:"stale"};
+        for(i=0;i<options.length;i++){
+          if(options[i].parentId===request.parentId && options[i].layerId===request.layerId && options[i].index===request.index)chosen=matches[i];
+        }
+        if(!chosen)return {ok:false,reason:"stale"};
+      }else if(!matches.length)return {ok:false,reason:"noParent"};
+      else if(matches.length>1)return {ok:true,kind:"parents",childId:child.id,options:options};
+      else chosen=matches[0];
+    }
+    p=chosen.parent;
+    try{if(p.openInViewer()===null)return {ok:false,reason:"failed"};}catch(openError){return {ok:false,reason:"failed"};}
+    p.time=compTime(p,chosen.time);
+    var prev=p.selectedLayers;
+    for(j=prev.length-1;j>=0;j--)if(prev[j]!==chosen.layer)prev[j].selected=false;
+    var locked=!!chosen.layer.locked;
+    if(!locked)chosen.layer.selected=true;
+    if(chosen.child)compTrail.splice(i);
+    return {ok:true,count:1,name:p.name,notice:locked?"locked":""};
+  }
+  // Resizing a comp uses a single editable 2D parent. The original local
+  // transforms, animated paths, child hierarchy and nested sizes stay intact.
+  var sizeReview=null;
+  function sizeRisk(group){
+    var i,p;
+    for(i=1;i<=group.numProperties;i++){
+      p=group.property(i);
+      if(!p)continue;
+      if(p.propertyType===PropertyType.PROPERTY){
+        if(p.canSetExpression && !(p.isSeparationLeader && p.dimensionsSeparated) && p.expressionEnabled &&
+           /\b(?:thisComp\s*\.\s*(?:width|height|numLayers)|parent|hasParent)\b/.test(p.expression))return true;
+      }else if(sizeRisk(p))return true;
+    }
+    return false;
+  }
+  function sizeTargets(project,pinned){
+    var targets=pinned||compTargets(project),rows=[],c,l,i,j,k,refs,blocked,parents,media=null,s=project.selection||[],source;
+    if(pinned)source=pinned.media;
+    if(!targets.comps.length && s.length===1 && s[0].width && project.activeItem instanceof CompItem){
+      targets={comps:[project.activeItem],project:false,skipped:0};
+      source=s[0];
+    }
+    for(i=0;i<targets.comps.length;i++){
+      c=targets.comps[i];refs=0;blocked="";parents=c.usedIn||[];
+      if(!source && targets.comps.length===1 && c.selectedLayers && c.selectedLayers.length===1)source=c.selectedLayers[0].source;
+      for(j=0;j<parents.length;j++){
+        for(k=1;k<=parents[j].numLayers;k++)if(parents[j].layer(k).source===c)refs++;
+      }
+      for(j=1;j<=c.numLayers;j++){
+        l=c.layer(j);
+        if(l.threeDLayer || l.matchName==="ADBE Camera Layer" || l.matchName==="ADBE Light Layer" ||
+           (l.source instanceof CompItem && l.collapseTransformation)){blocked="size3d";break;}
+        if(sizeRisk(l)){blocked="sizeExpression";break;}
+      }
+      rows.push({id:c.id,name:c.name,width:c.width,height:c.height,par:c.pixelAspect||1,refs:refs,blocked:blocked});
+    }
+    var timing=compRows(targets);
+    for(i=0;i<rows.length;i++){
+      rows[i].seconds=timing[i].seconds;rows[i].frame=timing[i].frame;rows[i].layers=timing[i].layers;
+    }
+    if(source && source.width>=4 && source.height>=4)media={width:source.width,height:source.height};
+    return {items:targets.comps,info:{kind:"size",ok:true,rows:rows,project:targets.project,skipped:targets.skipped,media:media}};
+  }
+  function sizeParent(layer,parent){
+    var locked=layer.locked;
+    try{
+      if(locked)layer.locked=false;
+      layer.setParentWithJump(parent);
+      if(layer.parent!==parent)throw Error("parent");
+    }finally{if(locked)layer.locked=true;}
+  }
+  function sizeOne(c,s,mode,anchor,undo){
+    var w=c.width,h=c.height,f=1;
+    if(mode==="fit")f=Math.min(s.width/w,s.height/h);
+    if(mode==="fill")f=Math.max(s.width/w,s.height/h);
+    var x=(s.width-w*f)*(anchor%3)/2,y=(s.height-h*f)*Math.floor(anchor/3)/2;
+    var record={comp:c,width:w,height:h,roots:[],rig:null,selection:c.selectedLayers},i,l,rig;
+    if(w===s.width && h===s.height)return;
+    undo.push(record);
+    if(c.numLayers && (f!==1 || x!==0 || y!==0)){
+      for(i=1;i<=c.numLayers;i++){
+        l=c.layer(i);if(!l.parent)record.roots.push(l);
+      }
+      rig=record.rig=c.layers.addShape();
+      rig.moveToEnd();rig.name="NYAWORKS · "+s.width+"x"+s.height;rig.guideLayer=true;
+      rig.startTime=0;rig.inPoint=0;rig.outPoint=c.duration;
+      layerTransformProperty(rig,"ADBE Anchor Point").setValue([0,0]);
+      layerTransformProperty(rig,"ADBE Position").setValue([x,y]);
+      layerTransformProperty(rig,"ADBE Scale").setValue([100*f,100*f]);
+      var applied=layerTransformProperty(rig,"ADBE Scale").value;
+      if(Math.abs(applied[0]-100*f)>0.001 || Math.abs(applied[1]-100*f)>0.001)throw Error("scale");
+      for(i=0;i<record.roots.length;i++)sizeParent(record.roots[i],rig);
+      rig.selected=false;
+      for(i=0;i<record.selection.length;i++)record.selection[i].selected=true;
+    }
+    c.width=s.width;c.height=s.height;
+    if(c.width!==s.width || c.height!==s.height)throw Error("size");
+  }
+  // Only traverse the graph on opt-in. Multiple instances share one source.
+  function timingChildren(roots){
+    var all=roots.slice(0),seen={},i,j,c,child,parents,external=[];
+    for(i=0;i<all.length;i++)seen[all[i].id]=true;
+    for(i=0;i<all.length;i++){
+      c=all[i];
+      for(j=1;j<=c.numLayers;j++){
+        child=c.layer(j).source;
+        if(child instanceof CompItem && !seen[child.id]){
+          seen[child.id]=true;all.push(child);
+        }
+      }
+    }
+    for(i=roots.length;i<all.length;i++){
+      parents=all[i].usedIn||[];
+      for(j=0;j<parents.length;j++)if(!seen[parents[j].id]){external.push(all[i].id);break;}
+    }
+    var items=all.slice(roots.length),rows=compRows({comps:items});
+    return {items:items,rows:rows,shared:external.length,stamp:JSON.stringify([rows,external])};
+  }
+  function applyTiming(items,req){
+    var fps=req.op==="fps",v=req.amount,i,c,fd,n,len,end,start,full,prev,plan=[],old=[],clean=true,started=false;
+    if(typeof v!=="number" || !isFinite(v))return {ok:false,reason:"range"};
+    if(fps){
+      if(v<1 || v>99)return {ok:false,reason:"fpsRange"};
+    }else if((req.unit!=="seconds" && req.unit!=="frames") || (req.mode!=="set" && req.mode!=="add") ||
+      (req.unit==="frames" && Math.floor(v)!==v))return {ok:false,reason:"range"};
+    for(i=0;i<items.length;i++){
+      c=items[i];fd=c.frameDuration;
+      if(fps){
+        if(c.duration*v<0.999999)return {ok:false,reason:"tooShort"};
+        if(Math.abs(1/fd-v)<0.00005)continue;
+        len=c.duration;
+      }else{
+        n=v/(req.unit==="frames"?1:fd);
+        n=(req.mode==="add"?Math.round(c.duration/fd):0)+(n<0?-1:1)*Math.round(Math.abs(n));
+        len=n*fd;
+        if(!isFinite(len) || n<1 || len>10800.000001)return {ok:false,reason:"range"};
+        if(Math.abs(len-c.duration)<=fd/100)continue;
+      }
+      plan.push({comp:c,len:len,duration:c.duration,rate:1/fd,start:c.workAreaStart,length:c.workAreaDuration,time:c.time});
+    }
+    if(!plan.length)return {ok:true,count:0,name:""};
+    try{
+      app.beginUndoGroup(fps?"NYAWORKS Composition FPS":"NYAWORKS Composition Duration");started=true;
+      for(i=0;i<plan.length;i++){
+        prev=plan[i];old.push(prev);c=prev.comp;len=prev.len;fd=c.frameDuration;
+        start=prev.start;end=start+prev.length;
+        full=start<fd/100 && Math.abs(end-prev.duration)<fd/100;
+        if(fps){
+          c.frameRate=v;fd=c.frameDuration;
+          if(Math.abs(1/fd-v)>0.0001)throw Error("frameRate");
+        }else if(len<c.duration && end>len){
+          start=Math.max(0,Math.min(start,len-fd));
+          compSetRange(c,start,len-start);
+        }
+        if(Math.abs(c.duration-len)>0.000001)c.duration=len;
+        if(Math.abs(c.duration-len)>fd/100)throw Error("duration");
+        start=Math.max(0,Math.min(start,len-fd));
+        compSetRange(c,start,full?len:Math.max(fd,Math.min(end,len)-start));
+      }
+      return {ok:true,count:plan.length,name:""};
+    }catch(error){
+      for(i=old.length-1;i>=0;i--)try{
+        prev=old[i];c=prev.comp;
+        if(fps)c.frameRate=prev.rate;
+        c.duration=prev.duration;compSetRange(c,prev.start,prev.length);c.time=prev.time;
+      }catch(restoreError){clean=false;}
+      return {ok:false,reason:clean?"failed":"rollback"};
+    }finally{if(started)app.endUndoGroup();}
+  }
+  function compSize(project,req){
+    function fail(reason){return {ok:false,reason:reason};}
+    function dim(n){return typeof n==="number" && Math.floor(n)===n && n>=4 && n<=30000;}
+    function remember(state,pinned){
+      var info=state.info,token=String(new Date().getTime())+"-"+(++compSerial);
+      sizeReview={token:token,revision:project.revision,stamp:JSON.stringify(info),items:state.items,
+        pinned:pinned,selection:pinned?project.selection:null};
+      info.token=token;
+      info.selection=compositionSelection(project,"compSize");
+      return info;
+    }
+    if(req.op==="clear"){clearCropFiles();return {ok:true,kind:"cleared"};}
+    var i,j,s,c,pinned=null,selection=project.selection||[];
+    if(req.op){
+      if(!sizeReview || req.token!==sizeReview.token || project.revision!==sizeReview.revision)return fail("stale");
+      // AE selects the outputs. Only keep using the displayed sources while that selection is intact.
+      pinned=sizeReview.pinned;
+      if(pinned){
+        if(selection.length!==sizeReview.selection.length)return fail("stale");
+        for(i=0;i<selection.length;i++)if(selection[i]!==sizeReview.selection[i])return fail("stale");
+      }
+    }
+    var state=sizeTargets(project,pinned),info=state.info,rows=info.rows;
+    if(!req.op){
+      if(!rows.length)return fail(info.project?"projectSelection":"noComp");
+      return remember(state,null);
+    }
+    if(JSON.stringify(info)!==sizeReview.stamp)return fail("stale");
+    for(i=0;i<rows.length;i++)if(state.items[i]!==sizeReview.items[i])return fail("stale");
+    if(req.op==="nested" || req.op==="apply" || req.op==="fps"){
+      var tree,targets=state.items;
+      if(req.op==="nested" || req.sync===true){
+        tree=timingChildren(targets);
+        if(req.op==="nested"){
+          sizeReview.tree=tree;
+          return {ok:true,kind:"nested",token:req.token,rows:tree.rows,shared:tree.shared};
+        }
+        if(!sizeReview.tree || tree.stamp!==sizeReview.tree.stamp)return fail("stale");
+        for(i=0;i<tree.items.length;i++)if(tree.items[i]!==sizeReview.tree.items[i])return fail("stale");
+        targets=targets.concat(tree.items);
+      }else if(req.sync!==undefined && req.sync!==false)return fail("invalid");
+      var applied=applyTiming(targets,req);
+      if(!applied.ok)return applied;
+      sizeReview=null;
+      try{applied.next=remember(sizeTargets(project,pinned),pinned);}catch(readError){sizeReview=null;}
+      return applied;
+    }
+    if(req.op==="sizeFrame"){
+      c=state.items[req.index];
+      if(!c || typeof req.index!=="number" || Math.floor(req.index)!==req.index || c!==sizeReview.items[req.index])return fail("stale");
+      try{
+        clearCropFiles();
+        var first=Math.max(0,Math.min(Math.ceil(c.duration/c.frameDuration-0.00001)-1,Math.floor(c.time/c.frameDuration+0.00001)));
+        return {ok:true,kind:"sizeFrame",path:savePreviewFrames(c,first,1)[0]};
+      }catch(e){clearCropFiles();return fail("render");}
+    }
+    var sizes=req.sizes,original=req.original,anchor=req.anchor,mode=req.mode,unique={};
+    if(req.op!=="resize" || Object.prototype.toString.call(sizes)!=="[object Array]" || !sizes.length || typeof original!=="boolean" ||
+       (original && (sizes.length!==1 || rows.length!==1)) || typeof anchor!=="number" || !(anchor>=0 && anchor<=8 && anchor===Math.floor(anchor)) ||
+       (mode!=="fit" && mode!=="fill" && mode!=="canvas"))return fail("invalid");
+    for(i=0;i<sizes.length;i++){
+      s=sizes[i];
+      if(!s || !dim(s.width) || !dim(s.height) || unique[s.width+"x"+s.height] ||
+         typeof s.label!=="string" || !s.label.length || s.label.length>40 || /[\\\/:*?"<>|\x00-\x1f]/.test(s.label))return fail("invalid");
+      unique[s.width+"x"+s.height]=true;
+    }
+    var sources=[],names=[],specs=[],created=[],undo=[],started=false,clean=true,copy,roots,record,selected=project.selection||[];
+    for(i=0;i<rows.length;i++){
+      c=state.items[i];
+      if(sizeReview.items[i]!==c)return fail("stale");
+      if(rows[i].blocked)return fail(rows[i].blocked);
+      for(j=0;j<sizes.length;j++){
+        s=sizes[j];
+        if(original && c.width===s.width && c.height===s.height)return fail("same");
+        sources.push(c);specs.push(s);names.push(c.name+"_"+s.label+"_"+s.width+"x"+s.height);
+      }
+    }
+    sizeReview=null;
+    try{
+      app.beginUndoGroup("NYAWORKS Composition Size");started=true;
+      roots=sources;
+      if(!original){
+        copy=independentCompCopies(project,{comps:sources,rootNames:names,capture:created});
+        if(!copy.ok)return copy;
+        roots=copy.roots;
+      }
+      for(i=0;i<roots.length;i++)sizeOne(roots[i],specs[i],mode,anchor,undo);
+      if(!original){
+        var current=project.selection||[];
+        for(i=current.length-1;i>=0;i--)current[i].selected=false;
+        for(i=0;i<roots.length;i++)roots[i].selected=true;
+      }
+    }catch(e){
+      if(original)for(i=undo.length-1;i>=0;i--){
+        record=undo[i];
+        try{
+          for(j=0;j<record.roots.length;j++)if(record.rig && record.roots[j].parent===record.rig)sizeParent(record.roots[j],null);
+          if(record.rig)record.rig.remove();
+          record.comp.width=record.width;record.comp.height=record.height;
+          for(j=0;j<record.selection.length;j++)record.selection[j].selected=true;
+        }catch(badRestore){clean=false;}
+      }
+      for(i=0;i<created.length;i++)try{created[i].remove();}catch(badCopy){clean=false;}
+      for(i=0;i<selected.length;i++)try{selected[i].selected=true;}catch(badSelect){clean=false;}
+      return fail(clean?"failed":"rollback");
+    }finally{if(started)app.endUndoGroup();}
+    if(!original)pinned={comps:state.items,project:info.project,skipped:info.skipped,media:info.media};
+    // A copy leaves the source unchanged. An in-place resize needs fresh dimensions and references.
+    var result={ok:true,count:roots.length,name:roots.length===1?roots[0].name:"",issues:copy?copy.issues:0};
+    try{result.next=remember(original?sizeTargets(project,pinned):state,pinned);}
+    catch(refreshError){sizeReview=null;}
+    return result;
+  }
+  // Export reviews are read-only. Resolve filenames on the host, including batch collisions.
+  function exportStem(name){
+    var s=String(name).replace(/[\\\/:*?"<>|%\x00-\x1f]/g,"_").replace(/^\s+|[. ]+$/g,"");
+    if(!s || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s))s="_"+s;
+    return s;
+  }
+  function exportExists(path){return new File(path).exists || new Folder(path).exists;}
+  function exportReady(p){return !!(p.file && p.file.exists && /\.aep$/i.test(p.file.name) && p.dirty===false && !p.renderQueue.rendering);}
+  function exportReview(p){
+    var t=compTargets(p),rows=[],i,c,file=p.file;
+    for(i=0;i<t.comps.length;i++){
+      c=t.comps[i];rows.push({id:c.id,name:c.name,width:c.width,height:c.height});
+    }
+    var path=file?file.fsName:"",stamp=file && file.exists?String(file.modified.getTime())+"-"+file.length:"";
+    return {ok:true,kind:"exportReview",selection:compositionSelection(p,"compExport"),rows:rows,project:t.project,skipped:t.skipped,ready:exportReady(p),
+      directory:file?file.parent.fsName:"",title:file?File.decode(file.name).replace(/\.aep$/i,""):"",
+      token:JSON.stringify([path,stamp,p.revision,t.project,t.skipped,rows])};
+  }
+  function exportPlan(review,r){
+    var i,j,row,chosen=[],jobs=[],reserved={},d=new Date(),base,stem,path,folder,relative,number,suffix;
+    function pad(n){return n<10?"0"+n:String(n);}
+    if(!r.ids || Object.prototype.toString.call(r.ids)!=="[object Array]" || !r.ids.length || r.ids.length>review.rows.length ||
+      typeof r.directory!=="string" || !r.directory || !(new Folder(r.directory)).exists)throw "directory";
+    if(typeof r.merge!=="boolean" || typeof r.collect!=="boolean" || typeof r.version!=="boolean" ||
+       typeof r.sub!=="boolean" || typeof r.date!=="boolean")throw "invalid";
+    function valid(s){return typeof s==="string" && !/[\\\/:*?"<>|%\x00-\x1f]/.test(s);}
+    if(!valid(r.prefix) || !valid(r.suffix) || (r.merge && (!valid(r.title) || !/\S/.test(r.title) || exportStem(r.title)!==r.title)))throw "badName";
+    for(i=0;i<review.rows.length;i++){
+      row=review.rows[i];
+      if(r.ids[chosen.length]===row.id)chosen.push(row);
+    }
+    if(chosen.length!==r.ids.length)throw "stale";
+    for(i=0;i<chosen.length;i++){
+      base=exportStem(r.prefix+(r.merge?r.title:chosen[i].name)+r.suffix);
+      relative=(r.date?d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"/":"")+(r.sub?base+"/":"");
+      folder=new Folder(r.directory).fsName+"/"+relative;
+      number=0;
+      do{
+        if(++number>9999)throw "collision";
+        if(r.version)suffix="_v"+(number<100?"0":"")+pad(number);
+        else suffix=number===1?"":"_"+number;
+        stem=base+suffix;path=folder+stem+".aep";
+      }while(reserved["$"+path.toLowerCase()] || exportExists(path) || (r.collect && exportExists(folder+stem+"_Footage")));
+      reserved["$"+path.toLowerCase()]=true;
+      jobs.push({rows:r.merge?chosen:[chosen[i]],relative:relative+stem+".aep",path:path,media:folder+stem+"_Footage"});
+      if(r.merge)break;
+    }
+    return jobs;
+  }
+
+  // Keep literal expression dependencies which AE's Reduce Project can otherwise discard.
+  // Only IDs survive a project reopen. Cache direct edges, never AE object handles.
+  function reduceExport(p,job,warnings,cache){
+    var roots=[],byName=cache.names,seen={},queue=[],i,j,item,layer,edges;
+    function add(id){
+      if(seen[id])return;
+      var c=p.itemByID(id);
+      if(!(c instanceof CompItem) && !(c instanceof FootageItem))throw "stale";
+      seen[id]=true;roots.push(c);
+      if(c instanceof CompItem)queue.push(c);
+    }
+    function scan(group){
+      var k,prop,expr,match,refs,pattern;
+      for(k=1;k<=group.numProperties;k++){
+        prop=group.property(k);
+        if(!prop)continue;
+        if(prop.propertyType!==PropertyType.PROPERTY){scan(prop);continue;}
+        if(!prop.canSetExpression || (prop.isSeparationLeader && prop.dimensionsSeparated))continue;
+        expr=String(prop.expression||"");
+        pattern=/\b(comp|footage)\s*\(\s*(?:"([^"\\]*)"|'([^'\\]*)')\s*\)/g;
+        while((match=pattern.exec(expr))!==null){
+          refs=byName[match[1]+":"+String(match[2]||match[3])]||[];
+          if(refs.length!==1)warnings.expression=true;
+          for(var n=0;n<refs.length;n++)edges.push(refs[n]);
+        }
+        if(/\b(comp|footage)\s*\(/.test(expr.replace(pattern,"")))warnings.expression=true;
+      }
+    }
+    if(!byName){
+      byName=cache.names={};
+      for(i=1;i<=p.numItems;i++){
+        item=p.item(i);
+        if(!(item instanceof CompItem) && !(item instanceof FootageItem))continue;
+        var key=(item instanceof CompItem?"comp:":"footage:")+item.name;
+        if(!byName[key])byName[key]=[];
+        byName[key].push(item.id);
+      }
+    }
+    for(i=0;i<job.rows.length;i++){
+      item=p.itemByID(job.rows[i].id);
+      if(!(item instanceof CompItem) || item.name!==job.rows[i].name)throw "stale";
+      add(item.id);
+    }
+    for(i=0;i<queue.length;i++){
+      item=queue[i];edges=cache.links[item.id];
+      if(!edges){
+        edges=cache.links[item.id]=[];
+        for(j=1;j<=item.numLayers;j++){
+          layer=item.layer(j);
+          if(layer.source instanceof CompItem)edges.push(layer.source.id);
+          scan(layer);
+        }
+      }
+      for(j=0;j<edges.length;j++)add(edges[j]);
+    }
+    p.reduceProject(roots);
+    for(i=0;i<job.rows.length;i++)if(!(p.itemByID(job.rows[i].id) instanceof CompItem))throw "reduce";
+  }
+
+  function exportMedia(p,job,collect,warnings,created){
+    var i,item,source,target,oldName,files={},count=0,dir=new Folder(job.media);
+    for(i=1;i<=p.numItems;i++){
+      item=p.item(i);
+      if(!(item instanceof FootageItem) && !(item instanceof CompItem))continue;
+      if(item.proxySource){if(collect)throw "proxy";warnings.proxy=true;}
+      if(!(item instanceof FootageItem))continue;
+      source=item.file;
+      if(item.footageMissing || (source && !source.exists)){
+        if(collect)throw "missing";warnings.missing=true;continue;
+      }
+      if(!source)continue;
+      if(!item.mainSource.isStill && !/\.(mov|mxf|mp4|avi|m4v|webm|mpg|mpeg|wmv|mts|m2ts|wav|aif|aiff|mp3|m4a|aac|flac|ogg)$/i.test(source.name)){
+        if(collect)throw "sequence";warnings.sequence=true;continue;
+      }
+      if(!collect)continue;
+      if(/\.(psd|psb|ai)$/i.test(source.name))throw "layered";
+      target=files["$"+source.fsName];
+      if(!target){
+        if(!count){
+          if(exportExists(dir.fsName) || !dir.create())throw "directory";
+          created.push(dir);
+        }
+        target=new File(dir.fullName+"/"+(++count)+"_"+source.name);
+        if(exportExists(target.fsName))throw "collision";
+        created.push(target);
+        if(!source.copy(target) || !target.exists || source.length!==target.length)throw "copy";
+        files["$"+source.fsName]=target;
+      }
+      oldName=item.name;
+      item.replace(target);
+      if(item.name!==oldName)item.name=oldName;
+      if(!item.file || item.file.fsName!==target.fsName || item.footageMissing)throw "copy";
+    }
+    return count;
+  }
+  function writeExports(p,r,jobs,names){
+    var src=new File(p.file.fullName),selected=[],active=p.activeItem instanceof CompItem?p.activeItem.id:0;
+    var warnings={},created=[],temp=null,switched=false,reason="",copied=0,i,j,job,output,c,started=false;
+    var cache={links:{}},tempSize,tempTime;
+    var sourceSize=src.length,sourceTime=src.modified.getTime(),selection=p.selection;
+    for(i=0;i<selection.length;i++)selected.push(selection[i].id);
+    function current(file){return !!(file && app.project && app.project.file && app.project.file.fsName===file.fsName);}
+    function ensure(dir){
+      if(dir.exists)return;
+      if(!dir.parent)throw "directory";
+      ensure(dir.parent);
+      if(!dir.create())throw "directory";
+      created.push(dir);
+    }
+    function closeCopy(){
+      if(started){app.endUndoGroup();started=false;}
+      if(current(temp) || current(output)){
+        if(!app.project.close(CloseOptions.DO_NOT_SAVE_CHANGES))throw "restore";
+      }
+    }
+    function discard(list){
+      for(var k=list.length-1;k>=0;k--)try{
+        if(list[k].exists && !list[k].remove())warnings.cleanup=true;
+      }catch(ignored){warnings.cleanup=true;}
+    }
+    try{
+      for(i=0;i<jobs.length;i++){
+        job=jobs[i];output=new File(job.path);
+        ensure(output.parent);
+        if(exportExists(output.fsName))throw "collision";
+        if(src.length!==sourceSize || src.modified.getTime()!==sourceTime)throw "stale";
+        if(!i){
+          // Save As keeps relative links intact and leaves the isolated copy open for job one.
+          if(!current(src) || !exportReady(p) || exportReview(p).token!==r.token)throw "stale";
+          temp=new File(src.parent.fullName+"/NYAWORKS_"+new Date().getTime()+"_"+(++compSerial)+".aep");
+          if(exportExists(temp.fsName)){temp=null;throw "collision";}
+          try{p.save(temp);}catch(saveError){throw "copy";}
+          finally{switched=!current(src);}
+          if(!switched || !current(temp) || !temp.exists || !temp.length || app.project.dirty!==false)throw "copy";
+          tempSize=temp.length;tempTime=temp.modified.getTime();
+        }else{
+          if(!temp.exists || temp.length!==tempSize || temp.modified.getTime()!==tempTime)throw "copy";
+          app.open(temp);
+        }
+        if(!current(temp) || current(src))throw "copy";
+        c=app.project;
+        app.beginUndoGroup("NYAWORKS Export");started=true;
+        reduceExport(c,job,warnings,cache);
+        copied+=exportMedia(c,job,r.collect,warnings,created);
+        app.endUndoGroup();started=false;
+        if(!current(temp) || exportExists(output.fsName))throw "collision";
+        created.push(output);
+        c.save(output);
+        if(!current(output) || !output.exists || !output.length || c.dirty!==false)throw "write";
+        closeCopy();
+      }
+    }catch(e){reason=typeof e==="string"?e:"write";}
+    finally{
+      if(switched){
+        try{
+          closeCopy();
+          if(!current(src) && app.project && (app.project.file || app.project.numItems || app.project.dirty))throw "restore";
+          if(!current(src))app.open(src);
+          if(!current(src))throw "restore";
+        }catch(err){reason="restore";}
+        if(current(src))try{
+          p=app.project;
+          if(active && p.itemByID(active))p.itemByID(active).openInViewer();
+          selection=p.selection;
+          for(j=0;j<selection.length;j++)selection[j].selected=false;
+          for(j=0;j<selected.length;j++)if(p.itemByID(selected[j]))p.itemByID(selected[j]).selected=true;
+        }catch(unselected){warnings.selection=true;}
+      }
+      if(reason!=="restore"){
+        if(temp && temp.exists && tempSize && (temp.length!==tempSize || temp.modified.getTime()!==tempTime))warnings.cleanup=true;
+        else if(temp)discard([temp]);
+        if(reason)discard(created);
+      }
+    }
+    if(reason)return {ok:false,reason:(warnings.cleanup && reason!=="restore")?"cleanup":reason};
+    var notes=[];
+    for(var k in warnings)if(warnings.hasOwnProperty(k))notes.push(k);
+    return {ok:true,kind:"exported",files:names,copied:copied,warnings:notes};
+  }
+  function compExport(p,r){
+    try{
+      var review=exportReview(p),folder,jobs,names=[],i;
+      if(r.op===undefined)return review;
+      if(r.op==="pickDirectory"){
+        folder=Folder.selectDialog(r.prompt);
+        return {ok:true,kind:"directory",directory:folder?folder.fsName:""};
+      }
+      if(r.op!=="planExport" && r.op!=="writeExport")throw "invalid";
+      if(r.token!==review.token)throw "stale";
+      jobs=exportPlan(review,r);
+      for(i=0;i<jobs.length;i++)names.push(jobs[i].relative);
+      if(r.op==="planExport")return {ok:true,kind:"exportPlan",files:names};
+      if(!review.ready)throw "saveFirst";
+      if(JSON.stringify(names)!==JSON.stringify(r.files))throw "collision";
+      return writeExports(p,r,jobs,names);
+    }catch(e){return {ok:false,reason:typeof e==="string"?e:"write"};}
+  }
+
+  // Native guides have no ID. Store the ordered snapshot and ownership in the comp comment.
+  var guideTarget=null,guideSerial=0;
+  function guideView(c,viewer){
+    try{
+      if(!viewer)viewer=app.activeViewer;
+      if(!viewer)return null;
+      if(viewer && viewer.type===ViewerType.VIEWER_COMPOSITION && app.project.activeItem===c)
+        return viewer.views[viewer.activeViewIndex].options;
+    }catch(ignored){}
+    return null;
+  }
+  function guideValueOK(op,v){
+    if(typeof v!=="number" || !isFinite(v) || v!==Math.floor(v))return false;
+    if(op==="perspective")return v>=2 && v<=12;
+    if(op==="plane")return v>=0 && v<=2;
+    if(op==="spiral")return v>=0 && v<=3;
+    return op==="film" && (v===0 || v===1);
+  }
+  function guideState(c,count,viewer){
+    // AE invalidates object handles when an AEP is closed, even if the same path is reopened.
+    var same=false;
+    try{same=!!guideTarget && guideTarget.id===c.id && guideTarget===c;}catch(obsolete){}
+    if(!same){guideTarget=c;guideSerial++;}
+    var raw=c.guides,lines=[],layers=[],i,l,m,key,view=guideView(c,viewer);
+    var info=/\[NYAWORKS-G1:(\d+):([01]\.-?\d+\.[01](?:,[01]\.-?\d+\.[01])*)\]$/.exec(c.comment||"");
+    var saved=info && Number(info[1])===c.id?info[2].split(","):[];
+    var counts={},prefix=true;
+    for(i=0;i<raw.length;i++){
+      key=raw[i].orientationType+"."+raw[i].position;
+      counts[key]=(counts[key]||0)+1;
+    }
+    for(i=0;i<raw.length;i++){
+      key=raw[i].orientationType+"."+raw[i].position;
+      if(saved[i]!==key+".1" && saved[i]!==key+".0")prefix=false;
+      lines.push({axis:raw[i].orientationType,pos:raw[i].position,owned:prefix && counts[key]===1 && saved[i]===key+".1"});
+    }
+    for(i=1;i<=c.numLayers;i++){
+      l=c.layer(i);
+      m=/^NYAWORKS-G1:(\d+):(\d+):(plane|perspective|spiral|film):([0-9]{1,2})$/.exec(l.comment||"");
+      if(m && Number(m[1])===c.id && Number(m[2])===l.id && guideValueOK(m[3],Number(m[4])) && (m[3]==="film" || l.guideLayer)){
+        var entry={id:l.id,type:m[3],value:Number(m[4]),name:l.name,enabled:!!l.enabled,locked:!!l.locked};
+        if(entry.type==="film"){
+          try{
+            var amt=l.essentialProperty.property(1).valueAtTime(c.time,false);
+            if(typeof amt==="number" && isFinite(amt))entry.completion=amt;
+          }catch(noControl){}
+        }
+        layers.push(entry);
+      }
+    }
+    // A keyframed matte may change while the user scrubs. Keep time out of the ownership token.
+    var identity=[];
+    for(i=0;i<layers.length;i++){
+      l=layers[i];identity.push([l.id,l.type,l.value,l.name,l.enabled,l.locked]);
+    }
+    function flag(k){try{if(view && typeof view[k]==="boolean")return view[k];}catch(e){}return null;}
+    return {ok:true,kind:"guides",name:c.name,width:c.width,height:c.height,par:c.pixelAspect,count:count,
+      lines:lines,layers:layers,visible:flag("guidesVisibility"),snap:flag("guidesSnap"),lock:flag("guidesLocked"),
+      token:JSON.stringify([compositionSelection(app.project,"compGuides"),guideSerial,c.id,c.width,c.height,c.pixelAspect,lines,identity])};
+  }
+  function guideStore(c,lines){
+    var codes=[],any=false,i;
+    for(i=0;i<lines.length;i++){
+      codes.push(lines[i].axis+"."+lines[i].pos+"."+(lines[i].owned?1:0));
+      if(lines[i].owned)any=true;
+    }
+    var prev=c.comment||"",base=prev.replace(/\r?\n?\[NYAWORKS-G1:\d+:[\d.,-]+\]$/,"");
+    var next=base+(any?(base?"\n":"")+"[NYAWORKS-G1:"+c.id+":"+codes.join(",")+"]":"");
+    if(next!==prev){
+      if(next.length>15000)throw "invalid";
+      c.comment=next;
+      if(c.comment.replace(/\r\n?/g,"\n")!==next.replace(/\r\n?/g,"\n")){c.comment=prev;throw "failed";}
+    }
+  }
+  function guideShape(c,r){
+    var w=c.width,h=c.height,l=null,pre=null,i,group,path,points=[],x,y,t,radius;
+    function line(v,closed){
+      var shape=new Shape();shape.vertices=v;shape.closed=!!closed;
+      group.addProperty("ADBE Vector Shape - Group").property("ADBE Vector Shape").setValue(shape);
+    }
+    try{
+      if(r.op==="film"){
+        pre=app.project.items.addComp(r.label,w,h,c.pixelAspect,c.duration,c.frameRate);
+        var bars=pre.layers.addShape();bars.name=r.label;
+        var effect=bars.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+        effect.name=r.control;
+        var slider=effect.property(1);
+        slider.setValue(75);
+        if(!slider.addToMotionGraphicsTemplateAs(pre,r.control))throw "failed";
+        group=bars.property("ADBE Root Vectors Group");
+        // 0 closed, 75 three quarters open, 100 open, 200 closed. Overlap at closure on odd heights.
+        var expr="var f=Math.min(1,Math.abs(effect(1)(1)-100)/100);var b=thisComp.height*f/2+(f>=1?1:0);";
+        for(i=0;i<2;i++){
+          path=group.addProperty("ADBE Vector Shape - Rect");
+          path.property("ADBE Vector Rect Size").expression=expr+"[thisComp.width,b]";
+          path.property("ADBE Vector Rect Position").expression=expr+"[0,"+(i?1:-1)+"*(thisComp.height-b)/2]";
+        }
+        group.addProperty("ADBE Vector Graphic - Fill").property("ADBE Vector Fill Color").setValue([0,0,0]);
+        l=c.layers.add(pre);l.startTime=0;l.moveToBeginning();
+        if(!l.essentialProperty || !l.essentialProperty.numProperties)throw "failed";
+      }else{
+        l=c.layers.addShape();l.guideLayer=true;
+        group=l.property("ADBE Root Vectors Group");
+        if(r.op==="perspective"){
+          // Screen-space guide stays centered even when the shot has an animated camera.
+          l.property("ADBE Transform Group").property("ADBE Position").setValue([w/2,h/2]);
+          for(i=0;i<=r.value;i++){
+            x=w/2/(1+i*.68);y=h/2/(1+i*.68);
+            line([[-x,-y],[x,-y],[x,y],[-x,y]],true);
+          }
+          for(i=0;i<6;i++){
+            x=w*(i/6-.5);y=h*(i/6-.5);
+            line([[x,-h/2],[0,0]]);line([[-x,h/2],[0,0]]);
+            line([[-w/2,y],[0,0]]);line([[w/2,-y],[0,0]]);
+          }
+        }else if(r.op==="plane"){
+          l.threeDLayer=true;
+          var transform=l.property("ADBE Transform Group");
+          transform.property("ADBE Position").setValue([r.value===2?w*.75:w/2,r.value===1?h*.75:h/2,0]);
+          transform.property("ADBE Orientation").setValue(r.value===1?[90,0,0]:r.value===2?[0,90,0]:[0,0,0]);
+          for(i=0;i<=10;i++){
+            x=w*(i/10-.5);y=h*(i/10-.5);
+            line([[x,-h/2],[x,h/2]]);line([[-w/2,y],[w/2,y]]);
+          }
+        }else{
+          var minX=2,maxX=-2,minY=2,maxY=-2;
+          for(i=0;i<=360;i++){
+            t=i*Math.PI/60+(w<h?Math.PI/2:0);radius=Math.pow((1+Math.sqrt(5))/2,-i/30);
+            x=Math.cos(t)*radius;y=Math.sin(t)*radius;
+            minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+            points.push([x,y]);
+          }
+          var scale=Math.min(w/(maxX-minX),h/(maxY-minY));
+          for(i=0;i<points.length;i++){
+            points[i][0]=(points[i][0]-(maxX+minX)/2)*scale*(r.value===0||r.value===3?1:-1);
+            points[i][1]=(points[i][1]-(maxY+minY)/2)*scale*(r.value<2?1:-1);
+          }
+          line(points);
+        }
+        var stroke=group.addProperty("ADBE Vector Graphic - Stroke");
+        stroke.property("ADBE Vector Stroke Color").setValue([0.13,.92,1]);
+        stroke.property("ADBE Vector Stroke Width").setValue(Math.max(1,Math.min(w,h)/540));
+      }
+      l.name=r.label;l.comment="NYAWORKS-G1:"+c.id+":"+l.id+":"+r.op+":"+(r.op==="film"?1:r.value);
+    }catch(e){
+      if(l)l.remove();
+      if(pre)pre.remove();
+      throw "failed";
+    }
+  }
+  function compGuides(c,r){
+    var started=false,i,j,view,field,cmd,state,lines,layers,keys={},batch=[],count=0,op=r.op;
+    function fail(reason){return {ok:false,reason:reason};}
+    function begin(){app.beginUndoGroup("NYAWORKS Guides");started=true;}
+    function integer(n){return typeof n==="number" && isFinite(n) && n===Math.floor(n);}
+    try{
+      if(op==="guideClean"){clearCropFiles();return {ok:true,kind:"cleared"};}
+      if(!(c instanceof CompItem))return fail("noComp");
+      state=guideState(c,0);lines=state.lines;layers=state.layers;
+      if(op===undefined)return state;
+      if(r.token!==state.token)return fail("stale");
+      if(op==="guideFrame"){
+        clearCropFiles();
+        try{return {ok:true,kind:"guideFrame",path:savePreviewFrames(c,Math.max(0,Math.min(Math.ceil(c.duration/c.frameDuration)-1,Math.floor(c.time/c.frameDuration+.00001))),1)[0]};}
+        catch(err){clearCropFiles();return fail("render");}
+      }
+      if(op==="visible" || op==="snap" || op==="lock"){
+        var viewer=c.openInViewer();
+        if(!viewer || !viewer.setActive() || app.project.activeItem!==c)return fail("noComp");
+        view=guideView(c,viewer);
+        field=op==="visible"?"guidesVisibility":op==="lock"?"guidesLocked":"guidesSnap";
+        if(view && typeof view[field]==="boolean")view[field]=!view[field];
+        else{
+          cmd=op==="visible"?2274:op==="lock"?2275:2286;
+          app.executeCommand(cmd);
+        }
+        return guideState(c,0,viewer);
+      }
+      if(op==="lines"){
+        if(Object.prototype.toString.call(r.lines)!=="[object Array]" || !r.lines.length || r.lines.length>1000)return fail("invalid");
+        for(i=0;i<lines.length;i++)keys[lines[i].axis+"."+lines[i].pos]=true;
+        for(i=0;i<r.lines.length;i++){
+          var g=r.lines[i];
+          if(!g || (g.axis!==0 && g.axis!==1) || !integer(g.pos) || g.pos<=0 || g.pos>=(g.axis?c.width:c.height))return fail("invalid");
+          var k=g.axis+"."+g.pos;
+          if(!keys[k])batch.push({axis:g.axis,pos:g.pos,owned:true});
+          keys[k]=true;
+        }
+        if(!batch.length)return state;
+        begin();
+        try{
+          for(i=0;i<batch.length;i++){
+            c.addGuide(batch[i].axis,batch[i].pos);count++;
+          }
+          guideStore(c,lines.concat(batch));
+        }catch(err){
+          while(count>0)c.removeGuide(lines.length+(--count));
+          throw err;
+        }
+      }else if(op==="plane" || op==="perspective" || op==="spiral" || op==="film"){
+        if(!guideValueOK(op,r.value) || (op==="film" && r.value!==1))return fail("invalid");
+        if(typeof r.label!=="string" || !r.label || r.label.length>80)return fail("invalid");
+        if(typeof r.control!=="string" || !r.control || r.control.length>80)return fail("invalid");
+        if(op!=="film")for(i=0;i<layers.length;i++)if(layers[i].type===op && layers[i].value===r.value)return state;
+        begin();guideShape(c,r);count=1;
+      }else if(op==="remove" || op==="toggle" || op==="clearGuides"){
+        var clear=op==="clearGuides",targets=[],remain=lines.slice(0);
+        if(!clear && (!integer(r.index) || typeof r.layer!=="boolean" || (op==="toggle" && !r.layer)))return fail("invalid");
+        for(i=0;i<layers.length;i++){
+          if(!clear && (!r.layer || r.index!==layers[i].id))continue;
+          if(layers[i].locked){if(!clear)return fail("invalid");continue;}
+          for(j=1;j<=c.numLayers;j++)if(c.layer(j).id===layers[i].id){targets.push(c.layer(j));break;}
+        }
+        for(i=lines.length-1;i>=0;i--)if(lines[i].owned && (clear || (!r.layer && r.index===i))){
+          batch.push(i);remain.splice(i,1);
+        }
+        if(!batch.length && !targets.length)return fail("stale");
+        begin();
+        for(i=0;i<batch.length;i++){c.removeGuide(batch[i]);count++;}
+        if(batch.length)guideStore(c,remain);
+        for(i=0;i<targets.length;i++){
+          if(op==="toggle")targets[i].enabled=!targets[i].enabled;
+          else targets[i].remove();
+          count++;
+        }
+      }else return fail("invalid");
+      app.endUndoGroup();started=false;
+      return guideState(c,count);
+    }catch(e){return fail(typeof e==="string"?e:"failed");}
+    finally{if(started)app.endUndoGroup();}
+  }
+
+  function runComposition(key,encoded){
+    var project=app.project,c=project && project.activeItem,req,targets,rows,stamp,i,j,x,l,t,child,mapped;
+    var start,end,len,fd,n,frame,nominal,old=[],started=false,changed=0,clean=true;
+    function fail(reason){return JSON.stringify({ok:false,reason:reason});}
+    function done(count,name,notice){return JSON.stringify({ok:true,count:count,name:name||"",notice:notice||"",skipped:targets?targets.skipped:0});}
+    try{
+      req=JSON.parse(encoded||"{}");
+      if(!project || !req || typeof req!=="object")return fail("noComp");
+      if(req.op==="selection" && /^(compGuides|compExport|autoCrop|compSize|compFps|compDuration)$/.test(key))
+        return JSON.stringify({ok:true,kind:"selection",selection:compositionSelection(project,key)});
+      if(key==="compGuides"){
+        if(req.op==="guideClean")return JSON.stringify(compGuides(null,req));
+        targets=compTargets(project);rows=[];
+        c=targets.comps[0];
+        for(i=0;i<targets.comps.length;i++){
+          x=targets.comps[i];rows.push({id:x.id,name:x.name});
+          if(req.targetId===x.id)c=x;
+        }
+        if(req.targetId!==undefined && (!c || req.targetId!==c.id))return fail("stale");
+        var guides=compGuides(c,req.op==="guideTarget"?{}:req);
+        if(guides.kind==="guides"){
+          guides.selection=compositionSelection(project,key);
+          guides.targets=rows;guides.targetId=c.id;
+        }
+        return JSON.stringify(guides);
+      }
+      if(key==="compExport")return JSON.stringify(compExport(project,req));
+      if(key==="autoCrop")return JSON.stringify(autoCrop(project,req));
+      if(key==="compSize" || key==="compDuration" || key==="compFps"){
+        if(req.op==="targets"){
+          targets=compTargets(project);
+          if(!targets.comps.length)return fail(targets.project?"projectSelection":"noComp");
+          return JSON.stringify({ok:true,kind:"targets",project:targets.project,count:targets.comps.length,name:targets.comps[0].name});
+        }
+        if(req.op!==undefined && !(key==="compSize" && (req.op==="resize" || req.op==="sizeFrame" || req.op==="clear")) &&
+           !(key==="compDuration" && req.op==="apply") && !(key==="compFps" && req.op==="fps") &&
+           !(key!=="compSize" && req.op==="nested"))return fail("invalid");
+        return JSON.stringify(compSize(project,req));
+      }
+      if(req.op!==undefined && !(req.op==="choose" && key==="parentComp") &&
+        !(req.op==="targets" && key==="duplicateComp"))return fail("invalid");
+      if(key==="duplicateComp"){
+        targets=duplicateTargets(project);
+        if(!targets.comps.length)return fail(targets.layers?"selectCopy":targets.project?"projectSelection":"noComp");
+        if(req.op==="targets")return JSON.stringify({ok:true,kind:"targets",project:targets.project,timeline:!!targets.layers,count:targets.comps.length,name:targets.comps[0].name});
+        return JSON.stringify(independentCompCopies(project,targets));
+      }
+      if(!(c instanceof CompItem))return fail("noComp");
+      if(key==="locateComp"){
+        x=project.selection||[];project.showWindow(true);
+        for(i=0;i<x.length;i++)if(x[i]!==c)x[i].selected=false;
+        c.selected=true;
+        return done(1,c.name);
+      }
+      if(key==="childComp"){
+        if(c.selectedLayers.length!==1 || !(c.selectedLayers[0].source instanceof CompItem))return fail("selectChild");
+        l=c.selectedLayers[0];child=l.source;t=c.time;mapped=null;
+        try{
+          if(t>=l.inPoint && t<l.outPoint){
+            if(l.timeRemapEnabled)mapped=l.property("ADBE Time Remapping").valueAtTime(t,false);
+            else if(l.stretch>0)mapped=(t-l.startTime)*100/l.stretch;
+          }
+        }catch(unmapped){mapped=null;}
+        try{if(child.openInViewer()===null)return fail("failed");}catch(openError){return fail("failed");}
+        compTrail.push({parent:c,child:child,layer:l,time:t});
+        if(compTrail.length>64)compTrail.shift();
+        if(typeof mapped==="number" && isFinite(mapped))child.time=compTime(child,mapped);
+        else return done(1,child.name,"timeSkipped");
+        return done(1,child.name);
+      }
+      if(key==="parentComp")return JSON.stringify(compVisit(c,req));
+      if(key!=="workFromLayers" && key!=="resetWorkArea")return fail("invalid");
+      start=0;end=c.duration;fd=c.frameDuration;
+      if(key==="workFromLayers"){
+        var layers=c.selectedLayers;
+        if(!layers.length)return fail("selectLayers");
+        start=c.duration;end=0;
+        for(i=0;i<layers.length;i++){
+          start=Math.min(start,layers[i].inPoint);end=Math.max(end,layers[i].outPoint);
+        }
+        start=Math.max(0,Math.floor(start/fd+0.00001)*fd);
+        end=Math.min(c.duration,Math.ceil(end/fd-0.00001)*fd);
+        if(end-start<fd*0.99)return fail("outside");
+      }
+      if(Math.abs(start-c.workAreaStart)<fd/100 && Math.abs(end-start-c.workAreaDuration)<fd/100)return done(0);
+      old.push({comp:c,start:c.workAreaStart,length:c.workAreaDuration,time:c.time});
+      app.beginUndoGroup("NYAWORKS Work Area");started=true;
+      compSetRange(c,start,end-start);return done(1,c.name);
+    }catch(error){
+
+      for(j=old.length-1;j>=0;j--)try{
+        x=old[j];if(x.duration!==undefined)x.comp.duration=x.duration;
+        compSetRange(x.comp,x.start,x.length);x.comp.time=x.time;
+      }catch(restoreError){clean=false;}
+      return fail(clean?"failed":"rollback");
+    }finally{if(started)app.endUndoGroup();}
+  }
+
   $.global.NYAWORKS = {
-    version: "0.2.2",
+    version: "0.3.5.2",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,
@@ -7037,6 +10585,7 @@
     ,setAnchorPoint: setAnchorPoint
     ,getActionContext: getActionContext
     ,runLayerSelection: runLayerSelection
+    ,runComposition: runComposition
     ,runLayerTool: runLayerTool
     ,runLayerRename: runLayerRename
     ,runLayerLocks: runLayerLocks

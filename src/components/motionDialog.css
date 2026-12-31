@@ -1,0 +1,66 @@
+.app-dialog.layer-options.motion-dialog { max-width:360px; font-variant-numeric:tabular-nums }
+.motion-dialog .app-dialog__header { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.motion-dialog .app-dialog__header h2 { font-size:15px; margin:0 }
+.motion-dialog .app-dialog__header > span { font-size:11px; text-align:right }
+.motion-dialog .app-dialog__header span,.motion-rows b { color:var(--nw-accent); font-weight:500 }
+.motion-dialog .motion-rows { max-height:78px; overflow:auto; gap:3px }
+.motion-rows b { max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.motion-sketch { position:relative; padding:10px 9px 0; color:var(--nw-text-muted); background:var(--nw-surface); border-radius:var(--nw-radius-control); border:1px solid var(--nw-border) }
+.motion-sketch span { font-size:11px }
+.motion-sketch svg { display:block; width:100%; height:82px; stroke:var(--nw-border-strong); fill:none; stroke-dasharray:3 4 }
+.motion-sketch polyline { stroke:var(--nw-accent); stroke-width:2; stroke-dasharray:none; stroke-linejoin:round }
+.motion-dialog .motion-field { display:grid; grid-template-columns:minmax(56px,30%) minmax(30px,1fr) 58px; gap:6px; overflow-wrap:anywhere }
+.motion-dialog .motion-field input { width:100%; padding:3px; min-height:29px; text-align:center; color:var(--nw-accent) }
+.motion-dialog .motion-field input[type=range] { padding:0; margin:0; cursor:pointer; accent-color:var(--nw-accent); border:0; background:transparent }
+.motion-modes button { display:flex; align-items:center; justify-content:center; gap:6px }
+.motion-modes svg { width:17px; height:17px }
+.motion-dialog .motion-link { display:flex; align-items:center; gap:7px; font-size:11px; line-height:1.5; overflow-wrap:anywhere; color:var(--nw-accent); padding:7px 8px; background:var(--nw-accent-soft); border-radius:var(--nw-radius-control) }
+.motion-link svg { flex:none; width:16px; height:16px }
+.motion-link[data-warning] { color:var(--nw-warning); background:var(--nw-surface) }
+
+.motion-source { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px }
+.motion-reference { stroke:var(--nw-text-muted); stroke-width:1.5 }
+.motion-dialog .motion-modes { grid-auto-flow:column; gap:4px }
+.motion-dialog .motion-modes button { min-width:0; padding-inline:3px; overflow-wrap:anywhere }
+@media(max-height:610px) {
+  .motion-sketch svg { height:55px }
+  .motion-dialog .motion-rows { max-height:56px }
+}
+.motion-dialog .motion-field input[type=text]:focus { outline:none; box-shadow:none; border-color:var(--nw-focus) }
+.motion-dialog .motion-source .setting-select { width:100%; min-width:0; max-width:100% }
+.motion-dialog .motion-source .setting-select:focus-visible { outline-offset:-2px }
+
+.motion-sketch .motion-period { float:right; color:var(--nw-accent) }
+
+.motion-strips { display:grid; gap:7px; margin:10px 0 12px; max-height:96px; overflow:auto }
+.motion-strip { display:flex; gap:8px; align-items:center }
+.motion-strip > span { min-width:24px }
+.motion-strip > div { display:flex; flex:1; overflow:hidden; border-radius:3px }
+.motion-strip b { flex:none; height:22px; font:10px/22px sans-serif; text-align:center; color:var(--nw-accent); background:var(--nw-accent-soft); border-right:2px solid var(--nw-surface) }
+.motion-strip b:first-child { color:var(--nw-surface); background:var(--nw-accent) }
+
+.graphic-sketch { padding:7px 10px 5px }
+.graphic-heading { display:flex; align-items:center; gap:5px }
+.graphic-heading small { margin-left:auto; font-size:11px }
+.graphic-heading button { background:none; color:var(--nw-accent); border:none; padding:4px; border-radius:var(--nw-radius-control); cursor:pointer }
+.graphic-heading button:hover { background:var(--nw-accent-soft) }
+.graphic-heading button svg { width:15px;height:15px;fill:currentColor;stroke:none }
+.graphic-sample { display:flex;align-items:center;justify-content:center;height:70px;overflow:hidden }
+.graphic-sample strong { color:var(--nw-accent);font-size:21px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.graphic-sketch .graphic-arrow { height:70px }
+.graphic-arrow .graphic-track { stroke:var(--nw-border-strong);stroke-dasharray:3 4;stroke-width:1.5 }
+.graphic-arrow g polygon { stroke:none; fill:var(--nw-accent) }
+.graphic-sketch > input[type=range] { width:100%;height:14px;min-height:0;margin:0;padding:0;background:transparent;accent-color:var(--nw-accent);border:none;cursor:pointer }
+.motion-dialog .graphic-check { display:flex; justify-content:flex-start; align-items:center; gap:6px;cursor:pointer }
+.motion-dialog .graphic-check input { width:14px;height:14px;min-height:0;accent-color:var(--nw-accent);margin:0 }
+.motion-dialog .motion-number { grid-template-columns:minmax(48px,30%) 1fr 89px }
+@media(max-height:610px){.graphic-sample,.graphic-sketch .graphic-arrow{height:46px}}
+
+.arrow-styles { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(78px,1fr); gap:7px }
+.arrow-styles > div { min-width:0; display:flex; flex-direction:column; gap:3px; justify-content:flex-end; font-size:11px; color:var(--nw-text-muted) }
+.arrow-styles .setting-select { width:100%; min-width:0; padding-inline:6px; gap:3px }
+.arrow-swatch { display:flex; align-items:center; gap:4px; color:inherit }
+.arrow-swatch small { font-size:10px; flex:0 0 13px; text-align:start; font-variant-numeric:tabular-nums }
+.arrow-swatch svg, .setting-select-option .arrow-swatch svg { flex:1; min-width:0; width:100%; height:21px; opacity:1; color:inherit }
+
+.motion-dialog .graphic-sketch .graphic-arrow { height:54px }

@@ -1,3 +1,6 @@
+import {useCompositionTools} from "../components/CompositionTools";
+import {isCompKey} from "../actions/definitions/compositions";
+import {compHints} from "../i18n/compositions";
 import { isLayerTool } from "../actions/definitions/layerTools";
 import { useLayerTools } from "../components/LayerTools";
 import { LockedLayersPanel } from "../components/LockedLayersPanel";
@@ -127,6 +130,7 @@ export function HomePage({
     (isEditing || !isFavoritesGroup(group) || group.toolSlots.some(Boolean)));
   const selection = useSelectionTools();
   const layerTools = useLayerTools();
+  const comps=useCompositionTools();
   const rename = useBatchRenameWindow();
   const [bannerToolId, setTemporaryBanner] = useState<BannerToolId | null>(null);
   function setBannerToolId(next:BannerToolId | null) {
@@ -453,7 +457,8 @@ export function HomePage({
 
   return (
     <main className="home-workspace">
-      <GlobalSearchPanel onExecute={handleSearchExecute} onLayerTool={layerTools.receive} />
+      {comps.dialog}
+      <GlobalSearchPanel onComposition={comps.receive} onExecute={handleSearchExecute} onLayerTool={layerTools.receive} />
       {layerTools.dialog}
       {rename.dialog}
       {selection.lockList && <LockedLayersPanel list={selection.lockList} tools={selection}/>}
@@ -621,7 +626,8 @@ export function HomePage({
                 const alignment = ALIGNMENT_ACTIONS.find(a=>"align."+a===tool.id);
                 const select = Object.prototype.hasOwnProperty.call(managementSelections,tool.id)
                   ? managementSelections[tool.id as keyof typeof managementSelections] : null;
-                const ready = command || create || anchor || alignment || select ||
+                const compKey=isCompKey(tool.id)?tool.id:null;
+                const ready = compKey || command || create || anchor || alignment || select ||
                   tool.id==="advancedSelection" || tool.id==="layerRename";
 
                 const menuItems: readonly CompactActionMenuItem[] = favorite && !isEditing ? [{
@@ -669,12 +675,12 @@ export function HomePage({
                       ariaSuffix={home.plannedAriaSuffix}
                       titleSuffix={home.plannedTitleSuffix}
                       planned={!isEditing && !ready}
-                      title={isEditing ? undefined : create ? home.layerActionTooltips[create.id] :
+                      title={isEditing ? undefined : compKey?compHints[compKey][selectionLocale(languageId)]:create ? home.layerActionTooltips[create.id] :
                         command==="soloLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.soloHint :
                         command==="mirrorLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.mirrorHint :
                         command==="connectLayers" ? home.toolLabels[tool.id]+"\n"+layerTools.connectHint :
-                        command==="addMarker" ? home.toolLabels[tool.id]+"\n"+layerTools.markerHint : undefined}
-                      disabled={!isEditing && ((!!command && layerTools.pending) || (!!select && selection.pending))}
+                        command==="addMarker" ? home.toolLabels[tool.id]+"\n"+layerTools.markerHint : command ? layerTools.cleanupHint(command) : undefined}
+                      disabled={!isEditing && ((!!compKey && comps.pending) || (!!command && layerTools.pending) || (!!select && selection.pending))}
                       data-home-layout-slot="true"
                       data-home-tool-drop-group={group.id}
                       data-home-tool-drop-index={slotIndex}
@@ -706,7 +712,8 @@ export function HomePage({
                       }
                       onClick={(event) => {
                         if (!isEditing) {
-                          if (command) void layerTools.activate(command,event);
+                          if(compKey)void comps.run(compKey);
+                          else if (command) void layerTools.activate(command,event);
                           else if (create) void handleLayerAction(create.action,creationModifier(create,event));
                           else if (anchor) void handleAnchorPosition(anchor);
                           else if (alignment) void handleAlignment(alignment,event.altKey || event.shiftKey ? {alignmentTarget:"composition"} : undefined);

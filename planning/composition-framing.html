@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYAWORKS · 合成画幅交互稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f14;color:#e3edf2;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;--a:#68ead5;--line:#30424b;--mut:#9aaeb9}body.gold{--a:#ffd27e;--line:#514439;--mut:#cbbbac;background:#15120f}
+main{margin:0 auto;max-width:920px;padding:18px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{padding-bottom:12px;border-bottom:1px solid var(--line);letter-spacing:1px}strong,output{color:var(--a)}small,p{color:var(--mut);font-size:12px;margin:5px 0}button,input,select{background:#ffffff06;border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:inherit;font:inherit;cursor:pointer;min-width:0}option{background:#14232e}button:hover,button[aria-pressed=true]{border-color:var(--a);color:var(--a);background:#68ead511}input{width:76px;cursor:text}h1{font-size:19px;margin:14px 0 2px}h2{font-size:14px;margin:12px 0 6px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.entry{padding:18px;text-align:left;font-size:17px}.entry svg{width:28px;height:28px;color:var(--a);display:block;margin-bottom:8px}.entry small,.grid small{display:block;font-size:12px}.surface{background:#ffffff04;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}.workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}.stage{height:300px;background-color:#101920;background-image:conic-gradient(#ffffff06 25%,transparent 0 50%,#ffffff06 0 75%,transparent 0);background-size:16px 16px;border-radius:7px;display:grid;place-items:center;overflow:hidden}.stage svg{width:100%;height:100%;min-height:0}.action{background:var(--a);color:#102028!important;border:0;font-weight:bold;min-width:125px}.action:hover{background:var(--a);filter:brightness(1.08)}footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#hint{max-width:530px}#presets button{text-align:left;padding:6px 9px}.muted{color:var(--mut);font-size:12px}.grid button{font-size:13px}.grid .entry{font-size:17px}#custom{margin-top:8px}#custom input{flex:1}a{color:var(--a)}[hidden]{display:none!important} @media(max-width:660px){.workspace{grid-template-columns:1fr;gap:5px}.stage{height:210px}main{padding:10px}.surface{padding:10px}.grid button{padding:6px 4px}.entry small{font-size:11px}}@media(max-width:360px){.grid.three,#presets{grid-template-columns:1fr}.entry{font-size:14px!important}.row{gap:4px}}
+</style>
+<main><header><b><strong>NYAWORKS</strong>　合成</b><small>规划交互稿 · 模拟数据</small><button id="theme">切换主题</button></header>
+<div id="home"><h1>画布与尺寸</h1><p>点击打开各自的独立窗口。浏览器若限制弹窗，可使用下方页内预览。</p>
+<div class="grid"><button class="entry" data-open="crop"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9V3H9M19 3H26V9M2 19V25H9M19 25H26V19"/><rect x="6" y="10" width="16" height="8" rx="2"/></svg>自动裁边 ↗<small>去掉内容四周的透明空白</small></button><button class="entry" data-open="size"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="16" height="11" rx="2"/><rect x="15" y="9" width="11" height="16" rx="2" fill="#16242d"/></svg>合成尺寸 ↗<small>将横版做成竖版、方版</small></button></div>
+<div class="row" style="margin-top:16px"><b>页内预览</b><div><button data-tab="crop">自动裁边</button> <button data-tab="size">合成尺寸</button></div></div></div>
+<div class="surface"><div class="row"><b id="heading"></b><small id="target"></small></div>
+<div class="workspace"><div><h2 id="caption"></h2><div class="stage" id="stage"></div><div class="row" style="margin-top:8px"><output id="dims"></output><small id="scale"></small></div><p id="explain"></p></div>
+<div id="crop"><h2>计算哪些时间的内容</h2><div class="grid three" id="ranges"><button>当前帧</button><button>工作区</button><button>整个合成</button></div><p>标题从左向右移动，虚影表示其他时刻的位置。</p><h2>四周各留多少像素</h2><div class="row" id="pads"><button>0</button><button>8</button><button>16</button><button>32</button><label><input id="pad" type="number" min="0" max="300" value="0"> px</label></div><h2>裁切对象</h2><select id="source"><option>所选实例的独立副本</option><option>直接修改共享源合成</option></select><p id="shared"></p></div>
+<div id="size" hidden><h2>目标尺寸 <small>可多选，预览最近选中的规格</small></h2><div class="grid" id="presets"></div>
+<div class="row" id="custom"><input aria-label="宽度" type="number" value="1080" min="4" max="30000"> × <input aria-label="高度" type="number" value="1920" min="4" max="30000"><button id="swap">互换</button><button id="save">＋ 预设</button></div>
+<h2>画面怎么放</h2><div class="grid three" id="modes"><button>完整显示</button><button>铺满画布</button><button>只改画布</button></div>
+<div class="row" style="margin-top:10px"><label>对齐 <select id="align"></select></label><select id="dest" aria-label="输出方式"><option>生成独立版本</option><option>修改原合成</option></select></div></div></div>
+<footer><small id="hint" role="status"></small><button class="action" id="run"></button></footer></div><p>仅演示参数与画面关系。图形为示意，预设仅在当前窗口内保留，所有操作均不会修改 AE 工程。</p></main>
+<script>
+const $=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s)),buttons=id=>all('#'+id+' button'),press=(b,on)=>b.setAttribute('aria-pressed',String(on))
+const names=['横版 16∶9','竖版 9∶16','方版 1∶1','竖版 4∶5','竖版 3∶4','横版 4K'],sizes=[[1920,1080],[1080,1920],[1080,1080],[1080,1350],[1080,1440],[3840,2160]],fields=all('#custom input')
+let range=2,mode=0,selected=[1],page=location.hash==='#size'?'size':'crop',single=['#crop','#size'].includes(location.hash)
+$('home').hidden=single
+$('theme').onclick=()=>document.body.classList.toggle('gold')
+all('[data-open]').forEach(b=>b.onclick=()=>{const key=b.dataset.open,w=window.open(location.href.split('#')[0]+'#'+key,'nya_'+key,'popup,width=920,height=650,resizable=yes');if(w)w.focus();else{page=key;draw()}})
+all('[data-tab]').forEach(b=>b.onclick=()=>{page=b.dataset.tab;draw()})
+buttons('ranges').forEach((b,i)=>b.onclick=()=>{range=i;draw()})
+buttons('modes').forEach((b,i)=>b.onclick=()=>{mode=i;draw()})
+buttons('pads').forEach(b=>b.onclick=()=>{$('pad').value=b.textContent;draw()})
+$('pad').oninput=draw
+;['左上','上中','右上','左中','居中','右中','左下','下中','右下'].forEach((x,i)=>$('align').add(new Option(x,i,false,i===4)))
+;['align','source','dest'].forEach(id=>$(id).onchange=draw)
+function setFields(i){fields.forEach((f,j)=>f.value=sizes[i][j])}
+function preset(i){let b=document.createElement('button');b.innerHTML=names[i]+'<small>'+sizes[i].join(' × ')+'</small>';b.onclick=()=>{if(selected.includes(i)){if(selected.length>1)selected=selected.filter(k=>k!==i)}else selected.push(i);setFields(selected.at(-1));draw()};$('presets').appendChild(b)}
+sizes.forEach((_,i)=>preset(i))
+function custom(add){if(!fields.every(f=>f.value&&f.checkValidity())){$('hint').textContent='请输入 4 到 30000 之间的整数尺寸';$('run').disabled=true;return}let dims=fields.map(f=>Number(f.value)),i=sizes.findIndex(d=>String(d)===String(dims));if(i===-1){i=sizes.length;sizes.push(dims);names.push('自定义 '+(i-5));preset(i)}selected=add?[...selected.filter(k=>k!==i),i]:[i];draw()}
+fields.forEach(f=>f.oninput=()=>{$('run').disabled=true;$('hint').textContent='输入宽高后点「＋ 预设」加入输出列表。'})
+$('save').onclick=()=>custom(true)
+$('swap').onclick=()=>{[fields[0].value,fields[1].value]=[fields[1].value,fields[0].value];custom(false)}
+const scene='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#26445c"/><stop offset="1" stop-color="#eb957a"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#sky)"/><circle cx="1070" cy="414" r="214" fill="#ffda97"/><path fill="#4c6270" d="M0 820L300 500 640 750 920 470 1170 675 1530 365 1920 660V1080H0Z"/><path fill="#152f3d" d="M0 975L530 675 970 910 1560 590 1920 840V1080H0Z"/><text x="96" y="172" font-size="98" font-weight="700" fill="white">山野之间</text><text x="1510" y="990" font-size="52" fill="#ffda97" letter-spacing="8">VOL. 02</text>'
+function draw(){
+const c=page==='crop';$('run').disabled=false;$('crop').hidden=!c;$('size').hidden=c;all('[data-tab]').forEach(b=>press(b,b.dataset.tab===page))
+$('heading').textContent=c?'自动裁边':'合成尺寸';$('target').textContent=c?'标题动画　1920 × 1080　·　2 处引用':'山野之间　1920 × 1080'
+let frame,body
+if(c){
+buttons('ranges').forEach((b,i)=>press(b,i===range))
+let p=Math.round(Math.min(300,Math.max(0,Number($('pad').value)||0))),dx=[0,160,320][range],w=640+2*(dx+p),h=180+2*p
+buttons('pads').forEach(b=>press(b,+b.textContent===p))
+$('caption').textContent='原画布与裁切框';frame='-40 -40 2000 1160'
+body='<rect width="1920" height="1080" fill="none" stroke="#7493a0" stroke-width="5"/>'+ (dx?[-dx,dx]:[]).map(x=>'<rect x="'+(640+x)+'" y="450" width="640" height="180" rx="32" fill="#82b6ed" opacity=".28"/>').join('')+'<rect x="640" y="450" width="640" height="180" rx="32" fill="#ffcc86"/><text x="960" y="578" font-weight="bold" font-size="114" fill="#192535" text-anchor="middle">标题动画</text><rect x="'+(960-w/2)+'" y="'+(540-h/2)+'" width="'+w+'" height="'+h+'" fill="none" stroke="var(--a)" stroke-width="8" stroke-dasharray="28 10"/>'
+$('dims').textContent='裁后 '+w+' × '+h;$('scale').textContent='四周各 '+p+' px';$('explain').textContent=['只包住这一帧，标题移动后可能被切掉。','只包住工作区内的轨迹，区间外可能被切掉。','保留整段移动轨迹，去掉多余透明区域。'][range]
+$('shared').textContent=$('source').selectedIndex?'两处引用都会使用裁后的画布。':'仅替换当前选中实例，另一处保持原样。'
+$('run').textContent='模拟裁边';$('hint').textContent='父合成中的标题应保持原位。'
+}else{
+buttons('presets').forEach((b,i)=>press(b,selected.includes(i)));buttons('modes').forEach((b,i)=>press(b,i===mode))
+let i=selected.at(-1),[w,h]=sizes[i],a=Number($('align').value),k=[Math.min(w/1920,h/1080),Math.max(w/1920,h/1080),1][mode],x=(w-1920*k)*(a%3)/2,y=(h-1080*k)*Math.floor(a/3)/2
+$('caption').textContent='目标画布 · '+names[i];frame='0 0 '+w+' '+h
+body='<svg width="'+w+'" height="'+h+'" overflow="hidden"><g transform="translate('+x+' '+y+') scale('+k+')">'+scene+'</g></svg><rect width="'+w+'" height="'+h+'" fill="none" stroke="var(--a)" stroke-width="'+Math.max(w,h)*.009+'"/>'
+$('dims').textContent=w+' × '+h;$('scale').textContent='内容缩放 '+Number((k*100).toFixed(2))+'%';$('explain').textContent=['画面完整，棋盘格代表透明留空。','超出画布的部分会被切掉，试试左中或右中对齐。','内容保持原大小，超出新边界的部分不可见。'][mode]
+$('dest').disabled=selected.length>1;if($('dest').disabled)$('dest').selectedIndex=0
+$('hint').textContent=$('dest').selectedIndex?'会修改原合成，影响所有引用。':'生成 '+selected.map(j=>sizes[j].join('×')).join('、')+'，保留原版。'
+$('run').textContent=$('dest').selectedIndex?'模拟修改原合成':'模拟生成 '+selected.length+' 个版本'
+}
+$('stage').innerHTML='<svg viewBox="'+frame+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>'
+}
+$('run').onclick=()=>{$('hint').textContent='模拟结果 · '+(page==='crop'?$('dims').textContent+'，'+$('shared').textContent:$('dest').selectedIndex?'已修改原合成尺寸。':selected.map(i=>'山野之间_'+sizes[i].join('x')).join('、'))}
+draw()
+</script></html>

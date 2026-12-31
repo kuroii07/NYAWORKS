@@ -5,6 +5,15 @@ import type { GlobalSearchItem } from "./types";
 type SearchLanguage = keyof LocalizedActionText;
 
 const LAYER_ALIASES: Record<string, string[]> = {
+  "layer.precomposeSelected":["逐层预合成","裁切预合成","保留完整时长","打包"],
+  "layer.unprecomposeSelected":["拆包","解除预合成"],
+  "composition.compGuides":["中心线","九宫格","黄金分割","安全边距","等分线","3D透视","螺旋线","电影遮幅","guides","grid","safe","margins"],
+  "composition.compExport":["合成转工程","导出合成","精简工程","收集素材","导出项目","AEP","collect files","export project","reduce project"],
+  "composition.compFps":["FPS","帧速率","帧率","frame rate","framerate"],
+  "composition.compSize":["横转竖","竖版","方版","画布大小","比例","直式","resize comp","comp size","portrait","square"],
+  "composition.autoCrop":["自动裁切","去透明边","自动裁剪","自動裁切","auto crop","autocrop"],
+  "composition.duplicateComp":["深度复制","独立复制","独立副本","深度複製","獨立複製","deep duplicate","independent copy"],
+  "composition.compDuration":["批量改时长","增减帧"],
   "layer.tools.mirrorLayers": ["镜像轴偏移","鏡像軸偏移","mirror axis offset","ミラー軸","미러 축","镜像副本","联动镜像","左右镜像","上下镜像","對稱複製","連動鏡像","linked mirror","mirror layers","連動ミラー","연동 미러"],
   "layer.tools.connectLayers": ["动态连线","锚点连线","放射连线","闭合连线","連線設定","connect layers","radial lines","レイヤー接続","레이어 연결"],
   "layer.tools.offset": ["图层错帧", "图层错位", "圖層錯幀", "对齐开始", "对齐结束", "等距偏移", "随机偏移", "首尾接续", "stagger layers", "sequence layers"],

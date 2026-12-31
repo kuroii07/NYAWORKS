@@ -1,3 +1,4 @@
+import {compKeys} from "../src/actions/definitions/compositions";
 import { layerTools } from "../src/actions/definitions/layerTools";
 import { selectionKinds } from "../src/actions/definitions/selectionActions";
 import { describe, expect, it } from "vitest";
@@ -37,7 +38,7 @@ describe("buildActionSearchItems", () => {
   it("does not expose P0 compatibility actions as product search results", () => {
     const items = buildActionSearchItems(coreActionRegistry, "zhCN");
 
-    expect(items).toHaveLength(28 + selectionKinds.length + layerTools.length);
+    expect(items).toHaveLength(28 + selectionKinds.length + layerTools.length+compKeys.length);
     expect(items.map((item) => item.actionId)).toEqual(expect.arrayContaining([
       "layer.anchor.top-left",
       "layer.select.family",

@@ -1,3 +1,4 @@
+import {compKeys} from "../src/actions/definitions/compositions";
 import { layerTools } from "../src/actions/definitions/layerTools";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,7 +13,7 @@ import { selectionKinds } from "../src/actions/definitions/selectionActions";
 describe("NYAWORKS icon consistency",()=>{
   it("provides a matching SVG in search for every visible action, including spatial directions",()=>{
     const entries=buildActionSearchItems(coreActionRegistry,"zhCN");
-    expect(entries.length).toBe(28+selectionKinds.length+layerTools.length);
+    expect(entries.length).toBe(28+selectionKinds.length+layerTools.length+compKeys.length);
     for (const entry of entries) {
       const Icon=getActionIcon(entry.iconKey);
       expect(Icon,entry.actionId).toBeDefined();
@@ -23,6 +24,13 @@ describe("NYAWORKS icon consistency",()=>{
       expect(html).toContain("viewBox");
     }
     expect(getActionIcon("unknown")).toBeUndefined();
+  });
+  it("uses two distinct silhouettes in Home and composition actions",()=>{
+    const Pack=layerIcons["precompose-selected"], Unpack=layerIcons["unprecompose-selected"];
+    expect(renderToStaticMarkup(<Pack size={18}/>)).not.toEqual(renderToStaticMarkup(<Unpack size={18}/>));
+    expect(HOME_TOOL_CATALOG.precompose.icon).toBe(Pack);
+    expect(HOME_TOOL_CATALOG.unprecompose.icon).toBe(Unpack);
+    for(const key of compKeys)expect(HOME_TOOL_CATALOG[key].icon).toBe(getActionIcon("composition."+key));
   });
   it("keeps selection conditions distinguishable even without captions",()=>{
     const glyphs=Object.values(selectionIcons).map(Icon=>renderToStaticMarkup(<Icon/>));

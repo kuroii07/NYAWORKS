@@ -1,5 +1,2074 @@
 [
   {
+    "version": "0.3.5.2",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "合成尺寸、帧率、时长、合成转项目、参考线和自动裁边自动跟随 AE 选区。",
+          "裁边完成后保持窗口打开。参考线复选时可逐个切换合成。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "合成尺寸、影格速率、時長、合成轉專案、參考線與自動裁邊會跟隨 AE 選取。",
+          "裁邊後保留視窗，參考線可在多選合成間切換。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Size, frame rate, duration, project export, guides and auto crop follow the AE selection.",
+          "Auto Crop stays open. Switch between selected comps to edit guides individually."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "サイズ、フレームレート、デュレーション、書き出し、ガイド、自動クロップが AE の選択に追従します。",
+          "クロップ後も画面を保持。複数選択したコンポのガイドを個別に編集できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "크기, 프레임 속도, 길이, 프로젝트 내보내기, 안내선과 자동 자르기에 AE 선택이 반영됩니다.",
+          "자르기 후에도 창이 유지됩니다. 여러 컴프의 안내선을 하나씩 편집하세요."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "8771b1660f0254bb3ae076718313898e28ec8786aeb1bb0a97fe4d0c4b085e8b"
+  },
+  {
+    "version": "0.3.5.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "网格转线默认 6 列 4 行，3D 透视默认单点透视，支持 2–12 级。"
+        ],
+        "fixes": [
+          "新建电影遮幅的完成度默认 75，100 全开，继续增加至 200 全黑。保留旧层和关键帧。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "網格轉線預設 6 欄 4 列，3D 透視預設單點透視，支援 2–12 級。"
+        ],
+        "fixes": [
+          "新建電影遮幅的完成度預設 75，100 全開，再增加至 200 全黑。保留舊圖層與關鍵影格。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Grid defaults to 6 columns and 4 rows. One-point perspective offers 2–12 levels."
+        ],
+        "fixes": [
+          "New mattes start at 75, open fully at 100 and close by 200. Existing layers and keyframes are preserved."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "グリッドの初期値は横6列・縦4行。3D の初期表示は一点透視で、2～12段階に対応。"
+        ],
+        "fixes": [
+          "新しい遮幅の初期値は75。100で全開、200で全閉。既存のレイヤーとキーフレームは保持されます。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "격자 기본값은 6열 4행입니다. 기본 1점 투시는 2–12단계를 지원합니다."
+        ],
+        "fixes": [
+          "새 레터박스의 기본값은 75입니다. 100에서 완전히 열리고 200에서 닫힙니다. 기존 레이어와 키프레임은 유지됩니다."
+        ]
+      }
+    },
+    "sourceHash": "77db6f0c0621cd400bd939e262480b5fa10c4decf6aae7b1ea8c63d980c90894"
+  },
+  {
+    "version": "0.3.5",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成页新增参考线。预览并添加构图线、3D 网格、黄金螺旋和电影遮幅，支持跨尺寸复制参考线。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成頁新增參考線。預覽與新增構圖線、3D 網格、黃金螺旋和電影遮幅，支援跨尺寸複製參考線。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Preview and manage guides, 3D grids, golden spirals and letterbox mattes. Paste guides across composition sizes."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "ガイド、3D グリッド、黄金螺旋、レターボックスをプレビューして追加。異なるサイズのコンポ間でガイドをコピーできます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "안내선, 3D 격자, 황금 나선 및 레터박스를 미리 보고 추가하세요. 다른 크기의 컴프에도 안내선을 붙여넣을 수 있습니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "4c9a45784faf188f6835221c6b7ad1eeecd1f1c262212752c025119f2aea5bce"
+  },
+  {
+    "version": "0.3.4.3",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "合成转项目只另存一次完整副本，减少一次工程打开，共享子合成的依赖每批只扫描一次。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "合成轉專案只另存一次完整副本，減少一次專案開啟，共用子合成的相依性每批只掃描一次。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Comp to Project skips one project open per batch and scans shared composition dependencies once."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "プロジェクト化でファイルを開く回数を一回減らし、共通の子コンポの依存関係を一括で一度だけ調べます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "컴프 내보내기에서 프로젝트를 여는 횟수를 한 번 줄이고 공유 하위 컴프의 종속성을 일괄 작업당 한 번만 검사합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "0ee2fe12391dd09defe73bc316dac53e34b3e22e16913843d0f47b0c842e8b81"
+  },
+  {
+    "version": "0.3.4.2",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修复合成转项目刷新或更改选项时，输出预览文件名和导出按钮闪烁的问题。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修正合成轉專案重新整理或變更選項時，輸出預覽檔名和匯出按鈕閃爍的問題。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "Fixed flickering of preview filenames and the export button when refreshing Comp to Project or changing its options."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "プロジェクト化の更新時や設定変更時に、プレビューのファイル名と書き出しボタンがちらつく問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "컴프 내보내기를 새로 고치거나 옵션을 변경할 때 미리 보기 파일 이름과 내보내기 버튼이 깜박이는 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "81f6edf57611125143fe2f5d76cac0db057c9c6936b222f7a9485afa356c48f6"
+  },
+  {
+    "version": "0.3.4.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修复合成转项目和自动裁边打开、刷新及切换选项时的窗口回弹。帧率和时长同步子合成时一次显示统计和列表。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "修正合成轉專案與自動裁邊開啟、重新整理和切換選項時的視窗跳動。同步子合成時一起顯示統計與清單。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "Stabilized Comp to Project and Auto Crop during opening, refresh and option changes. Nested timing results appear together."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "プロジェクト化と自動トリミングの表示・更新・設定変更時の揺れを修正。子コンポの集計と一覧を同時に表示します。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [],
+        "fixes": [
+          "컴프 내보내기와 자동 자르기의 열기, 새로 고침 및 옵션 변경 시 창 흔들림을 수정했습니다. 하위 컴프 통계와 목록을 함께 표시합니다."
+        ]
+      }
+    },
+    "sourceHash": "fa2440f04f1d6ff842cb10c941741e3c468c26bdc9bc25b708de9bf93248f6d9"
+  },
+  {
+    "version": "0.3.4",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成转项目支持单独或合并导出 AEP、收集常规素材、预览命名及自动避让重名。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成轉專案支援分別或合併匯出 AEP、收集一般素材、預覽命名並避開重名。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Export comps as separate or combined AEP files, collect supported media and preview unique names."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポを個別または一括で AEP に書き出し。素材収集と重複を避けるファイル名プレビューに対応。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴프를 개별 또는 하나의 AEP로 내보내고 지원 소스를 수집하며 중복 없는 이름을 미리 봅니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "e0284e70908dc2999c4c879415ed895adb2f343e935d1e0970ba69c0f534454d"
+  },
+  {
+    "version": "0.3.3",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成尺寸、帧率和时长在同一浮窗独立应用。新增安全区预览、帧率和时长预设，可选同步子合成。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成尺寸、影格率與長度可在同一視窗分別套用。新增安全區預覽、影格率與長度預設，可選擇同步子合成。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Apply size, frame rate and duration independently in one window. Preview safe areas, save timing presets and optionally update nested comps."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "サイズ・フレームレート・長さを同じ画面で個別に適用。セーフエリア表示、時間設定のプリセットと子コンポへの適用に対応。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "한 창에서 크기, 프레임 속도, 길이를 따로 적용합니다. 안전 영역 미리 보기, 시간 프리셋 저장 및 하위 컴프 동기화를 지원합니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "9bc3037f6bbadf7f479564a6a9c8fdd8c552beadc6e752a78f4f54daa6a95d9f"
+  },
+  {
+    "version": "0.3.2.3",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "生成独立副本或修改原合成后，合成尺寸窗口保留预设和设置。可连续调整，点「关闭」或按 Esc 退出。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "建立獨立副本或修改原合成後，合成尺寸視窗會保留預設和設定。可連續調整，按「關閉」或 Esc 離開。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Composition Size stays open and keeps your settings after creating copies or editing the original. Choose Close or press Esc when done."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "独立版の作成や元の変更後も、設定を保持したままコンポジションサイズを続けて調整できます。「閉じる」または Esc で終了します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "독립 복사 또는 원본 변경 후에도 컴포지션 크기 창과 설정이 유지됩니다. 닫기 또는 Esc로 종료하세요."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "327a1a99005b974520d14adea6924d885ec147062cd72e69eb8dc32980c2f2b1"
+  },
+  {
+    "version": "0.3.2.2",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "合成尺寸的预设分类名和下拉菜单居中显示，页码靠左，展开箭头靠右。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "合成尺寸的預設分類名稱和下拉選單置中顯示，頁碼靠左，展開箭頭靠右。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Centered the preset category and its menu in Composition Size, with the page number on the left and the dropdown arrow on the right."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "コンポジションサイズのプリセット分類名とメニューを中央に揃え、ページ番号を左、開閉矢印を右に配置しました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "컴포지션 크기에서 프리셋 분류명과 메뉴를 가운데에 맞추고 페이지 번호는 왼쪽, 펼침 화살표는 오른쪽에 배치했습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "b48375c2271b1bae948e3be867a9b8fd5ad5b1d44e2b5cfea0915d1212df53fe"
+  },
+  {
+    "version": "0.3.2.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "按常用、1080P、2K、4K、国内及海外平台翻页。可新建分类、编辑自定义预设并添加到常用。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "依常用、1080P、2K、4K、國內及海外平台翻頁。可新增分類、編輯自訂預設並加入常用。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Browse favorites, 1080p, 2K, 4K and platform presets. Create categories, edit custom sizes and pin favorites."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "よく使うサイズ、1080p、2K、4K、配信先別に切り替え。カテゴリの追加、カスタムサイズの編集、固定に対応。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "즐겨찾기, 1080p, 2K, 4K, 플랫폼별 프리셋을 탐색하고 분류 추가, 사용자 크기 편집 및 고정이 가능합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "3094371be3357547631177b125e69175dfe057aa8b330b7e9144934198545e8c"
+  },
+  {
+    "version": "0.3.2",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增合成尺寸，可按预设或自定义宽高批量生成独立版本，支持画面适配与九点定位。"
+        ],
+        "improvements": [
+          "自动裁边和合成尺寸并排显示，保留第三个工具位置。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增合成尺寸，可依預設或自訂寬高批次建立獨立版本，支援畫面適配與九點定位。"
+        ],
+        "improvements": [
+          "自動裁邊和合成尺寸並排顯示，保留第三個工具位置。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Create independent comp sizes from presets or custom dimensions, with fit, fill and nine alignment points."
+        ],
+        "improvements": [
+          "Auto Crop and Comp Size share the same three-column tool grid."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポサイズを追加。プリセットや指定サイズから複数の独立版を作成し、表示方法と9点の配置を選べます。"
+        ],
+        "improvements": [
+          "自動トリミングとコンポサイズを3列のグリッドに並べました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴프 크기에서 프리셋이나 직접 입력한 크기로 독립 버전을 만들고 화면 맞춤과 9개 정렬점을 선택할 수 있습니다."
+        ],
+        "improvements": [
+          "자동 자르기와 컴프 크기를 3열 그리드에 나란히 배치했습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "0ac254ceee4424210c0a18e3eceffde08b9a4d2e0ec27e1b23b97259ad670378"
+  },
+  {
+    "version": "0.3.1.2",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "自动裁边在合成页内打开，并跟随扩展的五种主题。",
+          "留边默认联动设置，可分别设置四边。简化动画检测选项。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "自動裁邊在合成頁內開啟，並跟隨擴充功能的五種主題。",
+          "留邊預設連動設定，也可分別設定四邊。簡化動畫檢查選項。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Auto Crop opens inside the Composition page and follows all five extension themes.",
+          "Padding is linked by default with optional per-side values. Animation options are simpler."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "自動トリミングをコンポジションページ内で開き、拡張機能の5種類のテーマに合わせます。",
+          "余白は既定で連動し、辺ごとの設定も選べます。アニメーション設定を簡素化しました。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "자동 자르기가 컴포지션 페이지 안에서 열리고 확장 프로그램의 다섯 가지 테마를 따릅니다.",
+          "여백은 기본 연동되며 각 변을 따로 설정할 수 있습니다. 애니메이션 옵션을 간소화했습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "aaba0a127dd51f11921eabee80e3079d9b806649ea2aab06e7259eaae1f0c6c6"
+  },
+  {
+    "version": "0.3.1.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "默认直接裁当前帧。打开窗口、切换范围或返回窗口不再自动检测，改留边可复用预览。",
+          "自动裁边识别静态文字、静态图片和纯色，只读取一帧。动画仍按所选范围检测。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "預設直接裁目前影格。開啟視窗、切換範圍或返回視窗不再自動偵測，調整留邊可沿用預覽。",
+          "自動裁邊辨識靜態文字、靜態圖片與純色，只讀取一個影格。動畫仍依所選範圍偵測。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Crop the current frame by default. Opening the window, switching ranges or returning no longer starts a scan. Padding reuses the preview.",
+          "Auto Crop reads just one frame for static text, still images and solids. Animation keeps the selected scan range."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "現在フレームを既定に変更。表示・範囲切替・復帰時の自動検出を廃止し、余白変更時はプレビューを再利用します。",
+          "自動トリミングで静止テキスト・静止画・平面は1フレームだけ読み取ります。アニメーションは選択範囲を検出します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "기본으로 현재 프레임을 자릅니다. 창 열기, 범위 변경, 창 복귀 시 자동 분석하지 않으며 여백 변경 시 미리 보기를 재사용합니다.",
+          "자동 자르기에서 정적 텍스트, 이미지, 단색은 한 프레임만 읽습니다. 애니메이션은 선택한 범위를 분석합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "a7087f52a5fa3441506ae16d8681fe64ccf7f30126bee198973dde79220fd60c"
+  },
+  {
+    "version": "0.3.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成页新增自动裁边独立窗口，支持逐帧透明边界检测、批量裁边和自定义边距。首次使用请重启 AE。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成頁新增自動裁邊獨立視窗，支援逐影格透明邊界偵測、批次裁邊與自訂邊距。首次使用請重啟 AE。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Auto Crop scans transparency frame by frame, with batch cropping and custom margins. Restart AE to load the new window."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "自動トリミングの独立ウィンドウで透明領域をフレームごとに検出し、余白設定と一括処理に対応。初回は AE を再起動してください。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "자동 자르기 전용 창에서 프레임별 투명 영역 분석, 일괄 처리 및 여백 설정을 지원합니다. 처음에는 AE를 다시 시작하세요."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "79cc79e9f0938d7fc161caa63bd988fa4fab62c13a352599b4cce44068d986f4"
+  },
+  {
+    "version": "0.3.0.1",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "复制合成会递归复制嵌套合成。选中时间线预合成层时会在原层上方创建独立副本，未能自动重连的表达式会提示检查。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "複製合成會一併複製所有巢狀合成。選取時間軸預合成圖層時會在原圖層上方建立獨立副本，並提示檢查未能重新連結的表達式。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Duplicate Comp now copies every nested composition. Selected precomp layers get independent copies above the originals. Unresolved expression links are flagged."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "コンポを複製するとネストされたコンポもすべて複製されます。選択したプリコンポレイヤーの上に独立したコピーを作成し、再接続できない式を通知します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "컴프 복제 시 모든 하위 컴프도 복제합니다. 선택한 프리컴프 레이어 위에 독립 복사본을 만들고 다시 연결할 수 없는 표현식을 알립니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "38d2a9303645236a17d41678af085f1d4e5f47242b5892fc1c059904648cf45f"
+  },
+  {
+    "version": "0.3.0",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成页新增三组九项工具，可复制合成、设置工作区、批量调整时长和跳转父子合成。"
+        ],
+        "improvements": [
+          "预合成用完整叠框，解预合成用展开图层，两处入口保留九宫格快捷键。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成頁新增三組九項工具，可複製合成、設定工作區、批次調整長度與切換父子合成。"
+        ],
+        "improvements": [
+          "預合成與解除預合成分別使用完整疊框與展開圖層圖示，保留九宮格快捷鍵。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Nine tools on the Compositions page cover duplication, work areas, batch duration changes and navigation."
+        ],
+        "improvements": [
+          "Precompose and Unprecompose have distinct icons and keep the Home grid modifiers."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポページに複製、ワークエリア、長さの一括変更、親子間の移動など9つのツールを追加。"
+        ],
+        "improvements": [
+          "プリコンポーズと解除のアイコンを区別し、ホームと同じ修飾キーに対応。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴포지션 페이지에 복제, 작업 영역, 길이 일괄 조정 및 상하위 이동 등 도구 9개를 추가했습니다."
+        ],
+        "improvements": [
+          "사전 구성과 해제 아이콘을 구분하고 홈의 보조 키 동작을 유지했습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "cd230dc652fadcb4ddb313987240541335367f1c323b1dfd3584f9f76b7a962a"
+  },
+  {
+    "version": "0.2.16.2",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "表达式库自动跟随 AE 选区。只选图层时，呼吸缩放、持续旋转、淡入淡出和数字计数自动匹配属性。"
+        ],
+        "fixes": [
+          "应用按钮旁显示关键帧数量不足、属性不匹配等原因，写入前再次核对当前选区。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "表達式庫自動跟隨 AE 選取範圍。僅選圖層時，呼吸縮放、持續旋轉、淡入淡出和數字計數會自動配對屬性。"
+        ],
+        "fixes": [
+          "套用按鈕旁會提示關鍵影格不足或屬性不符，寫入前再次核對選取範圍。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "The library follows the AE selection. Layer-only selections automatically target scale, rotation, opacity or source text for the four matching templates."
+        ],
+        "fixes": [
+          "Apply now explains missing keys and incompatible properties. Targets are checked again before writing."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "式ライブラリが AE の選択に追従。レイヤーだけを選択すると、対応する4つのテンプレートでスケール、回転、不透明度、ソーステキストを自動選択。"
+        ],
+        "fixes": [
+          "キー不足や対象の不一致を適用ボタンの近くに表示し、書き込み直前に選択を再確認します。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "표현식 라이브러리가 AE 선택을 따라갑니다. 레이어만 선택하면 해당 템플릿에 맞춰 크기, 회전, 불투명도 또는 소스 텍스트를 자동 선택합니다."
+        ],
+        "fixes": [
+          "적용 버튼 옆에 키프레임 부족과 속성 불일치 사유를 표시하며 쓰기 전에 선택을 다시 확인합니다."
+        ]
+      }
+    },
+    "sourceHash": "874260690e5cbb7318fe83fd3cb71347b6defb70bf2a82c79510774a4c5f0089"
+  },
+  {
+    "version": "0.2.16.1",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "选中图层即可一键删除效果、关键帧、蒙版、图层标记或重置静态变换。按住 Shift 单击可预览或指定关键帧范围。",
+          "批量清理选好类别即可执行，取消读取步骤和确认勾选。",
+          "一键清除所选图层的全部表达式，保留关键帧与效果控件。按住 Shift 单击可逐项选择。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "選取圖層後可一鍵刪除效果、關鍵影格、遮色片、圖層標記或重設靜態變形。Shift + 按一下可預覽或指定影格範圍。",
+          "批次清理選好類別即可執行，免讀取及勾選確認。",
+          "一鍵清除所選圖層的所有運算式，保留關鍵影格和效果。Shift + 按一下可逐項選擇。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Remove effects, keyframes, masks or layer markers, or reset static transforms in one click. Shift+click to preview or choose keyframe scope.",
+          "Batch cleanup runs after category selection without a separate read or confirmation checkbox.",
+          "Remove expressions across selected layers in one click, keeping keyframes and controls. Shift+click to pick individual expressions."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "選択レイヤーのエフェクト、キー、マスク、マーカーの削除と静的な変形のリセットをワンクリックで実行。Shift＋クリックでプレビューやキー範囲の指定ができます。",
+          "一括整理では項目を選んで実行。読み込みや確認チェックは不要です。",
+          "選択レイヤーの全式をワンクリックで削除。キーとエフェクトは保持。Shift＋クリックで個別選択。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "선택한 레이어의 효과, 키프레임, 마스크, 마커 삭제 및 정적 변형 재설정을 한 번에 실행합니다. Shift+클릭으로 미리 보거나 키 범위를 선택합니다.",
+          "일괄 정리에서 별도 읽기나 확인란 없이 항목을 선택해 실행합니다.",
+          "선택한 레이어의 모든 표현식을 한 번에 삭제하고 키와 효과는 유지합니다. Shift+클릭으로 개별 선택합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "b492417ebf59b0846041f23e4167dd1fe553214aed997a5fcffe2cdb86dab1d8"
+  },
+  {
+    "version": "0.2.16",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "动画页新增清理与重置，可删除效果、关键帧、蒙版和图层标记，重置静态变换，或按类别批量清理。"
+        ],
+        "improvements": [
+          "逐层预览影响数量，跳过锁定项，提交前复核选区，一次撤销整批操作。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "動畫頁新增清理與重設，可刪除效果、關鍵影格、遮色片及圖層標記，重設靜態變形或批次清理。"
+        ],
+        "improvements": [
+          "逐層預覽影響數量，略過鎖定項，寫入前重新核對選取範圍，支援整批復原。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Animation now offers effect, keyframe, mask and layer marker removal, static transform reset and batch cleanup."
+        ],
+        "improvements": [
+          "Preview counts by layer. Locked items are skipped, selection is rechecked and a batch can be undone in one step."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "アニメーションにエフェクト、キー、マスク、レイヤーマーカーの削除、静的な変形のリセット、一括整理を追加。"
+        ],
+        "improvements": [
+          "レイヤー別の件数を確認できます。ロック項目を除外し、実行前に選択を再確認。一括で取り消せます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "애니메이션에서 효과, 키프레임, 마스크, 레이어 마커 삭제와 정적 변형 재설정 및 일괄 정리를 지원합니다."
+        ],
+        "improvements": [
+          "레이어별 변경 수를 미리 보고 잠긴 항목을 제외합니다. 실행 전에 선택을 다시 확인하며 한 번에 실행 취소할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "c9b04ab4fa9bddf82a25292f6dd52331f36b8265c4de3b810c710929eb2e72ac"
+  },
+  {
+    "version": "0.2.15.1",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "表达式库新增按钮固定尺寸，悬停时不再放大。切换内置、我的和收藏分类会回到浏览状态，只有点击新建才打开创建表单。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "表達式庫新增按鈕固定尺寸，懸停時不再放大。切換內建、我的和收藏分類會回到瀏覽狀態，只有點擊新增才開啟建立表單。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Fixed the expression library's add button size so it no longer grows on hover. Switching between Built-in, Mine and Favorites returns to browsing. The creation form opens only after choosing Add."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "式ライブラリの追加ボタンを固定サイズにし、ホバー時に拡大しないよう改善。内蔵・マイライブラリ・お気に入りの切り替え時は閲覧状態に戻り、追加ボタンを押したときだけ作成フォームを開きます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "표현식 라이브러리의 추가 버튼 크기를 고정해 마우스 오버 시 커지지 않도록 개선했습니다. 기본 제공, 내 항목, 즐겨찾기 전환 시 탐색 상태로 돌아가며 추가 버튼을 눌러야 생성 양식이 열립니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "38ed48d0fe9aefda055d1e1d67edbfe31ddc344e531f7c307b68a96f2704fead"
+  },
+  {
+    "version": "0.2.15",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增表达式库，提供十二类内置模板、完整代码保存、收藏搜索和 JSON 导入导出。",
+          "新增报错定位与一键修复，预览规则修复方案并进行多时点验证，失败恢复原代码。",
+          "新增表达式转关键帧，支持帧范围、间隔采样及本次宿主会话内恢复。",
+          "新增路径独显，以选区聚焦路径并支持再次恢复，保留原显示和渲染设置。"
+        ],
+        "improvements": [
+          "新增工具统一接入动画分组、搜索和 Action 系统，内置可调模板应用后可在效果控件中修改。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增表達式庫，提供十二類內建範本、完整程式碼儲存、收藏搜尋與 JSON 匯入匯出。",
+          "新增報錯定位與一鍵修復，預覽規則修復方案並於多時間點驗證，失敗還原原碼。",
+          "新增表達式轉關鍵影格，支援影格範圍、間隔取樣及本次宿主工作階段還原。",
+          "新增路徑獨顯，以選區聚焦路徑並可再次還原，保留原顯示與算圖設定。"
+        ],
+        "improvements": [
+          "新工具統一接入動畫分組、搜尋與 Action 系統，可調範本套用後可於效果控制修改。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Added an expression library with twelve built-in template types, full-source storage, favorites, search and JSON import/export.",
+          "Added error location and reviewed deterministic repair, with sampled validation and rollback on failure.",
+          "Added expression baking with frame ranges, sampling intervals and recovery during the current host session.",
+          "Added path focus with selection restoration, preserving display and render settings."
+        ],
+        "improvements": [
+          "New tools share animation groups, search and the Action system. Adjustable templates retain live Effect Controls."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "式ライブラリに12種類のテンプレート、全文保存、お気に入り、検索、JSON 入出力を追加。",
+          "エラー検索と確定的な修復を追加。変更を確認し複数時刻で検証、失敗時は元の式を復元。",
+          "式のキー変換にフレーム範囲、サンプリング間隔、ホストセッション中の復元を追加。",
+          "パスの選択表示と選択復元を追加。表示設定とレンダリング設定を保持。"
+        ],
+        "improvements": [
+          "新ツールはアニメーショングループ、検索、Action システムを共有。テンプレートは適用後もエフェクトで調整可能。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "표현식 라이브러리에 기본 템플릿 12종, 전체 코드 저장, 즐겨찾기, 검색 및 JSON 가져오기와 내보내기를 추가했습니다.",
+          "오류 찾기와 검토 가능한 규칙 기반 복구를 추가했습니다. 여러 시점을 검증하며 실패하면 원본을 복원합니다.",
+          "표현식 키프레임 변환에 프레임 범위, 샘플링 간격 및 현재 호스트 세션 복원을 추가했습니다.",
+          "경로 집중 표시와 선택 복원을 추가했습니다. 기존 표시 및 렌더링 설정을 유지합니다."
+        ],
+        "improvements": [
+          "새 도구는 애니메이션 그룹, 검색 및 Action 시스템을 공유합니다. 템플릿은 적용 후에도 효과 컨트롤로 조정할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "07ce184a70d8d759ca605968518912f3bf22b141fdb9b5decfb4cbedb0a5ebee"
+  },
+  {
+    "version": "0.2.14.1",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "合并为「表达式开关」，在同一窗口全部启用、全部禁用或恢复首次切换前的状态。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "合併為「表達式開關」，可在同一視窗全部啟用、全部停用或還原首次切換前的狀態。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Use Expression switch to enable all, disable all or restore the original states in one dialog."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "「式の切り替え」で一括オン、一括オフ、元の状態への復元ができます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "표현식 전환에서 모두 켜기, 모두 끄기, 원래 상태 복원을 한 번에 관리합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "063af70d92e05c854f82e0abef7e3119490c0f4521edb893d0d8ba3f9b8253d6"
+  },
+  {
+    "version": "0.2.14",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增表达式管理，支持复制粘贴、启用禁用、旁路恢复和删除表达式。"
+        ],
+        "improvements": [
+          "按属性预览操作范围，粘贴默认保留已有表达式。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增表達式管理，支援複製貼上、啟用停用、旁路還原及刪除。"
+        ],
+        "improvements": [
+          "逐項預覽操作範圍，貼上預設保留已有表達式。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Copy, paste, toggle, bypass, restore and remove expressions in Animation."
+        ],
+        "improvements": [
+          "Preview affected properties and protect existing expressions by default."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "アニメーションで式のコピー、貼り付け、切替、一時停止、復元、削除ができます。"
+        ],
+        "improvements": [
+          "対象を確認し、既存の式は既定で保持します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "애니메이션에서 표현식 복사, 붙여넣기, 켜기, 끄기, 우회, 복원, 삭제를 지원합니다."
+        ],
+        "improvements": [
+          "대상을 미리 확인하고 기존 표현식을 기본적으로 보호합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "b5a224dd2d7afa90c23e013f00b913dded3b0de49ccbe3379601efbfeacf3249"
+  },
+  {
+    "version": "0.2.13",
+    "releaseDate": "2026-12-30",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增图文与显隐分组，支持沿路径绘制箭头、逐字显示、数字增长、渐隐和闪烁。",
+          "箭头动画提供 13 种线条与 13 种端点，可在效果控件中切换。"
+        ],
+        "improvements": [
+          "可在面板预览，再到 AE 效果控件中微调。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增圖文與顯隱，支援路徑箭頭、逐字顯示、數字增長、淡入淡出和閃爍。",
+          "箭頭動畫提供 13 種線條與 13 種端點，可在效果控制中切換。"
+        ],
+        "improvements": [
+          "可在面板預覽，再到 AE 效果控制微調。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Draw arrows along paths, reveal text, count numbers, fade and blink layers.",
+          "Switch between 13 line and 13 tip styles in Effect Controls."
+        ],
+        "improvements": [
+          "Preview in the panel and adjust in AE Effect Controls."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "矢印描画、タイプライター、カウント、フェード、点滅を追加しました。",
+          "線と矢先の形は各13種類。エフェクトコントロールで変更可能。"
+        ],
+        "improvements": [
+          "パネルでプレビューしてエフェクトコントロールで調整できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "경로 화살표, 타자기, 숫자 카운터, 페이드 및 깜박임을 추가했습니다.",
+          "선 및 화살촉 스타일 각 13종을 효과 컨트롤에서 바꿀 수 있습니다."
+        ],
+        "improvements": [
+          "패널에서 미리 보고 효과 컨트롤에서 조절하세요."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "cc2d22bdfefa69fcde43088953e48c3543b3f8f27b082c95d7ac14329994b0e0"
+  },
+  {
+    "version": "0.2.12.1",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "万能循环支持视频、动态 GIF 和预合成，可循环至合成末尾。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "一键弹性从入点持续伸缩，可调相位并叠加原缩放。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "萬用循環支援影片、動態 GIF 和預合成，可循環至合成結尾。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "一鍵彈性從入點持續伸縮，可調相位並疊加原縮放。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Loop videos, animated GIFs and precomps to the end of the composition."
+        ],
+        "improvements": [],
+        "fixes": [
+          "Scale spring pulses continuously from the in point with adjustable phase."
+        ]
+      },
+      "ja": {
+        "features": [
+          "動画、アニメ GIF、プリコンポをコンポの最後までループできます。"
+        ],
+        "improvements": [],
+        "fixes": [
+          "イン点から伸縮を繰り返し、位相を調整できます。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "영상, 애니메이션 GIF 및 사전 구성을 컴포지션 끝까지 반복합니다."
+        ],
+        "improvements": [],
+        "fixes": [
+          "시작점에서 계속 신축하며 위상을 조절할 수 있습니다."
+        ]
+      }
+    },
+    "sourceHash": "b312b5c589b08443d67cbcaa5d8253308fcc63ed902378670f1298a118cbfffd"
+  },
+  {
+    "version": "0.2.12",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增万能循环、阶梯动画、标记触发、分离属性和一键弹性。"
+        ],
+        "improvements": [
+          "位置原生分离，缩放可按轴调节并叠加弹性，支持 2D 与 3D。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增萬用循環、階梯動畫、標記觸發、分離屬性與一鍵彈性。"
+        ],
+        "improvements": [
+          "位置原生分離，縮放可分軸調整並疊加彈性，支援 2D 與 3D。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Added Loop range, Stepped motion, Marker trigger, Separate dimensions and Scale spring."
+        ],
+        "improvements": [
+          "Separate Position natively and combine per-axis Scale controls with a spring on 2D and 3D layers."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "区間ループ、階段アニメーション、マーカー起動、次元を分離、スケール弾性を追加。"
+        ],
+        "improvements": [
+          "位置は標準の次元分離に対応。2D・3D のスケールを軸ごとに調整し、弾性と併用できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "구간 반복, 계단식 애니메이션, 마커 트리거, 차원 분리, 크기 탄성을 추가했습니다."
+        ],
+        "improvements": [
+          "기본 위치 차원 분리와 2D 및 3D 크기의 축별 제어 및 탄성 조합을 지원합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "c95ed2b095985ef41395e405a1c7f9a6220f0300cf3469bb71705df90e989c9a"
+  },
+  {
+    "version": "0.2.11",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "新增弹跳动画、持续旋转、摆动动画和延迟跟随，应用后可在 AE 效果控件调整。"
+        ],
+        "improvements": [
+          "延迟跟随可指定主层，预览每层延迟。支持 2D 与 3D 图层混用。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "新增彈跳動畫、持續旋轉、擺動動畫及延遲跟隨，套用後可在 AE 效果控制調整。"
+        ],
+        "improvements": [
+          "可指定主層並預覽各層延遲，支援混合 2D 與 3D 圖層。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Added Bounce, Spin, Swing and Delayed follow with native AE Effect Controls."
+        ],
+        "improvements": [
+          "Choose a leader and preview delays per layer, including mixed 2D and 3D layers."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "バウンド、連続回転、揺れ、遅延追従を追加。適用後はエフェクトコントロールで調整できます。"
+        ],
+        "improvements": [
+          "先頭を指定して各レイヤーの遅延をプレビューできます。2D・3D 混在に対応。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "바운스, 연속 회전, 진동, 지연 따라가기를 추가했습니다. 적용 후 효과 컨트롤에서 조정할 수 있습니다."
+        ],
+        "improvements": [
+          "대상을 선택하고 2D와 3D 레이어별 지연을 미리 확인할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "8c4552cffb3868f89b929da300032c11a6eaeaa5ded5a8d911f9db3c5c8ef29f"
+  },
+  {
+    "version": "0.2.10.1",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "随机抖动和惯性回弹新增 AE 效果控件滑杆，循环往返可用复选框切换模式。每个属性独立调节。"
+        ],
+        "improvements": [
+          "再次应用可将旧版表达式连接到控件。重复应用复用已有控件，保护带关键帧或表达式的参数。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "隨機抖動與慣性回彈新增 AE 效果控制滑桿，循環往返可用核取方塊切換模式。每個屬性可獨立調整。"
+        ],
+        "improvements": [
+          "再次套用可將舊運算式連接至控制項。重複使用既有控制項，保護含關鍵影格或運算式的參數。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Adjust Wiggle and Overshoot with sliders in AE Effect Controls. Toggle ping-pong with a checkbox. Each property has its own controls."
+        ],
+        "improvements": [
+          "Reapply to upgrade legacy expressions. Existing controls are reused and animated controls are protected."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "振動と反動はエフェクトコントロールのスライダーで調整できます。往復はチェックボックスで切り替えます。"
+        ],
+        "improvements": [
+          "再適用で従来の式を更新。既存のコントロールを再利用し、アニメーション済みの値を保護します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "효과 컨트롤에서 흔들기와 반동을 슬라이더로 조정하고 체크박스로 왕복을 전환합니다. 속성마다 독립적으로 적용됩니다."
+        ],
+        "improvements": [
+          "다시 적용하면 이전 표현식을 업그레이드하고 기존 컨트롤을 재사용합니다. 애니메이션이 있는 값은 보호합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "7c46e57b5e7d5858c7ef5287eb4cf7be7aee032b82763b425b6467e3c2eb7be4"
+  },
+  {
+    "version": "0.2.10",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "动画新增随机抖动、惯性回弹和循环往返。选中数值属性即可配置，同一工具可重新调整。"
+        ],
+        "improvements": [
+          "图层与动画页支持本页搜索、一键展开或收起，退出搜索恢复原来的折叠状态。"
+        ],
+        "fixes": [
+          "图层页和动画页的搜索框聚焦时只显示一层高亮边框。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "動畫新增隨機抖動、慣性回彈及循環往返。選取數值屬性後可套用或重新調整。"
+        ],
+        "improvements": [
+          "圖層與動畫頁支援頁內搜尋及全部展開或收合，離開搜尋會恢復原先狀態。"
+        ],
+        "fixes": [
+          "圖層頁與動畫頁搜尋欄聚焦時只顯示單層高亮框線。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Apply wiggle, overshoot and repeating or ping-pong loops to selected numeric properties. Reopen a tool to adjust its settings."
+        ],
+        "improvements": [
+          "Search Layers and Animation or expand and collapse their groups. Closing search restores the previous layout."
+        ],
+        "fixes": [
+          "Focused page search fields now show a single highlighted border."
+        ]
+      },
+      "ja": {
+        "features": [
+          "数値プロパティにランダム振動、オーバーシュート、反復・往復ループを適用し、同じツールで再調整できます。"
+        ],
+        "improvements": [
+          "レイヤーとアニメーションに検索と一括開閉を追加。検索終了後は元の開閉状態に戻ります。"
+        ],
+        "fixes": [
+          "検索欄のフォーカス枠が二重に表示される問題を修正しました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "선택한 수치 속성에 무작위 흔들기, 관성 반동 및 반복이나 왕복을 적용하고 다시 조정할 수 있습니다."
+        ],
+        "improvements": [
+          "레이어와 애니메이션 페이지의 검색 및 전체 접기와 펼치기를 지원합니다. 검색 종료 시 이전 상태로 돌아갑니다."
+        ],
+        "fixes": [
+          "검색 입력란에 포커스가 있을 때 테두리가 두 겹으로 표시되는 문제를 수정했습니다."
+        ]
+      }
+    },
+    "sourceHash": "b89ea4a3b4f5e112beb445e325ab0ff1dea1f55edd6856d1db65333a8e809867"
+  },
+  {
+    "version": "0.2.9",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧复制新增「粘贴节奏」。复制一个属性的至少三个连续关键帧，可将时间比例套到其他图层和属性，保留目标首尾时间与数值。"
+        ],
+        "improvements": [
+          "用菱形标出源关键帧的相对间距。粘贴前逐项检查目标键数。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格複製新增「貼上節奏」。複製單一屬性至少三個連續影格，將時間比例套用至其他圖層及屬性，保留目標首尾時間與數值。"
+        ],
+        "improvements": [
+          "菱形標示來源影格的相對間距，貼上前會檢查目標影格數量。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Paste timing in Key clipboard applies the spacing of three or more consecutive keys to other layers and properties, keeping target endpoints and values."
+        ],
+        "improvements": [
+          "Diamonds show the source spacing. All target key counts are checked before pasting."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "キーコピーにタイミング貼り付けを追加。1 つのプロパティの連続した 3 キー以上の間隔を他のレイヤーやプロパティに適用し、両端の時間と値を維持します。"
+        ],
+        "improvements": [
+          "コピー元の間隔を菱形で表示し、貼り付け前にキー数を確認します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "키 복사에 타이밍 붙여넣기를 추가했습니다. 한 속성의 연속된 키 3개 이상의 간격을 다른 레이어와 속성에 적용하고 양 끝 시간과 값을 유지합니다."
+        ],
+        "improvements": [
+          "마름모로 원본 간격을 표시하고 붙여넣기 전에 대상 키 개수를 확인합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "777279a396bb71623451e0002e63d95c7809a0e391a1215a793b715ffefb841b"
+  },
+  {
+    "version": "0.2.8",
+    "releaseDate": "2026-12-29",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "批量改值支持混选 2D 与 3D 图层的位置、锚点和缩放。X、Y 一起调，Z 仅作用于 3D 图层。"
+        ],
+        "improvements": [
+          "缩放可联动 X、Y、Z，混合预览逐行标记 2D 和 3D。"
+        ],
+        "fixes": [
+          "修复 AE 中加减被误算为乘法的问题，并加宽窄面板中的数值输入框。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "批次改值支援混選 2D 與 3D 圖層的位置、錨點及縮放。X、Y 一起調整，Z 僅套用至 3D 圖層。"
+        ],
+        "improvements": [
+          "縮放可連動 X、Y、Z，混合預覽逐列標示 2D 和 3D。"
+        ],
+        "fixes": [
+          "修正 AE 中加減被誤算為乘法的問題，並加寬窄面板中的數值欄。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Edit Position, Anchor Point and Scale on 2D and 3D layers together. X and Y affect both, Z only affects 3D layers."
+        ],
+        "improvements": [
+          "Link all three scale axes and see 2D and 3D labels in mixed previews."
+        ],
+        "fixes": [
+          "Fixed AE multiplying values in Add mode and widened input fields in narrow panels."
+        ]
+      },
+      "ja": {
+        "features": [
+          "2D と 3D の位置、アンカーポイント、スケールを一括編集。X・Y は両方、Z は 3D のみに適用されます。"
+        ],
+        "improvements": [
+          "スケールの3軸を連動でき、混在時は各行に 2D または 3D を表示します。"
+        ],
+        "fixes": [
+          "AE で加減算が乗算になる問題を修正し、幅の狭いパネルの数値入力欄を広げました。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "2D와 3D 레이어의 위치, 기준점, 비율을 함께 편집합니다. X와 Y는 모두에, Z는 3D에만 적용됩니다."
+        ],
+        "improvements": [
+          "비율의 세 축을 연결하고 혼합 미리보기에서 행별로 2D와 3D를 표시합니다."
+        ],
+        "fixes": [
+          "AE에서 덧셈과 뺄셈이 곱셈으로 처리되는 문제를 수정하고 좁은 패널의 숫자 입력란을 넓혔습니다."
+        ]
+      }
+    },
+    "sourceHash": "ea67d17e3f67360e489f569528d3b81f2496ef00a36a808814c49dad6eded3f8"
+  },
+  {
+    "version": "0.2.7.1",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧复制位移提示现在会显示 Z 分量，4D 数值输入按 RGBA 标注。"
+        ],
+        "improvements": [
+          "按效果和属性完整路径区分同名参数，并校验源目标数值维度。"
+        ],
+        "fixes": [
+          "收紧颜色等特殊属性的支持说明，避免将模拟覆盖范围表述为真实 AE 已验收。"
+        ]
+      },
+      "zh-TW": {
+        "features": [
+          "影格複製位移提示現在會顯示 Z 分量，4D 數值輸入以 RGBA 標示。"
+        ],
+        "improvements": [
+          "依效果與屬性完整路徑區分同名參數，並檢查來源與目標的數值維度。"
+        ],
+        "fixes": [
+          "收緊色彩等特殊屬性的支援說明，避免將模擬範圍描述為已通過真實 AE 驗收。"
+        ]
+      },
+      "en": {
+        "features": [
+          "Keyframe displacement shows the Z component, and four-dimensional fields use RGBA labels."
+        ],
+        "improvements": [
+          "Distinguish duplicate controls by full property path and validate value dimensions before transfer."
+        ],
+        "fixes": [
+          "Clarify special-value limits so simulated coverage is not described as real AE acceptance."
+        ]
+      },
+      "ja": {
+        "features": [
+          "キーフレームの移動量にZ成分を表示し、4次元入力をRGBAで表示。"
+        ],
+        "improvements": [
+          "完全なプロパティパスで重複コントロールを区別し、転送前に値の次元を検証。"
+        ],
+        "fixes": [
+          "シミュレーションの対応範囲を実機AEでの検証済みと誤認しないよう特殊値の説明を修正。"
+        ]
+      },
+      "ko": {
+        "features": [
+          "키프레임 이동량에 Z 구성 요소를 표시하고 4차원 입력은 RGBA로 표시합니다."
+        ],
+        "improvements": [
+          "전체 속성 경로로 중복 컨트롤을 구분하고 전송 전에 값 차원을 확인합니다."
+        ],
+        "fixes": [
+          "시뮬레이션 지원을 실제 AE 검증 완료로 설명하지 않도록 특수 값 범위를 명확히 했습니다."
+        ]
+      }
+    },
+    "sourceHash": "ca3a24f17d49cdea6376fed67d3091b4ab08fca9ff8ded12afc1d4702a88d172"
+  },
+  {
+    "version": "0.2.7",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "关键帧工具扩展到 3D 变换及常见可动画属性，批量改值支持 1–4 维数值、向量与颜色"
+        ],
+        "improvements": [
+          "复制与粘贴按完整属性路径配对，帧曲线支持三维空间位置"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "關鍵影格工具擴展至 3D 變換及常見可動畫屬性，批次改值支援 1–4 維數值、向量與色彩"
+        ],
+        "improvements": [
+          "複製與貼上依完整屬性路徑配對，曲線支援三維空間位置"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Extended keyframe tools to 3D transforms and common animatable properties, with 1–4D numeric, vector, and color value editing"
+        ],
+        "improvements": [
+          "Copy and paste now pair properties by full property path, and curves support 3D spatial position"
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "キーフレームツールを3D変形と一般的なアニメーション可能プロパティに拡張し、1～4次元の数値・ベクトル・カラー編集に対応"
+        ],
+        "improvements": [
+          "コピーと貼り付けを完全なプロパティパスで照合し、カーブが3D空間位置に対応"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "키프레임 도구를 3D 변형 및 일반 애니메이션 가능 속성으로 확장하고 1~4차원 숫자·벡터·색상 값 편집 지원"
+        ],
+        "improvements": [
+          "복사와 붙여넣기를 전체 속성 경로로 매칭하고 곡선이 3D 공간 위치를 지원"
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "0d31c45f265df637ca432daba99381472e1b6ecba9b72aff801cd26bb86894af"
+  },
+  {
+    "version": "0.2.6",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "在「动画」中批量修改所选位置、缩放、旋转或不透明度关键帧，支持加减、乘系数和设为指定值。"
+        ],
+        "improvements": [
+          "按属性预览每一帧的原值和新值，支持 X/Y 联动。应用前重新核对选区、时间与数值。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "在「動畫」中批次修改所選位置、縮放、旋轉或不透明度關鍵影格，支援加減、乘係數及指定數值。"
+        ],
+        "improvements": [
+          "依屬性預覽各影格的原值與新值，支援 X/Y 連動。套用前會重新檢查選取範圍、時間和數值。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Add, multiply or set selected Position, Scale, Rotation or Opacity key values in Animation."
+        ],
+        "improvements": [
+          "Compare values per key and link X/Y inputs. Apply rechecks selection, timing and values."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "アニメーションで位置、スケール、回転、不透明度の選択キーに加減算、乗算、値の指定ができます。"
+        ],
+        "improvements": [
+          "キー別に変更前後を比較し、X/Y を連動できます。適用前に選択、時間、値を再確認します。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "애니메이션에서 위치, 비율, 회전, 불투명도 키 값에 더하기, 곱하기, 값 지정을 적용합니다."
+        ],
+        "improvements": [
+          "키별 변경 전후 값을 비교하고 X/Y를 연결하세요. 적용 전 선택, 시간, 값을 다시 확인합니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "cd22929c11ef9be399948ce3c6414ad5d60c5fd46e643191d3bc2099aefd68f5"
+  },
+  {
+    "version": "0.2.5",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧交错新增曲线和随机模式。拖动贝塞尔手柄、选择三种节奏预设或重新随机，预览各组启动帧后再应用。"
+        ],
+        "improvements": [
+          "时间预览增加启动分布，保留分组、原始时间差和连续应用。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格交錯新增曲線與隨機模式。拖曳貝茲控制點、選取三種節奏預設或重新隨機，預覽各組起始影格後再套用。"
+        ],
+        "improvements": [
+          "時間預覽新增起始分布，保留分組、原始時間差與連續套用。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Shape stagger timing with Bézier handles or three presets, or randomize group starts within a frame range."
+        ],
+        "improvements": [
+          "Preview the start distribution before applying. Apply keeps the current pattern and settings."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "キーの時間差にカーブとランダムを追加。ベジェハンドル、3つのプリセット、再抽選で開始位置を調整できます。"
+        ],
+        "improvements": [
+          "各グループの開始分布を確認し、設定を保ったまま続けて適用できます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "키 시차에 곡선 및 무작위 모드를 추가했습니다. 베지어 핸들, 3가지 프리셋 또는 다시 섞기로 시작 시점을 조정할 수 있습니다."
+        ],
+        "improvements": [
+          "그룹별 시작 분포를 미리 보고 현재 설정으로 연속 적용할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "4b54612f64c0e7994c3edbcb4db56430f2318f19badfefbc8010318c701b350a"
+  },
+  {
+    "version": "0.2.4.1",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧交错新增对齐开始、对齐结束，可对齐到播放头、选区最早或最晚的键、各层入点或末帧。"
+        ],
+        "improvements": [
+          "应用后保留窗口和参数，自动更新预览。可点「读取」刷新选区和播放头。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格交錯新增對齊開始與對齊結束，可對齊至播放頭、最早或最晚的選取影格、各層入點或末格。"
+        ],
+        "improvements": [
+          "套用後保留視窗和參數並更新預覽。按「讀取」重讀選取範圍與播放頭。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Align the first or last selected keys to the playhead, selection edges or each layer’s first or last frame."
+        ],
+        "improvements": [
+          "Stagger keeps its window and settings after applying. Read refreshes the selection and playhead."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "先頭または末尾の選択キーを現在位置、選択範囲の両端、各レイヤーの開始または最終フレームに揃えられます。"
+        ],
+        "improvements": [
+          "適用後も設定とウィンドウを保持し、プレビューを更新します。取得で選択と現在位置を読み直せます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "첫 키 또는 마지막 키를 재생 헤드, 선택 영역 경계, 각 레이어의 시작 또는 마지막 프레임에 맞춥니다."
+        ],
+        "improvements": [
+          "적용 후에도 창과 설정을 유지하고 미리 보기를 갱신합니다. 읽기로 선택과 재생 헤드 위치를 갱신할 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "64f4985de8f81ebd87c66e9669b241c3ed145d7142574bc611fa8730909bcd7e"
+  },
+  {
+    "version": "0.2.4",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "动画页新增帧交错。正序、倒序、中间向两侧或两侧向中间分组错开选中的关键帧，可预览起止帧并保留原始时间差。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "動畫頁新增影格交錯。依正序、倒序、中間向兩側或兩側向中間分組移動選取的關鍵影格，支援預覽及保留原始時間差。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Stagger selected keys by layer or group in forward, reverse, center-out or edges-in order. Preview timing and optionally keep original offsets."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "選択キーをグループごとに順方向、逆方向、中央から、両端からの順でずらせます。時間をプレビューし、元の時間差も保持できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "선택한 키를 정순, 역순, 중앙부터 또는 양끝부터 그룹 단위로 이동합니다. 시간을 미리 보고 기존 시간 차를 유지할 수 있습니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "d595792a3247d9febb2823b108721bfece893599c586bf7297cf4955bfc18658"
+  },
+  {
+    "version": "0.2.3",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧复制支持相对位置粘贴。从各目标层当前位置复用二维位移，复制后可查看 X、Y 位移量。",
+          "按各层末尾反向粘贴可把一段入场动画倒放为退场，末键落在各层最后可见帧。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格複製支援相對位置貼上，從各目標圖層目前位置套用二維位移，並顯示 X、Y 位移量。",
+          "依各層末尾反向貼上可將進場動畫倒放為退場，末鍵落在各層最後可見影格。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Paste a 2D path from each layer’s current position and see the X and Y offsets in the key clipboard.",
+          "Reverse an entrance into an exit ending on each target layer’s last visible frame."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "各レイヤーの現在位置を基準に 2D の移動を貼り付けます。コピー時に X、Y の移動量を表示します。",
+          "各レイヤーの最後の表示フレームに合わせて、登場アニメーションを反転して貼り付けられます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "각 레이어의 현재 위치를 기준으로 2D 이동 경로를 붙여넣습니다. 복사하면 X, Y 이동량을 표시합니다.",
+          "등장 애니메이션을 역방향으로 붙여넣어 각 레이어의 마지막 표시 프레임에 맞출 수 있습니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "e44b4454f5c546efb07c0053c271cae71f5914f5b6d2cd70201d62418c4c15c2"
+  },
+  {
+    "version": "0.2.2.3",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "帧曲线新增运动预览、慢起与慢停预设，可切换到只看预设。"
+        ],
+        "improvements": [
+          "图下工具栏支持撤销、重做、翻转、对称拖动和面板内复制粘贴。关闭点选即用或按住 Shift 点预设可先预览。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "影格曲線新增動態預覽、慢起與慢停預設，可切換為只看預設。"
+        ],
+        "improvements": [
+          "工具列支援復原、重做、翻轉、對稱拖動及面板內複製貼上。關閉點選即用或按住 Shift 點選可先預覽。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Preview motion, browse slow-start and slow-end curves, or switch to a presets-only view."
+        ],
+        "improvements": [
+          "Undo, redo, reverse, mirror and copy or paste curves in the panel. Turn off auto-apply or Shift-click a preset to preview it."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "動きのプレビュー、開始・終了を緩やかにするプリセット、プリセットのみの表示を追加しました。"
+        ],
+        "improvements": [
+          "編集の取り消し、やり直し、反転、対称移動とパネル内のコピー・貼り付けに対応。即適用をオフにするか Shift＋クリックでプレビューできます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "동작 미리 보기와 느린 시작 및 끝 프리셋, 프리셋 전용 보기를 추가했습니다."
+        ],
+        "improvements": [
+          "패널에서 실행 취소, 다시 실행, 반전, 대칭 드래그, 복사 및 붙여넣기를 지원합니다. 즉시 적용을 끄거나 Shift 클릭으로 미리 볼 수 있습니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "265f1bccd0203cadb09875382a785df05f5020e757c9a243e493bd9c1e3a789a"
+  },
+  {
+    "version": "0.2.2.2",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "帧曲线自定义预设与内置预设等大，按相同列宽自动换行。悬停预设时可从右上角删除。"
+        ],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "自訂曲線預設與內建預設大小相同，使用相同欄寬自動換行。游標移到預設上時可從右上角刪除。"
+        ],
+        "fixes": []
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Saved curves use the same tile size and columns as built-in presets. Hover over a saved preset to reveal its delete button."
+        ],
+        "fixes": []
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "保存したカーブと標準プリセットのサイズと列幅を統一しました。保存した項目にカーソルを合わせると右上に削除ボタンが表示されます。"
+        ],
+        "fixes": []
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "저장한 곡선과 기본 프리셋의 크기와 열 너비를 통일했습니다. 저장한 프리셋에 마우스를 올리면 오른쪽 위에 삭제 버튼이 표시됩니다."
+        ],
+        "fixes": []
+      }
+    },
+    "sourceHash": "cc3d94d3bb42f336b0029e985b90858cb9f7bc51e659b29a29e6853c8cfaed28"
+  },
+  {
+    "version": "0.2.2.1",
+    "releaseDate": "2026-12-28",
+    "notes": {
+      "zh-CN": {
+        "features": [],
+        "improvements": [
+          "动画页移除时间缩放和对齐落点，保留帧等距与按各层入点粘贴。",
+          "曲线手柄默认吸附，按住 Alt 暂停吸附，按住 Shift 锁定拖动方向。速度图标出 0× 停止和 1× 平均速度。"
+        ],
+        "fixes": [
+          "自定义预设显示名称和曲线缩略图，切换值或速度视图时同步更新，已有预设无需重存。"
+        ]
+      },
+      "zh-TW": {
+        "features": [],
+        "improvements": [
+          "動畫頁移除時間縮放與對齊落點，保留影格等距與按各層入點貼上。",
+          "曲線控點預設吸附，按住 Alt 暫停吸附，按住 Shift 鎖定拖曳方向。速度圖標示 0× 停止與 1× 平均速度。"
+        ],
+        "fixes": [
+          "自訂預設顯示名稱與曲線縮圖，隨數值或速度檢視更新，既有預設無需重存。"
+        ]
+      },
+      "en": {
+        "features": [],
+        "improvements": [
+          "Removed Scale time and Align end. Space keys and Paste at in points remain available.",
+          "Curve handles snap by default. Hold Alt to bypass or Shift to constrain the drag axis. Speed guides mark rest (0×) and average speed (1×)."
+        ],
+        "fixes": [
+          "Saved presets now show their names and curve thumbnails in both Value and Speed views. Existing presets work without resaving."
+        ]
+      },
+      "ja": {
+        "features": [],
+        "improvements": [
+          "時間伸縮と終点揃えを削除しました。等間隔と各イン点に貼付は引き続き使用できます。",
+          "ハンドルは既定でスナップします。Alt で一時解除、Shift で軸を固定できます。速度グラフに停止（0×）と平均速度（1×）を表示します。"
+        ],
+        "fixes": [
+          "保存済みプリセットに名前とカーブのサムネイルを表示します。値と速度の切り替えに対応し、再保存は不要です。"
+        ]
+      },
+      "ko": {
+        "features": [],
+        "improvements": [
+          "시간 조절과 끝 맞춤을 제거했습니다. 키 균등 배치와 시작점에 붙여넣기는 유지됩니다.",
+          "기본으로 핸들 스냅이 켜집니다. Alt로 일시 해제하고 Shift로 이동 축을 고정합니다. 속도 그래프에 정지(0×)와 평균 속도(1×)를 표시합니다."
+        ],
+        "fixes": [
+          "저장한 프리셋의 이름과 곡선 미리보기를 값 및 속도 보기에 표시합니다. 기존 프리셋을 다시 저장할 필요가 없습니다."
+        ]
+      }
+    },
+    "sourceHash": "f254c0f490f0bd53f1827707cf5f0b64b4e6f1f8e427aba5c5702f7fbd4de96a"
+  },
+  {
     "version": "0.2.2",
     "releaseDate": "2026-12-25",
     "notes": {

@@ -16,23 +16,29 @@ export interface AppDialogAction {
 interface AppDialogProps {
   className?: string;
   title: string;
+  headerAction?: ReactNode;
   description?: string;
   children?: ReactNode;
+  actionHint?: ReactNode;
   primaryAction: AppDialogAction;
   secondaryAction?: AppDialogAction;
   tertiaryAction?: AppDialogAction;
   onClose: () => void;
+  closeOnBackdrop?: boolean;
 }
 
 export function AppDialog({
   className,
   title,
+  headerAction,
   description,
   children,
+  actionHint,
   primaryAction,
   secondaryAction,
   tertiaryAction,
-  onClose
+  onClose,
+  closeOnBackdrop = true
 }: AppDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -65,7 +71,7 @@ export function AppDialog({
   }, []);
 
   function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget) {
+    if (closeOnBackdrop && event.target === event.currentTarget) {
       onClose();
     }
   }
@@ -87,9 +93,11 @@ export function AppDialog({
         <div className="app-dialog__header">
           <span className="app-dialog__brand">NYAWORKS</span>
           <h2 id={titleId}>{title}</h2>
+          {headerAction}
           {description ? <p id={descriptionId}>{description}</p> : null}
         </div>
         {children ? <div className="app-dialog__content">{children}</div> : null}
+        {actionHint}
         <div className="app-dialog__actions">
           {tertiaryAction ? (
             <button

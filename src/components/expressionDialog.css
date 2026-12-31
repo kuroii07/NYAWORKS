@@ -1,0 +1,22 @@
+.app-dialog.layer-options.expr-dialog { max-width:364px; font-variant-numeric:tabular-nums }
+.expr-dialog .app-dialog__header,.expr-code > div { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.expr-dialog .app-dialog__header h2 { margin:0; font-size:15px }
+.expr-dialog .app-dialog__header > span,.expr-code span { color:var(--nw-accent); font-size:11px; flex:none }
+.expr-dialog .app-dialog__content button:disabled { opacity:.45; cursor:default }
+.expr-list { display:grid; gap:4px; max-height:min(34vh,240px); overflow:auto }
+.expr-list label,.expr-code { background:var(--nw-surface); border:1px solid var(--nw-border); border-radius:var(--nw-radius-control); padding:8px; gap:9px }
+.expr-list label { cursor:pointer }
+.expr-list label[data-disabled=true] { opacity:.6; cursor:default }
+.expr-list label[data-disabled=false]:hover { border-color:var(--nw-border-strong) }
+.expr-list label[data-selected=true] b { color:var(--nw-accent) }
+.expr-list span { flex:1; min-width:0 }
+.expr-list strong,.expr-code strong,.expr-list small { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.expr-list strong,.expr-code strong { color:var(--nw-text) }
+.expr-list small { margin-top:2px; font-size:11px; white-space:normal; overflow-wrap:anywhere }
+.expr-list b { font-weight:500; font-size:11px; max-width:51%; text-align:right; overflow-wrap:anywhere }
+.expr-dialog input[type=checkbox],.expr-dialog input[type=radio] { flex:none; width:14px; height:14px; min-height:0; padding:0; margin:0; cursor:pointer; accent-color:var(--nw-accent) }
+.expr-dialog label.expr-confirm { justify-content:flex-start; gap:8px; cursor:pointer; color:var(--nw-text) }
+.expr-code pre { margin:6px 0 0; font:12px/1.5 Consolas,monospace; color:var(--nw-accent); max-height:72px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text }
+
+.expr-dialog .layer-options__choices { gap:4px }
+.expr-dialog .layer-options__choices button { padding-inline:2px; overflow-wrap:anywhere; line-height:1.3 }

@@ -15,7 +15,7 @@ const tracks: Record<Tool, [number,number][]> = {
   sequence:[[1,7],[8,15],[16,23]], random:[[10,21],[2,12],[7,15]]
 };
 
-function OffsetIcon({tool}:{tool:Tool}) {
+export function OffsetIcon({tool}:{tool:Tool}) {
   return <svg viewBox="0 0 24 20" width="21" height="18" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
     {tracks[tool].map(([x1,x2],i)=><path key={i} d={`M${x1} ${4+i*6}H${x2}`} strokeWidth="2.4"/>)}
     {tool==="alignIn" && <path d="M2 1v18" strokeWidth="1.5"/>}

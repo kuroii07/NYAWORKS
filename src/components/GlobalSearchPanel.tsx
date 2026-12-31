@@ -1,3 +1,5 @@
+import {compForId} from "../actions/definitions/compositions";
+import type {CompKey} from "../i18n/compositions";
 import { markerShortcut } from "../actions/layerTools";
 import { toolForId } from "../actions/definitions/layerTools";
 import type { LayerTool } from "../i18n/layerTools";
@@ -55,7 +57,8 @@ function SearchItemIcon({ item }: { item: GlobalSearchItem }) {
   return <Wrench aria-hidden="true" weight="regular" />;
 }
 
-export function GlobalSearchPanel({ onExecute, onLayerTool }: {
+export function GlobalSearchPanel({ onExecute, onLayerTool, onComposition }: {
+  onComposition?: (key:CompKey,result:ActionResult) => void;
   onExecute?: (item: GlobalSearchItem, locks?:LockSnapshot) => void;
   onLayerTool?: (key:LayerTool,result:ActionResult) => void;
 }) {
@@ -160,6 +163,12 @@ export function GlobalSearchPanel({ onExecute, onLayerTool }: {
     executionRef.current = true;
     try {
       const result = globalSearch ? await globalSearch.executeItem(item, event.ctrlKey || event.metaKey, markerShortcut(event),event.shiftKey) : { ok: true as const };
+      const comp=compForId(item.actionId);
+      if(comp && onComposition){
+        if(result.ok)closeSearch();
+        onComposition(comp,result.ok?{success:true,message:"",data:result.data}:{success:false,message:"",error:{code:result.reason??"failed"}});
+        return;
+      }
       const layerTool = toolForId(item.actionId);
       if (layerTool && onLayerTool) {
         if (result.ok) closeSearch();
@@ -336,6 +345,7 @@ export function GlobalSearchPanel({ onExecute, onLayerTool }: {
                         key={item.id}
                         type="button"
                         role="option"
+                        title={item.actionId==="layer.precomposeSelected"?home.layerActionTooltips.precompose:undefined}
                         aria-selected={index === selectedIndex}
                         onClick={() => {
                           markSearchInteraction();
