@@ -10,6 +10,10 @@
 
 [合成页开发规划](planning/10-composition-tools.md) · [合成转项目测试清单](docs/testing/compositions-0.3.4.md) · [动画测试清单](docs/testing/animation-0.2.1-0.2.2.md) · [动画页规划](planning/08-animation-tools.md) · [图层工具](planning/07-layer-tools.md) · [版本记录](src/updates/releases.json) · [CEP 开发配置](docs/testing/cep-development-mode.md) · [开发路线](planning/02-roadmap.md)
 
+## 下一步
+
+**优先开发浅色与深色切换，暂缓新增功能页。** 0.3.10 仍提供五套深色配色，现有亮度滑块只调节当前配色的亮度。外观切换完成后，下一张功能页是「项目」（0.4.0），「文字」排在其后。[查看开发顺序和验收目标](planning/02-roadmap.md)
+
 ## 近期更新 · 合成工具 0.3.6 – 0.3.10
 
 合成页现在有四组共 20 个入口。尺寸、帧率、时长、参数和同步共用「合成设置」窗口，切换项目选区即可继续处理下一批合成。
@@ -542,7 +546,7 @@ npm.cmd run dev:cep
 
 ## 后续计划
 
-当前优先复测[合成工具](planning/10-composition-tools.md)的设置同步、起始时间码、批量参数与嵌套合成保护。动画工具进度见[动画页规划](planning/08-animation-tools.md)。
+[合成工具](planning/10-composition-tools.md)的设置同步、起始时间码、批量参数与嵌套合成保护仍待面板复测。动画工具进度见[动画页规划](planning/08-animation-tools.md)。
 
 云端资源目录、AI 平台联网和正式 Nya Pie 菜单编辑器尚未交付。
 
