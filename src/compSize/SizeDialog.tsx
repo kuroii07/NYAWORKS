@@ -1,4 +1,6 @@
 import {useCompositionSelection} from "../components/useCompositionSelection";
+import {useMatch} from "./Match";
+import {useOptions} from "./Options";
 import {useTiming,type TimingKey} from "./Timing";
 import type {TimingRequest} from "../actions/compositions";
 import {SettingSelect} from "../components/SettingSelect";
@@ -17,13 +19,13 @@ import {sizeText} from "./copy";
 import {catalog,common,readPresets,storageKey,type Preferences,type Preset} from "./presets";
 import {AddPreset,PresetManager,PresetPager} from "./PresetManager";
 import {keyOf,placement,validSize,
-  type Mode,type Size,type SizeRequest,type SizeReview,type Spec} from "./model";
+  type OptionsRequest,type Mode,type Size,type SizeRequest,type SizeReview,type Spec} from "./model";
 import "./size.css";
 
 const messages={...compText,frame:cropText.frame,render:cropText.render,preview:cropText.preview,...sizeText,close:cropText.close,refresh:cropText.refresh};
-type Tab="compSize"|TimingKey;
+type Tab="compSize"|"compOptions"|TimingKey;
 export type SizeSession=SizeReview & {entry:Tab;empty?:boolean;applied?:{key:Tab;name:string;count:number};needsRefresh?:boolean};
-type Props={review:SizeSession;pending:boolean;close:()=>void;refresh:(tab:Tab,selection?:string)=>void;submit:(tab:Tab,r:SizeRequest|TimingRequest)=>void};
+type Props={review:SizeSession;pending:boolean;close:()=>void;refresh:(tab:Tab,selection?:string)=>void;submit:(tab:Tab,r:SizeRequest|TimingRequest|OptionsRequest)=>void};
 type Choice=Size & {id?:string};
 const dimensions=(s:Size)=>s.width+" × "+s.height;
 const same=(a:Size,b:Size)=>keyOf(a)===keyOf(b);
@@ -38,7 +40,11 @@ export function SizeDialog({review,pending,close,refresh,submit}:Props){
   useCompositionSelection(tab,review.selection,pending || loading,next=>refresh(tab,next));
   const fps=useTiming(review,"compFps",locale,tab==="compFps");
   const duration=useTiming(review,"compDuration",locale,tab==="compDuration");
-  const timing=tab==="compSize"?null:tab==="compFps"?fps:duration;
+  const options=useOptions(review,locale);
+  const [matching,setMatching]=useState(false);
+  const match=useMatch(review,locale,matching && tab==="compOptions");
+  const timing=tab==="compFps"?fps:tab==="compDuration"?duration:null;
+  const form=match || (tab==="compOptions"?options:timing);
   const [guide,setGuide]=useState("both"),[zoom,enlarge]=useState(false);
   const [edges,setEdges]=useState([8,10,8,14]);
   const [prefs,setPrefs]=useState(readPresets);
@@ -163,23 +169,26 @@ export function SizeDialog({review,pending,close,refresh,submit}:Props){
     {!frames[index]&&<button disabled={busy} onClick={readFrame}>{loading?"…":t("preview")}</button>}
     {failure&&<div className="sz-warn">{failure}</div>}
   </AppDialog>;
-  const tabs=[["compSize",compLabels.compSize[locale],FrameCorners],["compFps",t("rate"),FilmStrip],["compDuration",t("duration"),Clock]] as const;
-  return <AppDialog className="layer-options sz-dialog" title={t("settings")} closeOnBackdrop={false}
+  const tabs=[["compSize",t("sizeTab"),FrameCorners],["compFps",t("rate"),FilmStrip],["compDuration",t("duration"),Clock],["compOptions",t("optionTab"),SlidersHorizontal]] as const;
+  return <AppDialog className={"layer-options sz-dialog"+(match?" co-dialog cm-dialog":tab==="compOptions"?" co-dialog":"")} title={t("settings")} closeOnBackdrop={false}
     headerAction={<><button disabled={busy} onClick={()=>refresh(tab)} title={t("refresh")} aria-label={t("refresh")}><ArrowClockwise size={16}/></button>
       <button disabled={busy} onClick={exit} aria-label={t("close")}><X size={15}/></button></>}
     onClose={exit}
-    primaryAction={timing?{label:timing.label,disabled:busy||timing.disabled,onClick:()=>{if(!busy&&!timing.disabled){dismiss(review.token);submit(tab,timing.request);}}}:
+    primaryAction={form?{label:form.label,disabled:busy||form.disabled,onClick:()=>{if(!busy&&!form.disabled){dismiss(review.token);submit(tab,form.request);}}}:
       {label:original?t("original"):t("create")+" × "+count,onClick:apply,disabled:busy || !!error}}
     secondaryAction={{label:t("close"),onClick:exit,disabled:busy}}>
-    <div className="ct-tabs">{tabs.map(([key,label,Icon])=><button key={key} disabled={busy} aria-pressed={tab===key}
-      onClick={()=>switchTo(key)}><Icon size={15}/>{label}</button>)}</div>
+    <div className="ct-tabs">{tabs.map(([key,label,Icon])=><button key={key} disabled={busy} aria-pressed={!match && tab===key}
+      onClick={()=>{setMatching(false);switchTo(key);dismiss(review.token);}}><Icon size={15}/>{label}</button>)}
+      <button disabled={busy} data-match-tab aria-pressed={!!match}
+        onClick={()=>{setMatching(true);switchTo("compOptions");dismiss(review.token);}}><ArrowsLeftRight size={15}/>{t("matchTab")}</button>
+    </div>
     <fieldset disabled={pending || loading} onClick={()=>dismiss(review.token)} onChange={()=>dismiss(review.token)}>
-      <div className="sz-line sz-source"><b title={row.name}>{row.name}</b><span>{dimensions(row)} · {+(1/row.frame).toFixed(3)} FPS · {+Number(row.seconds).toFixed(4)} s</span></div>
+      {!match && <><div className="sz-line sz-source"><b title={row.name}>{row.name}</b><span>{dimensions(row)} · {+(1/row.frame).toFixed(3)} FPS · {+Number(row.seconds).toFixed(4)} s</span></div>
       {rows.length>1 && <div className="sz-sources">{rows.map((r,i)=>
-        <button key={r.id} aria-pressed={i===index} onClick={()=>{select(r.id);warn("");}}>{r.name}</button>)}</div>}
+        <button key={r.id} aria-pressed={i===index} onClick={()=>{select(r.id);warn("");}}>{r.name}</button>)}</div>}</>}
       {review.skipped>0 && <div className="sz-warn">{t("skipped")} × {review.skipped}</div>}
-      {timing?<>{timing.body}
-        {review.needsRefresh?<div className="sz-warn">{t("refresh")}</div>:applied&&<strong role="status">{t("applied")} · {compLabels[tab][locale]} × {applied.count}</strong>}
+      {form?<>{form.body}
+        {review.needsRefresh?<div className="sz-warn">{t("refresh")}</div>:applied&&<strong role="status">{t("applied")} · {match?t("matchApply"):compLabels[tab][locale]} × {applied.count}</strong>}
       </>:<>
       <div className="sz-stage">
         {diagram}

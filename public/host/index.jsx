@@ -9193,8 +9193,9 @@
     var root=p.rootFolder,s=p.selection||[],ids=[],layers=[],active=p.activeItem,i,selected,same=false;
     try{same=selectionRoot===root && (!root || selectionRoot.id===root.id);}catch(expired){}
     if(!same){selectionRoot=root;selectionSerial++;}
+    if(key==="trimWorkArea" || key==="endToLayers")return trimSelection(p,active,key);
     for(i=0;i<s.length;i++)ids.push(s[i].id);
-    var crop=key==="autoCrop",settings=key==="compSize" || key==="compDuration" || key==="compFps";
+    var crop=key==="autoCrop",settings=key==="compOptions" || key==="compSize" || key==="compDuration" || key==="compFps";
     if(crop && active instanceof CompItem && (!s.length || (s.length===1 && s[0]===active))){
       selected=active.selectedLayers||[];
       for(i=0;i<selected.length;i++)layers.push(selected[i].id||selected[i].index);
@@ -9675,16 +9676,78 @@
     c.workAreaStart=0;
     c.workAreaDuration=Math.min(c.duration,start+length);
     c.workAreaStart=start;
-    c.workAreaDuration=length;
+    // With one frame left at the end, AE may reject even a redundant duration write.
+    if(Math.abs(c.workAreaDuration-length)>epsilon)c.workAreaDuration=length;
     if(Math.abs(c.workAreaStart-start)>epsilon || Math.abs(c.workAreaDuration-length)>epsilon)throw Error("range");
   }
   function compTime(c,t){
     return Math.max(0,Math.min(c.duration-c.frameDuration,t));
   }
+  function directReferences(child){
+    var parents=child.usedIn||[],rows=[],i,j,p,l;
+    for(i=0;i<parents.length;i++){
+      p=parents[i];
+      for(j=1;j<=p.numLayers;j++){
+        l=p.layer(j);
+        if(l.source===child)rows.push({parentId:p.id,layerId:l.id||l.index,index:l.index,name:p.name,layer:l.name,locked:!!l.locked});
+      }
+    }
+    return rows;
+  }
+  function usageReview(project,req){
+    var targets=compTargets(project),rows=[],i,child,selection=compositionSelection(project,"compUsage");
+    if(req.op==="visit" && req.selection!==selection)return {ok:false,reason:"stale"};
+    for(i=0;i<targets.comps.length;i++){
+      child=targets.comps[i];
+      if(req.op==="visit"){
+        if(req.childId===child.id)return compVisit(child,req);
+      }else rows.push({id:child.id,name:child.name,options:directReferences(child)});
+    }
+    if(req.op==="visit")return {ok:false,reason:"stale"};
+    return {ok:true,kind:"usage",selection:selection,rows:rows,skipped:targets.skipped};
+  }
+  function selectSameSources(c){
+    var selected=c.selectedLayers,sources={},i,l,count=0,skipped=0,found=false,added=[];
+    for(i=0;i<selected.length;i++){
+      l=selected[i];
+      if(l.source && l.source.id){sources[l.source.id]=l.source;found=true;}
+    }
+    if(!found)return {ok:false,reason:"selectSource"};
+    try{
+      for(i=1;i<=c.numLayers;i++){
+        l=c.layer(i);
+        if(!l.source || sources[l.source.id]!==l.source)continue;
+        if(l.locked){skipped++;continue;}
+        if(!l.selected){l.selected=true;added.push(l);}
+        if(l.selected)count++;else skipped++;
+      }
+    }catch(error){
+      for(i=added.length-1;i>=0;i--)added[i].selected=false;
+      return {ok:false,reason:"failed"};
+    }
+    return {ok:true,count:count,skipped:skipped,name:""};
+  }
+  function validPadding(n){return typeof n==="number" && n>=0 && n<=9999 && Math.floor(n)===n;}
+  function workKeyRange(c,before,after){
+    var props=c.selectedProperties||[],i,j,keys,t,first=null,last=null,fd=c.frameDuration;
+    for(i=0;i<props.length;i++){
+      if(props[i].propertyType!==PropertyType.PROPERTY)continue;
+      keys=props[i].selectedKeys||[];
+      for(j=0;j<keys.length;j++){
+        t=props[i].keyTime(keys[j]);
+        if(first===null || t<first)first=t;
+        if(last===null || t>last)last=t;
+      }
+    }
+    if(first===null)return {reason:"selectKeys"};
+    var start=Math.floor(first/fd+0.00001),end=Math.floor(last/fd+0.00001)+1;
+    if(end<=0 || start*fd>=c.duration)return {reason:"outside"};
+    return {start:Math.max(0,(start-before)*fd),end:Math.min(c.duration,(end+after)*fd)};
+  }
   function compVisit(child,request){
-    var i,j,p,l,entry,options=[],matches=[],parents,chosen=null;
+    var i,j,p,l,entry,options,parents,chosen=null;
     // Object identity matters when a project is closed or IDs are reused.
-    if(request.op!=="choose"){
+    if(request.op!=="choose" && request.op!=="visit"){
       for(i=compTrail.length-1;i>=0;i--){
         entry=compTrail[i];
         try{
@@ -9694,29 +9757,28 @@
       }
     }
     if(!chosen){
-      parents=child.usedIn||[];
-      for(i=0;i<parents.length;i++){
-        p=parents[i];
-        for(j=1;j<=p.numLayers;j++){
-          l=p.layer(j);
-          if(l.source!==child)continue;
-          matches.push({parent:p,layer:l,time:p.time});
-          options.push({parentId:p.id,layerId:l.id||l.index,index:l.index,name:p.name,layer:l.name});
-        }
-      }
-      if(request.op==="choose"){
+      if(request.op==="choose" || request.op==="visit"){
         if(request.childId!==child.id)return {ok:false,reason:"stale"};
-        for(i=0;i<options.length;i++){
-          if(options[i].parentId===request.parentId && options[i].layerId===request.layerId && options[i].index===request.index)chosen=matches[i];
+        parents=child.usedIn||[];
+        for(i=0;i<parents.length;i++){
+          p=parents[i];
+          if(p.id!==request.parentId || typeof request.index!=="number" || request.index<1 ||
+            request.index>p.numLayers || Math.floor(request.index)!==request.index)continue;
+          l=p.layer(request.index);
+          if(l.source===child && (l.id||l.index)===request.layerId)chosen={parent:p,layer:l,time:p.time};
         }
         if(!chosen)return {ok:false,reason:"stale"};
-      }else if(!matches.length)return {ok:false,reason:"noParent"};
-      else if(matches.length>1)return {ok:true,kind:"parents",childId:child.id,options:options};
-      else chosen=matches[0];
+      }else{
+        options=directReferences(child);
+        if(!options.length)return {ok:false,reason:"noParent"};
+        if(options.length>1)return {ok:true,kind:"parents",childId:child.id,options:options};
+        return compVisit(child,{op:"choose",childId:child.id,parentId:options[0].parentId,layerId:options[0].layerId,index:options[0].index});
+      }
     }
     p=chosen.parent;
     try{if(p.openInViewer()===null)return {ok:false,reason:"failed"};}catch(openError){return {ok:false,reason:"failed"};}
     p.time=compTime(p,chosen.time);
+    if(request.op==="visit" && chosen.layer.locked)return {ok:true,count:1,name:p.name,notice:"locked"};
     var prev=p.selectedLayers;
     for(j=prev.length-1;j>=0;j--)if(prev[j]!==chosen.layer)prev[j].selected=false;
     var locked=!!chosen.layer.locked;
@@ -9739,6 +9801,182 @@
     }
     return false;
   }
+  // These are composition properties only. Never propagate switches to layers or children.
+  var compOptionKeys=["displayStartFrame","bgColor","motionBlur","shutterAngle","shutterPhase","frameBlending","preserveNestedFrameRate","preserveNestedResolution"];
+  function readCompOptions(c){
+    var values={},i,k,v;
+    for(i=0;i<compOptionKeys.length;i++){
+      k=compOptionKeys[i];
+      // Older hosts can still edit the other settings without a frame API.
+      if(k==="displayStartFrame"){
+        try{v=c[k];}catch(unavailable){continue;}
+        if(!validCompOption(k,v))continue;
+      }else v=c[k];
+      if(typeof v==="undefined")return null;
+      values[k]=k==="bgColor"?[v[0],v[1],v[2]]:v;
+    }
+    return values;
+  }
+  function validCompOption(k,v){
+    if(k==="displayStartFrame")return typeof v==="number" && isFinite(v) && Math.floor(v)===v;
+    var i;
+    if(k==="bgColor"){
+      if(Object.prototype.toString.call(v)!=="[object Array]" || v.length!==3)return false;
+      for(i=0;i<3;i++)if(typeof v[i]!=="number" || !(v[i]>=0 && v[i]<=1))return false;
+      return true;
+    }
+    if(k==="shutterAngle" || k==="shutterPhase")return typeof v==="number" && Math.floor(v)===v &&
+      (k==="shutterAngle"?v>=0 && v<=720:v>=-360 && v<=360);
+    return typeof v==="boolean";
+  }
+  function sameCompOption(k,a,b){
+    if(k!=="bgColor")return a===b;
+    for(var i=0;i<3;i++)if(Math.abs(a[i]-b[i])>0.00001)return false;
+    return true;
+  }
+  // AE's "Switches Affect Nested Comps" preference can propagate these writes.
+  // Reverse postorder puts every parent before shared descendants, including selected children.
+  function optionGraph(items,patch){
+    var seen={},selected={},stack=[],order=[],i,c,l,step;
+    for(i=0;i<items.length;i++){
+      selected[items[i].id]=true;
+      stack.push({comp:items[i]});
+    }
+    while(stack.length){
+      step=stack.pop();c=step.comp;
+      if(step.finish){order.push({comp:c,selected:!!selected[c.id]});continue;}
+      if(seen[c.id])continue;
+      seen[c.id]=true;stack.push({comp:c,finish:true});
+      if(patch.motionBlur===undefined && patch.frameBlending===undefined)continue;
+      for(i=1;i<=c.numLayers;i++){
+        l=c.layer(i);
+        if(l.source instanceof CompItem && !seen[l.source.id])stack.push({comp:l.source});
+      }
+    }
+    return order.reverse();
+  }
+  // The panel supplies IDs and field names only. Resolve values from the reviewed source.
+  function matchCompSettings(state,req){
+    function list(v){return Object.prototype.toString.call(v)==="[object Array]" && v.length>0;}
+    var invalid={ok:false,reason:"invalid"},source=null,items=[],fields={},patch={},i,j,k;
+    if(!list(req.fields) || !list(req.targets) || req.changes!==undefined ||
+       req.targets.length>=state.items.length || req.fields.length>compOptionKeys.length+3)return invalid;
+    for(i=0;i<state.items.length;i++)if(state.items[i].id===req.source)source=state.items[i];
+    if(!source)return invalid;
+    for(i=0;i<req.targets.length;i++){
+      if(req.targets[i]===req.source)return invalid;
+      for(j=0;j<i;j++)if(req.targets[j]===req.targets[i])return invalid;
+      for(j=0;j<state.items.length && state.items[j].id!==req.targets[i];j++){}
+      if(j===state.items.length)return invalid;
+      items.push(state.items[j]);
+    }
+    for(i=0;i<req.fields.length;i++){
+      k=req.fields[i];
+      if(typeof k!=="string" || fields[k]!==undefined)return invalid;
+      if(k!=="sizeTab" && k!=="rate" && k!=="duration"){
+        for(j=0;j<compOptionKeys.length && compOptionKeys[j]!==k;j++){}
+        if(j===compOptionKeys.length || !validCompOption(k,source[k]))return invalid;
+        patch[k]=source[k];
+      }
+      fields[k]=true;
+    }
+    return applyCompOptions(items,patch,{source:source,fields:fields});
+  }
+  function matchTiming(c,match){
+    var fields=match.fields,src=match.source,fd=c.frameDuration;
+    var rate=fields.rate && Math.abs(1/src.frameDuration-1/fd)>=.00005;
+    var frame=rate?src.frameDuration:fd;
+    var seconds=fields.duration?src.duration:c.duration;
+    var count=Math.round(seconds/frame),length=count*frame;
+    if(!(frame>0 && count>=1 && length<=10800.000001))return {error:"range"};
+    if(!rate && (!fields.duration || Math.abs(c.duration-length)<fd/100))return null;
+    var total=Math.round(c.duration/fd),start=c.workAreaStart,end=start+c.workAreaDuration;
+    var full=start<fd/100 && Math.abs(end-total*fd)<fd/100;
+    var first=Math.max(0,Math.min(count-1,Math.round(start/frame)));
+    var last=full?count:Math.min(count,Math.max(first+1,Math.round(end/frame)));
+    return {comp:c,key:"timing",
+      before:{frame:fd,duration:c.duration,start:start,span:c.workAreaDuration,time:c.time,origin:c.displayStartTime},
+      after:{frame:frame,duration:length,start:first*frame,span:(last-first)*frame,
+        time:Math.min(count-1,Math.max(0,Math.round(c.time/frame)))*frame}};
+  }
+  function setMatchedTiming(c,v){
+    if(Math.abs(1/c.frameDuration-1/v.frame)>=.00005)c.frameRate=1/v.frame;
+    if(Math.abs(1/c.frameDuration-1/v.frame)>.0001)throw Error("rate");
+    var eps=v.frame/100;
+    if(c.duration>v.duration+eps && c.workAreaStart+c.workAreaDuration>v.duration)compSetRange(c,0,v.duration);
+    if(Math.abs(c.duration-v.duration)>eps)c.duration=v.duration;
+    if(Math.abs(c.duration-v.duration)>eps)throw Error("duration");
+    compSetRange(c,v.start,v.span);
+    if(Math.abs(c.time-v.time)>eps)c.time=v.time;
+    if(typeof v.origin==="number" && c.displayStartTime!==v.origin)c.displayStartTime=v.origin;
+    if(Math.abs(c.time-v.time)>eps)throw Error("time");
+  }
+  function applyCompOptions(items,patch,match){
+    var keys=[],i,j,k,c,graph,plan=[],changed,step,count=0,begun=false,clean=true;
+    if(!patch || Object.prototype.toString.call(patch)!=="[object Object]")return {ok:false,reason:"invalid"};
+    for(k in patch)if(Object.prototype.hasOwnProperty.call(patch,k)){
+      for(i=0;i<compOptionKeys.length && k!==compOptionKeys[i];i++){}
+      if(i===compOptionKeys.length || !validCompOption(k,patch[k]))return {ok:false,reason:"invalid"};
+      keys.push(k);
+    }
+    if(!keys.length && !match)return {ok:false,reason:"invalid"};
+    graph=optionGraph(items,patch);
+    for(i=0;i<graph.length;i++){
+      c=graph[i].comp;changed=false;
+      var fd=c.frameDuration,timing=null;
+      if(match && graph[i].selected){
+        if(match.fields.sizeTab){
+          // Canvas dimensions only. Do not scale, move or parent any layer.
+          for(j=0;j<2;j++){
+            k=j?"height":"width";
+            if(c[k]!==match.source[k]){
+              plan.push({comp:c,key:k,before:c[k],after:match.source[k]});
+              changed=true;
+            }
+          }
+        }
+        if(match.fields.rate || match.fields.duration){
+          timing=matchTiming(c,match);
+          if(timing && timing.error)return {ok:false,reason:timing.error};
+          if(timing){fd=timing.after.frame;plan.push(timing);changed=true;}
+        }
+      }
+      for(j=0;j<keys.length;j++){
+        k=keys[j];
+        if(!graph[i].selected && k!=="motionBlur" && k!=="frameBlending")continue;
+        if(k==="displayStartFrame"){
+          var seconds=patch[k]*fd;
+          if(!(fd>0 && seconds>=-10800.000001 && seconds<=86339.000001))return {ok:false,reason:"invalid"};
+        }
+        var before=c[k];
+        if(!validCompOption(k,before))return {ok:false,reason:"failed"};
+        if(k==="bgColor")before=[before[0],before[1],before[2]];
+        if(graph[i].selected && !sameCompOption(k,before,patch[k]))changed=true;
+        plan.push({comp:c,key:k,before:before,after:graph[i].selected?patch[k]:before});
+      }
+      if(changed)count++;
+    }
+    if(!count)return {ok:false,reason:"same"};
+    function setOption(row,value){
+      if(row.key==="timing"){setMatchedTiming(row.comp,value);return;}
+      if(!sameCompOption(row.key,row.comp[row.key],value))row.comp[row.key]=value;
+      if(!sameCompOption(row.key,row.comp[row.key],value))throw Error("option");
+    }
+    try{
+      app.beginUndoGroup(match?"NYAWORKS Sync Composition Settings":"NYAWORKS Composition Options");begun=true;
+      for(i=0;i<plan.length;i++)setOption(plan[i],plan[i].after);
+      for(i=0;i<plan.length;i++){
+        step=plan[i];
+        if(step.key==="timing")continue;
+        if(!sameCompOption(step.key,step.comp[step.key],step.after))throw Error("option verification");
+      }
+      return {ok:true,name:"",count:count};
+    }catch(e){
+      // Restoring a parent can itself propagate. Recheck descendants even on a partial failure.
+      if(begun)for(i=0;i<plan.length;i++)try{setOption(plan[i],plan[i].before);}catch(restore){clean=false;}
+      return {ok:false,reason:clean?"failed":"rollback"};
+    }finally{if(begun)app.endUndoGroup();}
+  }
   function sizeTargets(project,pinned){
     var targets=pinned||compTargets(project),rows=[],c,l,i,j,k,refs,blocked,parents,media=null,s=project.selection||[],source;
     if(pinned)source=pinned.media;
@@ -9758,7 +9996,7 @@
            (l.source instanceof CompItem && l.collapseTransformation)){blocked="size3d";break;}
         if(sizeRisk(l)){blocked="sizeExpression";break;}
       }
-      rows.push({id:c.id,name:c.name,width:c.width,height:c.height,par:c.pixelAspect||1,refs:refs,blocked:blocked});
+      rows.push({id:c.id,name:c.name,width:c.width,height:c.height,par:c.pixelAspect||1,refs:refs,blocked:blocked,options:readCompOptions(c)});
     }
     var timing=compRows(targets);
     for(i=0;i<rows.length;i++){
@@ -9822,6 +10060,109 @@
     var items=all.slice(roots.length),rows=compRows({comps:items});
     return {items:items,rows:rows,shared:external.length,stamp:JSON.stringify([rows,external])};
   }
+  // Keep the review read-only. A confirmation may only consume the exact plan it displayed.
+  var trimReview=null;
+  function trimSelection(p,c,key){
+    var ids=[],i,l,selected;
+    if(!(c instanceof CompItem))return JSON.stringify([selectionSerial,key,0]);
+    if(key==="endToLayers"){
+      selected=c.selectedLayers;
+      for(i=0;i<selected.length;i++){
+        l=selected[i];ids.push([l.id||l.index,l.outPoint]);
+      }
+    }
+    return JSON.stringify([selectionSerial,key,c.id,p.revision,c.duration,c.frameDuration,c.workAreaStart,c.workAreaDuration,ids]);
+  }
+  function compositionTrim(p,c,key,req){
+    var selection=compositionSelection(p,key),apply=req.op==="trim",work=key==="trimWorkArea",prev=trimReview;
+    function fail(reason){return {ok:false,reason:reason};}
+    if(req.op!==undefined && !apply)return fail("invalid");
+    if(apply && (!prev || req.token!==prev.token || prev.selection!==selection || prev.comp!==c))return fail("stale");
+    var info={ok:true,kind:"trim",tool:key,selection:selection};
+    function blocked(reason){info.blocked=reason;return apply?fail("stale"):info;}
+    if(!(c instanceof CompItem))return blocked("noComp");
+    var fd=c.frameDuration,total=Math.round(c.duration/fd),start=0,end=0,i,l,selected=c.selectedLayers;
+    if(work){
+      start=Math.round(c.workAreaStart/fd);end=Math.round((c.workAreaStart+c.workAreaDuration)/fd);
+      if(start<0 || end>total)return blocked("range");
+    }else{
+      if(!selected.length)return blocked("selectLayers");
+      for(i=0;i<selected.length;i++)end=Math.max(end,Math.ceil(selected[i].outPoint/fd-0.00001));
+    }
+    if(!isFinite(end-start) || end<=start || (end-start)*fd>10800.000001)return blocked("range");
+    var offset=start*fd,limit=end*fd,layers=[],affected=[],markers=[],m=c.markerProperty,removed=0,t,v,stamp;
+    for(i=1;i<=c.numLayers;i++){
+      l=c.layer(i);
+      if(offset && l.startTime-offset< -10800)return blocked("shiftLimit");
+      layers.push([l.id||i,l.startTime,l.inPoint,l.outPoint,!!l.locked]);
+      if((start && l.inPoint<offset-fd/100 && l.outPoint>0) ||
+        (end<total && l.outPoint>limit+fd/100 && l.inPoint<c.duration)){
+        affected.push({index:i,name:l.name,outside:l.outPoint<=offset+fd/100 || l.inPoint>=limit-fd/100});
+      }
+    }
+    if(work && m && (start || end!==total)){
+      for(i=1;i<=m.numKeys;i++){
+        t=m.keyTime(i);v=m.keyValue(i);
+        if(v.protectedRegion && (t<offset-0.000001 || t+v.duration>limit+0.000001))return blocked("protectedTrim");
+        if(t<offset-0.000001 || t>=limit-0.000001)removed++;
+        markers.push({time:t,value:v});
+      }
+    }
+    info.name=c.name;info.total=total;info.start=start;info.end=end;info.frame=fd;
+    info.parents=(c.usedIn||[]).length;info.affected=affected;info.removed=removed;
+    stamp=JSON.stringify([info,layers,c.displayStartTime]);
+    if(!apply){
+      info.token=String(new Date().getTime())+"-"+(++compSerial);
+      trimReview={token:info.token,selection:selection,comp:c,stamp:stamp};
+      return info;
+    }
+    if(stamp!==prev.stamp)return fail("stale");
+    trimReview=null;
+    if(!start && end===total)return {ok:true,count:0,name:c.name};
+    if(!work){
+      var result=applyTiming([c],{op:"apply",mode:"set",unit:"frames",amount:end,keepPlayhead:true});
+      if(result.ok)result.name=c.name;
+      return result;
+    }
+    return trimWork(c,offset,limit-offset,layers,markers);
+  }
+  function trimWork(c,offset,length,layers,markers){
+    var duration=c.duration,start=c.workAreaStart,span=c.workAreaDuration,time=c.time,m=c.markerProperty;
+    var begun=false,moved=0,changedMarkers=false,clean=true,i,eps=c.frameDuration/100;
+    function move(index,delta){
+      var l=c.layer(index),row=layers[index-1];
+      try{
+        if(l.locked)l.locked=false;
+        l.startTime=row[1]-delta;
+        if(Math.abs(l.startTime-row[1]+delta)>eps || Math.abs(l.inPoint-row[2]+delta)>eps ||
+          Math.abs(l.outPoint-row[3]+delta)>eps)throw Error("layer shift");
+      }finally{if(row[4])l.locked=true;}
+    }
+    function writeMarkers(restore){
+      var j,t;
+      for(j=m.numKeys;j>0;j--)m.removeKey(j);
+      for(j=0;j<markers.length;j++){
+        t=markers[j].time-(restore?0:offset);
+        if(restore || (t>=-0.000001 && t<length-0.000001))m.setValueAtTime(restore?t:Math.max(0,t),markers[j].value);
+      }
+    }
+    try{
+      app.beginUndoGroup("NYAWORKS Trim to Work Area");begun=true;
+      // AE moves the layer's keys, markers and source time with startTime.
+      if(offset)for(i=1;i<=layers.length;i++){moved=i;move(i,offset);}
+      if(markers.length){changedMarkers=true;writeMarkers(false);}
+      compSetRange(c,0,length);c.duration=length;
+      if(Math.abs(c.duration-length)>eps)throw Error("duration");
+      compSetRange(c,0,length);c.time=compTime(c,time-offset);
+      return {ok:true,count:1,name:c.name};
+    }catch(error){
+      if(!begun)return {ok:false,reason:"failed"};
+      try{c.duration=duration;compSetRange(c,start,span);c.time=time;}catch(rangeError){clean=false;}
+      if(changedMarkers)try{writeMarkers(true);}catch(markerError){clean=false;}
+      for(i=moved;i>0;i--)try{move(i,0);}catch(layerError){clean=false;}
+      return {ok:false,reason:clean?"failed":"rollback"};
+    }finally{if(begun)app.endUndoGroup();}
+  }
   function applyTiming(items,req){
     var fps=req.op==="fps",v=req.amount,i,c,fd,n,len,end,start,full,prev,plan=[],old=[],clean=true,started=false;
     if(typeof v!=="number" || !isFinite(v))return {ok:false,reason:"range"};
@@ -9862,6 +10203,7 @@
         if(Math.abs(c.duration-len)>fd/100)throw Error("duration");
         start=Math.max(0,Math.min(start,len-fd));
         compSetRange(c,start,full?len:Math.max(fd,Math.min(end,len)-start));
+        if(req.keepPlayhead && prev.time>=len)c.time=compTime(c,prev.time);
       }
       return {ok:true,count:plan.length,name:""};
     }catch(error){
@@ -9902,6 +10244,14 @@
     }
     if(JSON.stringify(info)!==sizeReview.stamp)return fail("stale");
     for(i=0;i<rows.length;i++)if(state.items[i]!==sizeReview.items[i])return fail("stale");
+    if(req.op==="options" || req.op==="match"){
+      if(req.sync!==undefined)return fail("invalid");
+      var optionsResult=req.op==="match"?matchCompSettings(state,req):applyCompOptions(state.items,req.changes);
+      if(!optionsResult.ok)return optionsResult;
+      sizeReview=null;
+      try{optionsResult.next=remember(sizeTargets(project,pinned),pinned);}catch(optionsReadError){sizeReview=null;}
+      return optionsResult;
+    }
     if(req.op==="nested" || req.op==="apply" || req.op==="fps"){
       var tree,targets=state.items;
       if(req.op==="nested" || req.sync===true){
@@ -10474,8 +10824,13 @@
     try{
       req=JSON.parse(encoded||"{}");
       if(!project || !req || typeof req!=="object")return fail("noComp");
-      if(req.op==="selection" && /^(compGuides|compExport|autoCrop|compSize|compFps|compDuration)$/.test(key))
+      if(req.op==="selection" && /^(trimWorkArea|endToLayers|compUsage|compGuides|compExport|autoCrop|compOptions|compSize|compFps|compDuration)$/.test(key))
         return JSON.stringify({ok:true,kind:"selection",selection:compositionSelection(project,key)});
+      if(key==="trimWorkArea" || key==="endToLayers")return JSON.stringify(compositionTrim(project,c,key,req));
+      if(key==="compUsage"){
+        if(req.op!==undefined && req.op!=="visit")return fail("invalid");
+        return JSON.stringify(usageReview(project,req));
+      }
       if(key==="compGuides"){
         if(req.op==="guideClean")return JSON.stringify(compGuides(null,req));
         targets=compTargets(project);rows=[];
@@ -10494,18 +10849,18 @@
       }
       if(key==="compExport")return JSON.stringify(compExport(project,req));
       if(key==="autoCrop")return JSON.stringify(autoCrop(project,req));
-      if(key==="compSize" || key==="compDuration" || key==="compFps"){
+      if(key==="compOptions" || key==="compSize" || key==="compDuration" || key==="compFps"){
         if(req.op==="targets"){
           targets=compTargets(project);
           if(!targets.comps.length)return fail(targets.project?"projectSelection":"noComp");
           return JSON.stringify({ok:true,kind:"targets",project:targets.project,count:targets.comps.length,name:targets.comps[0].name});
         }
-        if(req.op!==undefined && !(key==="compSize" && (req.op==="resize" || req.op==="sizeFrame" || req.op==="clear")) &&
+        if(req.op!==undefined && !(key==="compOptions" && (req.op==="options" || req.op==="match")) && !(key==="compSize" && (req.op==="resize" || req.op==="sizeFrame" || req.op==="clear")) &&
            !(key==="compDuration" && req.op==="apply") && !(key==="compFps" && req.op==="fps") &&
-           !(key!=="compSize" && req.op==="nested"))return fail("invalid");
+           !((key==="compDuration" || key==="compFps") && req.op==="nested"))return fail("invalid");
         return JSON.stringify(compSize(project,req));
       }
-      if(req.op!==undefined && !(req.op==="choose" && key==="parentComp") &&
+      if(req.op!==undefined && !(key==="workFromKeys" && req.op==="padding") && !(req.op==="choose" && key==="parentComp") &&
         !(req.op==="targets" && key==="duplicateComp"))return fail("invalid");
       if(key==="duplicateComp"){
         targets=duplicateTargets(project);
@@ -10537,8 +10892,15 @@
         return done(1,child.name);
       }
       if(key==="parentComp")return JSON.stringify(compVisit(c,req));
-      if(key!=="workFromLayers" && key!=="resetWorkArea")return fail("invalid");
+      if(key==="sameSourceLayers")return JSON.stringify(selectSameSources(c));
+      if(key!=="workFromKeys" && key!=="workFromLayers" && key!=="resetWorkArea")return fail("invalid");
       start=0;end=c.duration;fd=c.frameDuration;
+      if(key==="workFromKeys"){
+        if(req.op && (!validPadding(req.before) || !validPadding(req.after)))return fail("invalid");
+        var span=workKeyRange(c,req.before||0,req.after||0);
+        if(span.reason)return fail(span.reason);
+        start=span.start;end=span.end;
+      }
       if(key==="workFromLayers"){
         var layers=c.selectedLayers;
         if(!layers.length)return fail("selectLayers");
@@ -10565,7 +10927,7 @@
   }
 
   $.global.NYAWORKS = {
-    version: "0.3.5.2",
+    version: "0.3.10",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,

@@ -6,6 +6,16 @@
 
 ## 2026-12-31 合成工具
 
+[0.3.10](testing/compositions-0.3.10.md) 在合成设置增加同步页签。可指定源、筛选目标和字段，预览差异后批量写入。尺寸仅修改画布，时间按结果帧率对齐。
+
+[0.3.9](testing/compositions-0.3.9.md) 在「合成参数」中支持单个或批量归零和指定显示起始帧。只改时间尺起点，保留预合成的图层位置和开头空白。
+
+[0.3.8](testing/compositions-0.3.8.md) 在合成设置增加参数页签，支持批量修改背景色、运动模糊、快门角度与相位、帧混合和嵌套选项。
+
+[0.3.7](testing/compositions-0.3.7.md) 新增裁到工作区、结尾对齐选层。两项均在应用前显示保留范围和受影响的图层。
+
+[0.3.6](testing/compositions-0.3.6.md) 新增查看使用位置、选择同源层和选键设工作区。
+
 [合成设置](testing/compositions-0.3.3.md)、[合成转项目](testing/compositions-0.3.4.md)、[参考线](testing/compositions-0.3.5.md)和自动裁边支持[跟随选区](testing/compositions-0.3.5.2.md)。
 
 ## 2026-12-31 合成独立复制

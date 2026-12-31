@@ -40,6 +40,12 @@ type SectionProps = {composition:true;animation?:false;sections:Record<typeof co
   {composition?:false;animation:true;sections:Record<typeof animationDefaults[number],Section>} |
   {composition?:false;animation?:false;sections:Record<typeof layerDefaults[number],Section>;onConnection:()=>void;onMirror:()=>void;onMarker:(mode:MarkerShortcut)=>void};
 const aliases:Record<string,string>={
+  compUsage:"查找引用 被谁使用 引用位置 used in find uses",
+  sameSourceLayers:"同一预合成 选择实例 相同来源 same source",
+  compOptions:"同步设置 同步合成设置 匹配规格 复制合成参数 sync settings 合成设置 起始时间码 起始帧 时间尺归零 start timecode start frame 背景色 快门角度 相位 运动模糊 帧混合 保留帧率 分辨率 shutter motion blur frame blending",
+  trimWorkArea:"修剪合成 截取片段 只保留工作区 trim comp to work area",
+  endToLayers:"时长匹配选层 去尾 裁到出点 match duration to layers",
+  workFromKeys:"关键帧范围 预览动效 选关键帧设工作区 work area to keys",
   compGuides:"中心线 九宫格 黄金分割 安全边距 等分线 3D透视 螺旋线 电影遮幅 guides grid safe margins",
   compExport:"合成转工程 导出合成 精简工程 导出项目 收集素材 AEP collect files export project",
   compFps:"帧速率 帧率 FPS frame rate",compSize:"横转竖 横版 竖版 方版 改尺寸 画布大小 比例 resize comp size portrait square",

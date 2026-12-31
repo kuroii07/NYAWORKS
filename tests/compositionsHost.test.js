@@ -253,3 +253,328 @@ it("restricts guide changes to the highlighted member of the current selection",
   expect(guides({...add,token:guides().token}).count).toBe(1);
   expect(child.guides).toHaveLength(0);
 });
+
+it("lists direct uses without following the return trail and checks each jump against the current selection",()=>{
+  const {run,child,comp,project,a,b,undo}=fixture();
+  b.selected=false;
+  run("childComp");
+  project.selection=[child,comp];
+  const review=run("compUsage");
+  expect(validCompResult(review)).toBe(true);
+  expect(review.rows.map(row=>row.options.length)).toEqual([2,0]);
+  expect(run("compUsage",{op:"selection"}).selection).toBe(review.selection);
+  const visit={op:"visit",selection:review.selection,childId:child.id,...review.rows[0].options[1]};
+  project.selection=[child];
+  expect(run("compUsage",visit).reason).toBe("stale");
+  project.selection=[child,comp];
+  expect(run("compUsage",{...visit,index:1}).reason).toBe("stale");
+  expect(project.activeItem).toBe(child);
+  expect(run("compUsage",visit).ok).toBe(true);
+  expect([project.activeItem===comp,a.selected,b.selected]).toEqual([true,false,true]);
+  project.selection=[];project.activeItem=null;
+  expect(run("compUsage").rows).toEqual([]);
+  expect(undo).toEqual([]);
+});
+it("selects renamed instances by source and skips namesakes and locked layers",()=>{
+  const {run,a,b,child,undo}=fixture();
+  b.selected=false;b.locked=true;
+  expect(run("sameSourceLayers")).toMatchObject({count:1,skipped:1});
+  expect(b.selected).toBe(false);
+  b.locked=false;b.name=a.name;b.source={id:500,name:child.name};
+  expect(run("sameSourceLayers").count).toBe(1);
+  b.name="Other name";b.source=child;
+  expect(run("sameSourceLayers").count).toBe(2);
+  expect(b.selected).toBe(true);
+  a.selected=b.selected=false;
+  expect(run("sameSourceLayers").reason).toBe("selectSource");
+  expect(undo).toEqual([]);
+});
+it("includes the last selected frame, handles subframes, clamps handles and rejects bad input",()=>{
+  const {run,comp,undo}=fixture();
+  expect(run("workFromKeys").reason).toBe("selectKeys");
+  const prop=t=>({propertyType:1,selectedKeys:[1],keyTime:()=>t});
+  comp.selectedProperties=[prop(1.001)];
+  expect(run("workFromKeys").ok).toBe(true);
+  expect(comp.workAreaStart).toBeCloseTo(1);
+  expect(comp.workAreaDuration).toBeCloseTo(.04);
+  expect(run("workFromKeys").count).toBe(0);
+  comp.selectedProperties.push(prop(2));
+  expect(run("workFromKeys",{op:"padding",before:2,after:3}).ok).toBe(true);
+  expect(comp.workAreaStart).toBeCloseTo(.92);
+  expect(comp.workAreaDuration).toBeCloseTo(1.24);
+  expect(run("workFromKeys",{op:"padding",before:100,after:200}).ok).toBe(true);
+  expect([comp.workAreaStart,comp.workAreaDuration,comp.time,comp.duration]).toEqual([0,4,.4,4]);
+  expect(run("workFromKeys",{op:"padding",before:-1,after:0}).ok).toBe(false);
+  comp.selectedProperties=[prop(4)];
+  expect(run("workFromKeys").reason).toBe("outside");
+  expect(undo).toEqual([1,0,1,0,1,0]);
+});
+
+function trimFixture(){
+  const state=fixture(),{comp,a,b,run}=state;
+  Object.assign(comp,{duration:10,workAreaStart:2,workAreaDuration:3,time:3,displayStartTime:10,usedIn:[{}]});
+  Object.assign(a,{inPoint:2,outPoint:8});Object.assign(b,{inPoint:8,outPoint:10,selected:false,locked:true});
+  for(const l of [a,b]){
+    let start=l.startTime;
+    Object.defineProperty(l,"startTime",{get:()=>start,set:v=>{
+      if(l.locked || (l.fail && v<0))throw Error("blocked");
+      l.inPoint+=v-start;l.outPoint+=v-start;start=v;
+    }});
+  }
+  return {...state,trim:r=>run(r.tool,{op:"trim",token:r.token})};
+}
+it("shifts the source by the work area start, with one undo group and no layer deletion",()=>{
+  const {comp,a,b,run,trim,undo}=trimFixture();
+  const r=run("trimWorkArea");
+  expect(validCompResult(r)).toBe(true);
+  expect(validCompResult({...r,end:50})).toBe(false);
+  expect(r).toMatchObject({start:50,end:125,total:250,parents:1,affected:[{outside:false},{outside:true}]});
+  expect(undo).toEqual([]);
+  expect(trim(r).count).toBe(1);
+  expect([comp.duration,comp.workAreaStart,comp.workAreaDuration,comp.time,comp.displayStartTime]).toEqual([3,0,3,1,10]);
+  expect(a.startTime).toBeCloseTo(-1.8);expect(a.inPoint).toBeCloseTo(0);
+  expect(b.inPoint).toBeCloseTo(6);expect(b.locked).toBe(true);
+  expect(trim(r).reason).toBe("stale");
+  expect(trim(run("trimWorkArea")).count).toBe(0);
+  expect(undo).toEqual([1,0]);
+});
+it("retains the head and uses the latest exclusive out point, including extensions",()=>{
+  const {comp,a,b,run,trim,undo}=trimFixture();
+  const r=run("endToLayers");
+  expect(r.affected).toEqual([{name:b.name,index:2,outside:true}]);
+  comp.time=9;
+  expect(trim(r).count).toBe(1);
+  expect(comp.time).toBeCloseTo(7.96);
+  expect([comp.duration,a.inPoint,b.inPoint,comp.workAreaStart]).toEqual([8,2,8,2]);
+  b.selected=true;b.outPoint=10.001;
+  expect(trim(run("endToLayers")).count).toBe(1);
+  expect(comp.duration).toBeCloseTo(10.04);
+  expect(undo).toEqual([1,0,1,0]);
+});
+it("keeps an idle preview when selection is empty and rejects stale or cross-tool requests",()=>{
+  const {project,comp,run,trim,a,b,undo}=trimFixture();
+  const stamp=()=>run("endToLayers",{op:"selection"}).selection;
+  const r=run("endToLayers");
+  expect(stamp()).toBe(r.selection);
+  a.selected=false;expect(stamp()).not.toBe(r.selection);
+  expect(trim(r).reason).toBe("stale");expect(run("endToLayers").blocked).toBe("selectLayers");
+  const work=run("trimWorkArea");
+  expect(trim({...work,tool:"endToLayers"}).reason).toBe("stale");
+  b.inPoint=4;expect(trim(work).reason).toBe("stale");
+  const fresh=run("trimWorkArea");comp.workAreaDuration=2;expect(trim(fresh).reason).toBe("stale");
+  const before=run("trimWorkArea");project.activeItem=null;
+  expect(trim(before).reason).toBe("stale");expect(run("trimWorkArea").blocked).toBe("noComp");
+  expect(undo).toEqual([]);
+});
+it("restores moved layers, locks and the range after a later layer refuses to move",()=>{
+  const {comp,a,b,run,trim,undo}=trimFixture();
+  b.fail=true;expect(trim(run("trimWorkArea")).reason).toBe("failed");
+  expect([comp.duration,comp.workAreaStart,comp.workAreaDuration,b.locked]).toEqual([10,2,3,true]);
+  expect(a.startTime).toBeCloseTo(.2);expect(undo).toEqual([1,0]);
+});
+it("retimes markers, excludes the end boundary and guards protected regions",()=>{
+  const {comp,run,trim,undo}=trimFixture();
+  const keys=[1,2,4,5].map(time=>({time,value:{protectedRegion:false,duration:0}}));
+  comp.markerProperty={get numKeys(){return keys.length;},keyTime:i=>keys[i-1].time,keyValue:i=>keys[i-1].value,
+    removeKey:i=>keys.splice(i-1,1),setValueAtTime:(time,value)=>keys.push({time,value})};
+  keys[0].value.protectedRegion=true;expect(run("trimWorkArea").blocked).toBe("protectedTrim");
+  keys[0].value.protectedRegion=false;
+  const r=run("trimWorkArea");expect(r.removed).toBe(2);expect(trim(r).ok).toBe(true);
+  expect(keys.map(k=>k.time)).toEqual([0,2]);expect(undo).toEqual([1,0]);
+});
+
+function optionsFixture(){
+  const state=fixture(),{comp,child,run,project}=state;
+  for(const c of [comp,child])Object.assign(c,{displayStartFrame:0,bgColor:[0,0,0],motionBlur:false,frameBlending:false,
+    shutterAngle:180,shutterPhase:-90,preserveNestedFrameRate:false,preserveNestedResolution:false});
+  child.motionBlur=true;child.shutterAngle=90;
+  project.selection=[comp,child];
+  const patch=(review,changes)=>run("compOptions",{op:"options",token:review.token,changes});
+  return {...state,patch};
+}
+it("applies a sparse batch once, skips unchanged items and renews the preview",()=>{
+  const {comp,child,undo,run,patch}=optionsFixture();
+  const r=run("compSize");
+  expect(validCompResult(r)).toBe(true);
+  expect(undo).toEqual([]);
+  const update=patch(r,{motionBlur:true});
+  expect(update.count).toBe(1);
+  expect(update.next.rows.map(row=>row.options.motionBlur)).toEqual([true,true]);
+  expect([comp.shutterAngle,child.shutterAngle]).toEqual([180,90]);
+  expect(patch(r,{motionBlur:false}).reason).toBe("stale");
+  expect(patch(update.next,{motionBlur:true}).reason).toBe("same");
+  expect(undo).toEqual([1,0]);
+});
+it("rejects bad values, unknown fields and nested writes before the first edit",()=>{
+  const {run,patch,undo}=optionsFixture();
+  const r=run("compOptions");
+  for(const bad of [{},{width:100},{motionBlur:1},{shutterAngle:720.1},{shutterPhase:-361},{bgColor:[1,0]},{bgColor:[1,0,2]}]){
+    expect(patch(r,bad).reason).toBe("invalid");
+  }
+  expect(run("compOptions",{op:"options",token:r.token,sync:true,changes:{motionBlur:true}}).reason).toBe("invalid");
+  expect(undo).toEqual([]);
+});
+it("rejects changed values and same-count replacements",()=>{
+  const {run,patch,project,comp,child,undo}=optionsFixture();
+  project.selection=[comp];
+  const r=run("compOptions");
+  comp.shutterPhase=0;
+  expect(patch(r,{frameBlending:true}).reason).toBe("stale");
+  const s=run("compOptions");project.selection=[child];
+  expect(patch(s,{frameBlending:true}).reason).toBe("stale");
+  expect(undo).toEqual([]);
+});
+it("restores all previous settings if a later write fails",()=>{
+  const {run,patch,comp,child,undo}=optionsFixture();
+  Object.defineProperty(child,"shutterPhase",{get:()=>-90,set(){throw Error("blocked");}});
+  expect(patch(run("compOptions"),{bgColor:[1,1,1],shutterPhase:0}).reason).toBe("failed");
+  expect(comp.shutterPhase).toBe(-90);
+  expect([comp.bgColor,child.bgColor]).toEqual([[0,0,0],[0,0,0]]);
+  expect(undo).toEqual([1,0]);
+});
+
+it("preserves a shared descendant when AE propagates composition switches",()=>{
+  const {run,patch,project,comp,child}=optionsFixture();
+  const deep=Object.assign(new comp.constructor(),{id:94,numLayers:0,motionBlur:false});
+  child.numLayers=1;child.layer=()=>({source:deep});
+  function propagate(c,nested,initial){
+    let value=initial;
+    Object.defineProperty(c,"motionBlur",{get:()=>value,set:v=>{value=v;nested.motionBlur=v;}});
+  }
+  propagate(comp,child,false);propagate(child,deep,false);
+  project.selection=[comp];
+  expect(patch(run("compOptions"),{motionBlur:true}).count).toBe(1);
+  expect([comp.motionBlur,child.motionBlur,deep.motionBlur]).toEqual([true,false,false]);
+  project.selection=[child,comp];
+  expect(patch(run("compOptions"),{motionBlur:true}).count).toBe(1);
+  expect([comp.motionBlur,child.motionBlur,deep.motionBlur]).toEqual([true,true,false]);
+});
+
+it("resets only nonzero starts and applies absolute frame numbers at mixed rates",()=>{
+  const {run,comp,child,patch,undo,a}=optionsFixture();
+  comp.frameDuration=1001/24000;child.displayStartFrame=125;
+  const timing=()=>[a.startTime,a.inPoint,a.outPoint,...[comp,child].flatMap(c=>[c.time,c.workAreaStart,c.workAreaDuration,c.duration,c.frameDuration])];
+  const before=timing();
+  const r=run("compOptions");
+  expect(r.rows.map(x=>x.options.displayStartFrame)).toEqual([0,125]);
+  const reset=patch(r,{displayStartFrame:0});
+  expect(reset.count).toBe(1);
+  expect(patch(reset.next,{displayStartFrame:0}).reason).toBe("same");
+  const custom=patch(reset.next,{displayStartFrame:1001});
+  expect(custom.next.rows.map(x=>x.options.displayStartFrame)).toEqual([1001,1001]);
+  expect(patch(custom.next,{displayStartFrame:-12}).count).toBe(2);
+  expect([comp.displayStartFrame,child.displayStartFrame]).toEqual([-12,-12]);
+  expect(timing()).toEqual(before);
+  expect(undo).toEqual([1,0,1,0,1,0]);
+});
+it("preflights the entire frame range and detects changes to a reviewed start",()=>{
+  const {run,comp,child,patch,undo}=optionsFixture();
+  comp.frameDuration=1/30;child.frameDuration=1/25;
+  const r=run("compOptions");
+  for(const displayStartFrame of [true,null,1.5,"12",-270001,2158476,1e20]){
+    expect(patch(r,{shutterPhase:0,displayStartFrame}).reason).toBe("invalid");
+  }
+  child.displayStartFrame=40;
+  expect(patch(r,{displayStartFrame:0}).reason).toBe("stale");
+  expect(comp.shutterPhase).toBe(-90);
+  expect(undo).toEqual([]);
+  expect(patch(run("compOptions"),{displayStartFrame:-270000}).count).toBe(2);
+});
+it("keeps existing options available when start frames are unsupported",()=>{
+  const {run,patch,child,undo}=optionsFixture();
+  delete child.displayStartFrame;
+  const r=run("compOptions");
+  expect(validCompResult(r)).toBe(true);
+  expect(patch(r,{displayStartFrame:5}).reason).toBe("failed");
+  expect(undo).toEqual([]);
+  expect(patch(r,{shutterPhase:0}).count).toBe(2);
+});
+it("restores earlier frames and colors after a silent host write failure",()=>{
+  const {run,patch,comp,child,undo}=optionsFixture();
+  comp.displayStartFrame=123;
+  Object.defineProperty(child,"displayStartFrame",{get:()=>42,set(){}});
+  expect(patch(run("compOptions"),{bgColor:[1,1,1],displayStartFrame:0}).reason).toBe("failed");
+  expect(comp.displayStartFrame).toBe(123);
+  expect([comp.bgColor,child.bgColor]).toEqual([[0,0,0],[0,0,0]]);
+  expect(undo).toEqual([1,0]);
+});
+
+function matchFixture(){
+  const state=optionsFixture(),{comp,child,run}=state;
+  for(const c of [comp,child])Object.defineProperty(c,"frameRate",{get(){return 1/this.frameDuration;},set(v){this.frameDuration=1/v;}});
+  child.bgColor=[.1,.2,.3];child.displayStartFrame=1001;
+  const send=(fields,overrides={},r=run("compOptions"))=>run("compOptions",{op:"match",token:r.token,source:child.id,targets:[comp.id],fields,...overrides});
+  return {...state,send};
+}
+it("matches only requested settings and keeps the reviewed source and layer layout intact",()=>{
+  const {send,comp,child,undo,a}=matchFixture();
+  const before=[comp.width,comp.height,comp.duration,comp.shutterAngle,comp.displayStartFrame,a.startTime,a.inPoint,a.outPoint];
+  const update=send(["rate","bgColor"]);
+  expect(update.count).toBe(1);
+  expect(validCompResult(update)).toBe(true);
+  expect(comp.frameRate).toBeCloseTo(30);
+  expect(comp.bgColor).toEqual([.1,.2,.3]);
+  expect([comp.width,comp.height,comp.duration,comp.shutterAngle,comp.displayStartFrame,a.startTime,a.inPoint,a.outPoint]).toEqual(before);
+  expect(send(["rate","bgColor"]).reason).toBe("same");
+  expect(child.displayStartFrame).toBe(1001);
+  expect(undo).toEqual([1,0]);
+});
+it("matches dimensions, rate, duration, start and switches in one undo group",()=>{
+  const {send,comp,child,undo}=matchFixture();
+  expect(send(["sizeTab","duration","rate","motionBlur","displayStartFrame","shutterPhase"]).count).toBe(1);
+  expect([comp.width,comp.height,comp.duration,comp.motionBlur,comp.displayStartFrame]).toEqual([1280,720,6,true,1001]);
+  expect(child.duration).toBe(6);
+  expect(undo).toEqual([1,0]);
+});
+it("rejects foreign IDs, source writes, duplicates, raw values and stale source edits",()=>{
+  const {send,comp,child,undo,run}=matchFixture();
+  for(const bad of [{targets:[]},{targets:[child.id]},{targets:[comp.id,comp.id]},{targets:[999]},{source:999},{changes:{}},{sync:true}]){
+    expect(send(["bgColor"],bad).reason).toBe("invalid");
+  }
+  for(const fields of [[],["rate","rate"],["layers"],["constructor"],["__proto__"],[false]])expect(send(fields).reason).toBe("invalid");
+  const r=run("compOptions");child.width++;
+  expect(send(["sizeTab"],{},r).reason).toBe("stale");
+  expect(undo).toEqual([]);
+});
+it("restores size, rate, range, display and color after rejection of a later field",()=>{
+  const {send,comp,undo}=matchFixture();
+  const values=()=>[comp.width,comp.height,comp.duration,comp.frameDuration,comp.displayStartFrame,comp.workAreaStart,comp.workAreaDuration,comp.time,comp.bgColor];
+  const old=values();
+  Object.defineProperty(comp,"motionBlur",{get:()=>false,set(){throw Error("write rejected");}});
+  expect(send(["sizeTab","rate","duration","displayStartFrame","bgColor","motionBlur"]).reason).toBe("failed");
+  expect(values()).toEqual(old);
+  expect(undo).toEqual([1,0]);
+});
+it("excludes unchecked targets even when several comps share a name",()=>{
+  const {send,project,items,child,comp}=matchFixture();
+  const other=Object.assign(new comp.constructor(),{...child,id:123,bgColor:[0,0,0],usedIn:[]});
+  items.push(other);project.selection=[child,other,comp];
+  expect(send(["bgColor"]).count).toBe(1);
+  expect(other.bgColor).toEqual([0,0,0]);
+  expect(send(["bgColor"],{targets:[other.id,comp.id]}).count).toBe(1);
+  expect(other.bgColor).toEqual(child.bgColor);
+});
+it("rejects a subframe result before changing any dimension",()=>{
+  const {send,child,undo,comp}=matchFixture();
+  child.frameDuration=1/99;child.duration=1/99;
+  expect(send(["sizeTab","duration"]).reason).toBe("range");
+  expect(comp.width).toBe(1920);
+  expect(undo).toEqual([]);
+});
+
+it("avoids rewriting a one-frame work area after the host has clamped its start",()=>{
+  const {send,child,comp}=matchFixture();
+  child.duration=2;
+  let start=3,span=1;
+  Object.defineProperties(comp,{
+    workAreaStart:{get:()=>start,set:v=>{span+=start-v;start=v;}},
+    workAreaDuration:{get:()=>span,set:v=>{
+      if(Math.abs(start-1.96)<.00001)throw Error("AE rejected redundant final frame duration");
+      span=v;
+    }}
+  });
+  expect(send(["duration"]).count).toBe(1);
+  expect(comp.duration).toBe(2);
+  expect(start).toBeCloseTo(1.96);
+  expect(span).toBeCloseTo(.04);
+});

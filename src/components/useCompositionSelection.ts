@@ -2,7 +2,7 @@ import {useEffect,useRef} from "react";
 import {useActionService} from "../actions/ActionServiceProvider";
 import {compId} from "../actions/definitions/compositions";
 
-type Tool="compSize"|"compFps"|"compDuration"|"compExport"|"compGuides"|"autoCrop";
+type Tool="compOptions"|"trimWorkArea"|"endToLayers"|"compUsage"|"compSize"|"compFps"|"compDuration"|"compExport"|"compGuides"|"autoCrop";
 
 // The initial stamp travels with the review so a change before the first tick is visible.
 // Keep one probe in flight and discard replies from a previous review or a closed dialog.

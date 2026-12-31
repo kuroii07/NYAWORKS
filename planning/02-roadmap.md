@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 0.1.15 | [图层](07-layer-tools.md) | 收尾待验收。保留已有工具，按反馈修复，暂缓网格末行对齐和布局预览 |
 | **0.2.x** | **[动画](08-animation-tools.md)** | 关键帧编辑、曲线调整、表达式动画、表达式管理。0.2.2.3 帧曲线已获用户确认。0.2.3 在帧复制中新增相对位置粘贴和按各层末尾反向粘贴。0.2.4 新增帧交错，0.2.4.1 增加首末键对齐并保留应用后的窗口。0.2.5 新增曲线交错、随机交错和启动分布预览。0.2.6 新增批量改值。0.2.7 扩展可动画属性路径和 3D 变换。0.2.8 支持混合改值，0.2.9 新增粘贴节奏。0.2.10 新增三个表达式工具及图层、动画页搜索与总开关。 |
-| 0.3.x | [合成](10-composition-tools.md) | [0.3.4.3 合成转项目](../docs/testing/compositions-0.3.4.md) 已确认，[0.3.5 参考线](../docs/testing/compositions-0.3.5.md) 已接入，现有 14 个入口，[0.3.5.2 自动跟随选区](../docs/testing/compositions-0.3.5.2.md) 待用户验收。[交互原型](composition-next.html) |
+| 0.3.x | [合成](10-composition-tools.md) | [0.3.4.3 合成转项目](../docs/testing/compositions-0.3.4.md) 已确认，[0.3.5 参考线](../docs/testing/compositions-0.3.5.md) 已接入，现有 20 个入口，已接入 [0.3.6 导航与工作区](../docs/testing/compositions-0.3.6.md)，[0.3.7 合成裁剪](../docs/testing/compositions-0.3.7.md)、[0.3.8 合成参数](../docs/testing/compositions-0.3.8.md)、[0.3.9 起始时间码](../docs/testing/compositions-0.3.9.md) 和 [0.3.10 同步设置](../docs/testing/compositions-0.3.10.md) 待面板验收。[交互原型](composition-next.html) |
 | 0.4.x | 文字 | 查找替换、按行拆分、编辑与段落对齐 |
 | 0.5.x | 图形 | 创建四种基础形状、批量填充与描边 |
 | 0.6.x | 效果 | 搜索与批量添加、应用收藏预设、启停效果 |

@@ -50,7 +50,7 @@
   const frames=l=>l.p.data.map(k=>Math.round(k.t*25));
   return {comp,host,call,layers,frames,undo,layer,app,CompItem};
 }
-localStorage.setItem("nyaworks.updates.lastSeenVersion.v1","0.3.5.2");
+localStorage.setItem("nyaworks.updates.lastSeenVersion.v1","0.3.10");
 function installArrowMock(comp,layer){
   const original=layer.property;
   const route={propertyType:1,name:"路径",matchName:"ADBE Vector Shape",propertyIndex:1,propertyDepth:1,
@@ -86,6 +86,8 @@ function compositionSample({host,app,CompItem}){
   function make(name,fps=25,duration=10){
     const layers=[];
     const c=Object.assign(new CompItem(),{
+      displayStartFrame:0,bgColor:[0,0,0],motionBlur:false,frameBlending:false,shutterAngle:180,shutterPhase:-90,
+      preserveNestedFrameRate:false,preserveNestedResolution:false,
       id:++id,name,width:960,height:540,frameDuration:1/fps,duration,workAreaStart:0,workAreaDuration:duration,time:3,
       layers,layer:i=>layers[i-1],openInViewer(){project.activeItem=c;},
       duplicate(){const copy=make(c.name,1/c.frameDuration,c.duration);copy.width=c.width;copy.height=c.height;c.layers.forEach(l=>add(copy,l.name,l.inPoint,l.outPoint,l.source));return copy;},
@@ -144,6 +146,26 @@ function compositionSample({host,app,CompItem}){
   Object.defineProperties(project,{numItems:{get:()=>items.length},selection:{get:()=>items.filter(c=>c.selected)}});
   project.items={addComp:(name,width,height,par,duration,fps)=>Object.assign(make(name,fps,duration),{width,height,pixelAspect:par})};
   project.item=i=>items[i-1];project.showWindow=()=>{};
+  const optionsDemo=new URLSearchParams(parent.location.search).has("options");
+  if(optionsDemo)Object.assign(other,{displayStartFrame:1001,bgColor:[1,1,1],motionBlur:true,shutterAngle:90});
+  const trimming=new URLSearchParams(parent.location.search).has("trim");
+  if(trimming){
+    main.duration=10;main.workAreaStart=2;main.workAreaDuration=3;
+    add(main,"背景",0,10).locked=true;
+    add(main,"片尾字幕",8,10);
+    add(other,"片头引用",0,8,main);
+    other.workAreaStart=1;other.workAreaDuration=5;
+    for(const c of items)for(const l of c.layers){
+      let time=l.startTime;
+      Object.defineProperty(l,"startTime",{get:()=>time,set:v=>{l.inPoint+=v-time;l.outPoint+=v-time;time=v;}});
+    }
+  }
+  const navigation=new URLSearchParams(parent.location.search).has("usage");
+  if(navigation){
+    add(main,"片尾字幕",9,15,child);
+    add(other,"备用标题",1,6,child).locked=true;
+    main.selectedProperties=[{propertyType:1,selectedKeys:[1,2],keyTime:i=>i===1?2:4}];
+  }
   function draw(note){
     const c=project.activeItem;
     const label=(selector,text)=>{const el=parent.document.querySelector(selector);if(el)el.textContent=text;};
@@ -157,6 +179,20 @@ function compositionSample({host,app,CompItem}){
       project.activeItem=null;
       for(const id of ["state","span","rows"])parent.document.querySelector("#"+id).textContent=id==="state"?"未选择合成":"";
       return;
+    }
+    if(trimming){
+      project.activeItem=i===2?other:main;
+      if(i===0 || i===1)a.selected=true;
+      if(i===1)b.selected=true;
+      if(i===2)other.layer(1).selected=true;
+      draw(["主标题 · 2–8 秒","主标题 + 副标题","片尾标题","未选图层"][i]);return;
+    }
+    if(navigation){
+      project.activeItem=i===1?main:i===2?textComp:child;
+      if(i===0||i===3)child.selected=true;
+      if(i===3)textComp.selected=true;
+      if(i===1)a.selected=true;
+      draw(["4 处引用","主标题 · 2、4 秒选键","1 处引用","已选两个合成"][i]);return;
     }
     if(i===5){other.selected=true;project.activeItem=other;draw("单选片尾");return;}
     if(new URLSearchParams(parent.location.search).has("guides")){
@@ -172,7 +208,7 @@ function compositionSample({host,app,CompItem}){
     if(i===1)b.selected=true;
     draw(["主标题 · 第 2–8 秒","预合成和普通层混选","25 fps + 30 fps","点返回父合成","静态文字 · 501 帧"][i]);
   };
-  window.selectCompositionSample(new URLSearchParams(parent.location.search).has("export")?2:0);
+  window.selectCompositionSample(optionsDemo?2:new URLSearchParams(parent.location.search).has("export")?2:0);
   window.__adobe_cep__={evalScript(s,cb){
     if(s.startsWith("NYAWORKS.runComposition(")){
       const [key,encoded]=JSON.parse("["+s.slice(s.indexOf("(")+1,-1)+"]");
@@ -234,6 +270,9 @@ function compositionSample({host,app,CompItem}){
       const [key,req]=args(),raw=host.runComposition(key,req),r=JSON.parse(raw);
       if(r.kind==="cropped")draw("模拟裁边完成 · "+r.count+" 项");
       if(r.ok && !r.kind)draw(key==="duplicateComp"?"已复制 "+(r.name||r.count+" 项"):key==="locateComp"?"已在项目中选中":(key==="compDuration" || key==="compFps")?"已修改 "+r.count+" 项":"模拟工程");
+      if(key==="compOptions" && r.ok && !r.kind)draw("已更新合成参数 × "+r.count);
+      if(key==="sameSourceLayers" && r.ok)draw("同源层 × "+r.count);
+      if(key==="compUsage" && r.ok && !r.kind)draw(r.notice?"锁定层":project.activeItem.selectedLayers[0]?.name);
       if(key==="compSize" && r.ok && !r.kind){
         const edited=JSON.parse(req).original;draw(edited?"模拟修改原合成":"模拟生成 · "+r.count+" 项");
         parent.document.querySelector("#rows").textContent=edited?r.name:project.selection.map(c=>c.name).join(" · ")||r.name;
@@ -267,7 +306,20 @@ function compositionSample({host,app,CompItem}){
       if(target){
         clearInterval(id);target.click();
         const params=new URLSearchParams(parent.location.search);
-        if(params.has("guides"))requestAnimationFrame(()=>{
+        if(params.has("options") && !params.has("grid"))requestAnimationFrame(()=>{
+          document.querySelector("[data-home-tool=compOptions]")?.click();
+          if(params.has("match")){
+            const open=()=>{
+              const tab=document.querySelector("[data-match-tab]");
+              if(tab){tab.click();return;}
+              requestAnimationFrame(open);
+            };
+            open();
+          }
+        });
+        else if(params.has("trim") && !params.has("grid"))requestAnimationFrame(()=>document.querySelector(params.get("trim")==="end"?"[data-home-tool=endToLayers]":"[data-home-tool=trimWorkArea]")?.click());
+        else if(params.has("usage") && !params.has("grid"))requestAnimationFrame(()=>document.querySelector("[data-home-tool=compUsage]")?.click());
+        else if(params.has("guides"))requestAnimationFrame(()=>{
           document.querySelector("[data-home-tool=compGuides]")?.click();
           const preset=params.get("tool");
           if(["plane","grid","film"].includes(preset)){

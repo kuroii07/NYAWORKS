@@ -8,5 +8,5 @@ export const compDefinitions:NyaActionDefinition[]=compKeys.map(key=>({
   id:compId(key),title:compLabels[key],description:compHints[key],icon:compId(key),
   category:"composition",requirements:["host"],supportsPie:false,
   execute:{type:"host",command:"runComposition",payload:{key}},
-  undoPolicy:["compExport","parentComp","childComp","locateComp"].includes(key)?"none":"host-undo-group"
+  undoPolicy:["compExport","parentComp","childComp","locateComp","compUsage","sameSourceLayers"].includes(key)?"none":"host-undo-group"
 }));

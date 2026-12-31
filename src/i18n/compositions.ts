@@ -1,6 +1,12 @@
 import type { LocalizedActionText } from "../actions/types";
 const t=(zhCN:string,zhTW:string,en:string,ja:string,ko:string):LocalizedActionText=>({zhCN,zhTW,en,ja,ko});
 export const compLabels={
+  compOptions:t("合成参数","合成參數","Comp Options","コンポ詳細","컴프 옵션"),
+  trimWorkArea:t("裁到工作区","裁至工作區","Trim to Work Area","作業範囲でトリム","작업 영역 자르기"),
+  endToLayers:t("结尾对齐选层","結尾對齊選層","End at Layers","選択層で終了","레이어 끝에 맞춤"),
+  compUsage:t("查看使用位置","查看使用位置","Find Uses","使用箇所","사용 위치"),
+  sameSourceLayers:t("选择同源层","選取同源圖層","Same Source","同じソース","동일 소스 선택"),
+  workFromKeys:t("选键设工作区","依選鍵設工作區","Work Area to Keys","選択キー範囲","키 작업 영역"),
   compGuides:t("参考线","參考線","Guides","ガイド","안내선"),
   compExport:t("合成转项目","合成轉專案","Comp to Project","プロジェクト化","컴프 내보내기"),
   compFps:t("合成帧率","合成影格率","Frame Rate","フレームレート","프레임 속도"),
@@ -16,6 +22,12 @@ export const compLabels={
 };
 export type CompKey=keyof typeof compLabels;
 export const compHints:Record<CompKey,LocalizedActionText>={
+  compOptions:t("批量修改起始时间码、背景色、运动模糊等参数，或从源合成同步设置。","批次修改起始時間碼、背景色等參數，或從來源合成同步設定。","Edit start timecode, background and other options, or sync settings from a source comp.","開始タイムコードや背景色を一括変更、または他のコンポから設定を同期。","시작 시간 코드와 배경색 등을 편집하거나 원본 컴프의 설정을 동기화합니다."),
+  trimWorkArea:t("只保留当前工作区片段，预览后修改合成时长。","只保留目前工作區片段，預覽後變更合成長度。","Keep only the work area. Preview before trimming the comp.","ワークエリアのみを残し、確認後にコンポをトリムします。","작업 영역만 남기고 미리 본 뒤 컴프를 자릅니다."),
+  endToLayers:t("保留开头，将当前合成结尾设为选层最晚出点。","保留開頭，將合成結尾設為選取圖層的最晚出點。","Keep the start and end the comp at the latest selected out point.","開始位置を維持し、選択レイヤーの最後のアウト点で終了します。","시작을 유지하고 선택 레이어의 마지막 종료점에 맞춥니다."),
+  compUsage:t("列出所选合成的直接引用，点击图层跳转。","列出所選合成的直接引用，點擊圖層跳轉。","Show direct uses of selected comps. Click a layer to visit it.","選択したコンポの直接の使用箇所を表示し、レイヤーに移動。","선택한 컴프를 직접 사용하는 레이어를 찾아 이동합니다."),
+  sameSourceLayers:t("在当前时间线追加选中同源的预合成或素材层，跳过锁定层。","在目前時間軸加選同源的預合成或素材圖層，略過鎖定圖層。","Extend the selection to unlocked layers with the same comp or footage source.","同じコンポや素材のレイヤーを追加選択。ロックしたレイヤーは除外。","현재 타임라인에서 소스가 같은 잠기지 않은 레이어를 추가로 선택합니다."),
+  workFromKeys:t("工作区覆盖所选首末关键帧。Shift 点击设置前后预留帧数。","工作區涵蓋選取的首末關鍵影格。Shift 點擊設定前後預留影格。","Include the first and last selected keys. Shift-click to add handles.","選択キーの先頭から末尾まで。Shift＋クリックで前後の余白を指定。","선택한 첫 키와 마지막 키를 포함합니다. Shift 클릭으로 여유 프레임을 설정하세요."),
   compGuides:t("预览、添加和管理当前合成的参考线与构图辅助层。","預覽、新增和管理目前合成的參考線與構圖輔助圖層。","Preview and manage guides and framing layers in the active comp.","現在のコンポのガイドと構図補助レイヤーをプレビュー・管理します。","현재 컴프의 안내선과 구도 보조 레이어를 미리 보고 관리합니다."),
   compExport:t("将所选合成分别或合并导出为 AEP，可收集外部素材。","將所選合成分開或合併匯出為 AEP，可收集外部素材。","Export selected comps to separate or combined AEP files with optional media collection.","選択したコンポを個別または一括で AEP に書き出し、素材も収集できます。","선택한 컴프를 개별 또는 하나의 AEP로 내보내고 소스를 수집합니다."),
   compFps:t("修改合成帧率，保留秒数。可同步子合成。","修改影格率並保留秒數，可同步子合成。","Change FPS while keeping duration in seconds. Optionally include nested comps.","秒数を保ってフレームレートを変更。子コンポも対象にできます。","길이를 초 단위로 유지하며 프레임 속도를 변경합니다. 하위 컴프도 포함할 수 있습니다."),
@@ -30,6 +42,29 @@ export const compHints:Record<CompKey,LocalizedActionText>={
   locateComp:t("在项目面板选中当前合成。","在專案面板選取目前合成。","Reveal the active comp in Project.","現在のコンポをプロジェクトで選択。","프로젝트 패널에서 현재 컴프를 선택합니다.")
 };
 export const compText={
+  keepSpan:t("保留区间","保留區間","Keep range","残す範囲","유지 구간"),
+  trimResult:t("新时长","新長度","New duration","変更後の長さ","새 길이"),
+  trimOriginal:t("原时长","原長度","Original","元の長さ","원래 길이"),
+  trimAffected:t("超出保留区间","超出保留區間","Beyond range","範囲外を含む層","범위를 벗어난 레이어"),
+  trimHidden:t("全部在外","全部在外","Outside","範囲外","전체 제외"),
+  trimPartial:t("部分在外","部分在外","Partial","一部範囲外","일부 제외"),
+  trimParents:t("引用此合成的父合成","引用此合成的父合成","Parent comps using this source","参照する親コンポ","참조하는 상위 컴프"),
+  trimMarkers:t("将移除区间外的合成标记","將移除區間外的合成標記","Comp markers to remove outside range","範囲外で削除するコンポマーカー","범위 밖에서 삭제할 컴프 마커"),
+  trimShift:t("工作区起点移到第 0 帧，图层和关键帧同步移动。请复查依赖时间的表达式。","工作區起點移至第 0 格，圖層與關鍵影格同步移動。請檢查時間運算式。","Layers and keys move with the work area to frame 0. Check time-based expressions.","レイヤーとキーを作業範囲の先頭に合わせて移動します。時間依存の式を確認してください。","작업 영역 시작을 0프레임으로 옮기며 레이어와 키도 이동합니다. 시간 기반 표현식을 확인하세요."),
+  trimEnd:t("保留合成起点，不移动或删除图层。","保留合成起點，不移動或刪除圖層。","Keeps the start. No layers move or get deleted.","開始位置を保ち、レイヤーを移動・削除しません。","시작을 유지하며 레이어를 옮기거나 삭제하지 않습니다."),
+  shiftLimit:t("平移后图层将超出 AE 时间限制","平移後圖層將超出 AE 時間限制","Layer shift exceeds AE’s time limit","レイヤーが時間制限を超えます","레이어 이동이 시간 제한을 초과합니다"),
+  protectedTrim:t("请将受保护区域完整包含在工作区内","請將受保護區域完整包含在工作區內","Include the full protected region in the work area","保護領域全体を範囲に含めてください","보호 영역 전체를 포함하세요"),
+  selectSource:t("请在时间线选择预合成层或素材层","請在時間軸選取預合成或素材圖層","Select a precomp or footage layer","プリコンポか素材のレイヤーを選択","프리컴프 또는 푸티지 레이어를 선택하세요"),
+  selectKeys:t("请先选中关键帧","請先選取關鍵影格","Select keyframes first","キーフレームを選択","먼저 키프레임을 선택하세요"),
+  direct:t("直接引用","直接引用","Direct uses","直接参照","직접 참조"),
+  unused:t("未被其他合成使用","未被其他合成使用","No direct uses","使用箇所なし","사용 위치 없음"),
+  filterUses:t("搜索合成或图层","搜尋合成或圖層","Filter comps or layers","コンポ・レイヤーを検索","컴프 또는 레이어 검색"),
+  noMatches:t("没有匹配项","沒有相符項目","No matches","該当なし","검색 결과 없음"),
+  beforeKeys:t("首键前预留","首鍵前預留","Before first key","先頭キーの前","첫 키 앞"),
+  afterKeys:t("末键后预留","末鍵後預留","After last key","末尾キーの後","마지막 키 뒤"),
+  includeLast:t("包含末键所在帧，仅改变工作区。","包含末鍵所在影格，僅改變工作區。","Includes the last key’s frame. Only the work area changes.","末尾キーのフレームを含め、ワークエリアのみを変更します。","마지막 키 프레임을 포함하며 작업 영역만 변경합니다."),
+  lockedUse:t("已打开父合成，目标层已锁定","已開啟父合成，目標圖層已鎖定","Parent opened. Layer locked.","親コンポを開きました。レイヤーはロック中です。","상위 컴프를 열었습니다. 레이어가 잠겨 있습니다."),
+  lockLabel:t("已锁定","已鎖定","Locked","ロック中","잠김"),
   fpsRange:t("帧率范围为 1–99 FPS","影格率範圍為 1–99 FPS","Use 1–99 FPS","1〜99 FPS で指定","1–99 FPS 입력"),
   tooShort:t("新帧率下不足一帧","新影格率下不足一格","Less than one frame at this rate","変更後は1フレーム未満です","변경 후 한 프레임 미만입니다"),
   compCanvas:t("画布与尺寸","畫布與尺寸","Canvas & size","キャンバスとサイズ","캔버스 및 크기"),

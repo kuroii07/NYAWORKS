@@ -1,5 +1,220 @@
 [
   {
+    "version": "0.3.10",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "在合成设置的同步页选择源合成，勾选尺寸、帧率、时长或其他参数，逐项预览后同步给目标合成。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "在合成設定的同步頁選擇來源，勾選尺寸、影格率、長度或其他參數，預覽後同步至目標合成。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Sync selected settings from one comp to others. Preview changes to size, frame rate, duration and other options before applying."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポ設定の同期タブで同期元と項目を選び、サイズ、フレームレート、長さなどの変更を確認して適用できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴프 설정의 동기화 탭에서 원본과 항목을 선택하고 크기, 프레임 속도, 길이 등의 변경 사항을 미리 확인하세요."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "6a44df09029e2b0559416602e16acdbc817dce9d06ba15af84af4c31148b688f"
+  },
+  {
+    "version": "0.3.9",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成参数支持将起始时间码归零或批量指定起始帧，保留图层和关键帧的位置。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成參數支援將起始時間碼歸零或批次指定起始影格，保留圖層與關鍵影格的位置。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Reset start timecode to zero or enter a start frame for selected comps in Comp Options. Layers and keys stay in place."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポ詳細で開始タイムコードをゼロに戻すか、開始フレームを一括指定できます。レイヤーとキーフレームの位置は維持します。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴프 옵션에서 시작 시간 코드를 0으로 초기화하거나 시작 프레임을 일괄 지정할 수 있습니다. 레이어와 키프레임 위치는 유지됩니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "4b204092f4bfcd34097b3b9e06bae19aaa0693b33e1e5d57661460e2d7beb833"
+  },
+  {
+    "version": "0.3.8",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "合成设置新增参数页，批量修改背景色、运动模糊、快门、帧混合和嵌套选项。应用前可查看受影响的合成。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "合成設定新增參數頁，可批次變更背景色、動態模糊、快門、影格混合與巢狀選項，並預覽變更範圍。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Edit background, motion blur, shutter, frame blending and nesting across selected comps. Preview affected comps before applying."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "コンポの詳細で背景色、モーションブラー、シャッター、フレームブレンド、ネスト設定を一括変更。適用前に対象を確認できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "컴프 옵션에서 배경색, 모션 블러, 셔터, 프레임 혼합 및 중첩 설정을 일괄 변경하고 대상을 미리 확인하세요."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "ea62c536a3d2071ef886796133ecf02242fb8b3437439f21e6dd5f949ebc05be"
+  },
+  {
+    "version": "0.3.7",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "裁到工作区保留指定片段，结尾对齐选层保留开头。应用前可核对新时长和受影响图层。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "裁至工作區保留指定片段，結尾對齊選層保留開頭。套用前可核對新長度和受影響圖層。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Trim to the work area or end at the latest selected layer. Review duration and affected layers first."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "作業範囲にトリム、または選択レイヤーの末尾に合わせます。長さと影響するレイヤーを事前に確認できます。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "작업 영역으로 자르거나 선택 레이어 끝에 맞춥니다. 적용 전 길이와 영향을 받는 레이어를 확인하세요."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "f4943200884dad4ae5cd6b9c7f77c1601d96f90089b1e3cd4e68db9dedae4512"
+  },
+  {
+    "version": "0.3.6",
+    "releaseDate": "2026-12-31",
+    "notes": {
+      "zh-CN": {
+        "features": [
+          "查看使用位置支持筛选并跳转到直接引用的父合成图层。",
+          "选择同源层按素材或预合成来源加选。选键设工作区包含末键，Shift 点击可设置前后预留帧。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "zh-TW": {
+        "features": [
+          "查看使用位置可篩選並跳至直接引用的父合成圖層。",
+          "依來源加選同源圖層。依選鍵設工作區包含末鍵，Shift 點擊可設定前後預留影格。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "en": {
+        "features": [
+          "Find Uses lists direct references and jumps to the chosen layer.",
+          "Select layers by source. Set the work area to selected keys, including the last frame. Shift-click to add handles."
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ja": {
+        "features": [
+          "使用箇所を検索し、直接参照する親コンポのレイヤーへ移動。",
+          "同じソースのレイヤーを追加選択。選択キーの末尾を含めてワークエリアを設定。Shift＋クリックで前後に余白を追加。"
+        ],
+        "improvements": [],
+        "fixes": []
+      },
+      "ko": {
+        "features": [
+          "직접 사용 위치를 검색하고 상위 컴프의 레이어로 이동합니다.",
+          "같은 소스의 레이어를 추가 선택합니다. 마지막 키를 포함해 작업 영역을 설정하며 Shift 클릭으로 여유 프레임을 추가합니다."
+        ],
+        "improvements": [],
+        "fixes": []
+      }
+    },
+    "sourceHash": "1f7c1e14816ad1e8a2b859a1ff9eaaacb26f7579eec161977369fc92cfc7ab17"
+  },
+  {
     "version": "0.3.5.2",
     "releaseDate": "2026-12-31",
     "notes": {

@@ -1,6 +1,6 @@
 import {compId,compKeys} from "../actions/definitions/compositions";
 import type { CompKey } from "../i18n/compositions";
-import {FileArrowUp,FilmStrip,Resize,Crop,ArrowUUpLeft,SignIn,Clock,FrameCorners} from "@phosphor-icons/react";
+import {Faders,TreeView,SelectionAll,DiamondsFour,FileArrowUp,FilmStrip,Resize,Crop,ArrowUUpLeft,SignIn,Clock,FrameCorners} from "@phosphor-icons/react";
 import { Broom, Eraser, MagicWand, Polygon, ArrowUDownLeft, Books, Bug, Wrench, Diamond, Target, CodeBlock, ToggleRight, Trash, ArrowUpRight, TextT, NumberCircleNine, Gradient, Lightning, Basketball, ArrowClockwise, Metronome, Queue, Waveform, WaveSine, Repeat, MathOperations, ChartBarHorizontal, ArrowElbowRightDown, ArrowElbowLeftUp, Path, BezierCurve, SelectionPlus, Clipboard, Rewind, ArrowBendDownLeft, LinkSimpleBreak, ArrowCounterClockwise, Swap, Copy, ClipboardText, LinkSimple, GridNine, CircleDashed, ArrowsOutLineHorizontal, Columns, TextAa, Tag, Shuffle, BookmarkSimple, CopySimple, RadioButton, Eye, ArrowUp, ArrowDown,
   ArrowFatLineLeft, ArrowFatLineRight, ArrowsHorizontal, ArrowLineLeft, ArrowLineRight, BracketsSquare, Timer, Scissors, AlignCenterHorizontal,
   ArrowsDownUp, ArrowLineUp, ArrowLineDown, SortAscending, Link, LinkBreak, TreeStructure,
@@ -20,8 +20,8 @@ import { ALIGNMENT_ACTIONS, AlignGridIcon, AnchorGridIcon } from "./spatialIcons
 // The action registry stays independent of React. Search and the grids share glyphs.
 const actionIcons = new Map<string, LayerCreationIcon>();
 export const compIcons:Record<CompKey,LayerCreationIcon>={
-  compGuides:GridNine,compExport:FileArrowUp,compFps:FilmStrip,autoCrop:Crop,compSize:Resize,duplicateComp:CopySimple,workFromLayers:BracketsSquare,resetWorkArea:ArrowCounterClockwise,compDuration:Clock,
-  childComp:SignIn,parentComp:ArrowUUpLeft,locateComp:FrameCorners
+  compOptions:Faders,compGuides:GridNine,compExport:FileArrowUp,compFps:FilmStrip,autoCrop:Crop,compSize:Resize,duplicateComp:CopySimple,workFromLayers:BracketsSquare,resetWorkArea:ArrowCounterClockwise,compDuration:Clock,
+  trimWorkArea:Scissors,endToLayers:ArrowLineRight,compUsage:TreeView,sameSourceLayers:SelectionAll,workFromKeys:DiamondsFour,childComp:SignIn,parentComp:ArrowUUpLeft,locateComp:FrameCorners
 };
 for(const key of compKeys)actionIcons.set(compId(key),compIcons[key]);
 export const layerToolIcons:Record<LayerTool,LayerCreationIcon> = {

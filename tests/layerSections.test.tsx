@@ -1149,7 +1149,7 @@ it("synchronizes an open library without resetting the template, and ignores a r
 
 it("shares composition commands, modifier clicks and favorites across the two pages",async()=>{
   const run=await render(false,false,true);
-  const keys=["precompose","unprecompose","duplicateComp","compExport","autoCrop","compSize","compFps","compGuides","workFromLayers","resetWorkArea","compDuration","childComp","parentComp","locateComp"];
+  const keys=["precompose","unprecompose","duplicateComp","compExport","autoCrop","compSize","compFps","compGuides","compOptions","workFromLayers","resetWorkArea","compDuration","workFromKeys","trimWorkArea","endToLayers","childComp","parentComp","locateComp","compUsage","sameSourceLayers"];
   expect(Array.from(document.querySelectorAll<HTMLElement>("[data-home-tool]"),b=>b.dataset.homeTool)).toEqual(keys);
   for(const key of keys){
     await act(async()=>ui("[data-home-tool="+key+"]").click());
@@ -1449,4 +1449,96 @@ it("follows composition selections without replacing fields or repeatedly inspec
   await act(async()=>ui(".sz-dialog .app-dialog__button--secondary").click());
   const total=run.mock.calls.length;
   await focus();expect(run.mock.calls).toHaveLength(total);
+});
+
+it("replaces a trim preview on focus and confirms only the new token",async()=>{
+  const run=await render(false,false,true);
+  const review={kind:"trim",tool:"trimWorkArea",token:"first",selection:"a",name:"Shot",frame:.04,total:250,start:50,end:125,removed:0,parents:1,affected:[]};
+  run.mockResolvedValueOnce({success:true,message:"",data:review});
+  await act(async()=>ui("[data-home-tool=trimWorkArea]").click());
+  expect(ui(".trim-range b").textContent).toContain("75");
+  run.mockResolvedValueOnce({success:true,message:"",data:{selection:"b"}})
+    .mockResolvedValueOnce({success:true,message:"",data:{...review,selection:"b",token:"second",end:150}});
+  await act(async()=>{window.dispatchEvent(new Event("focus"));});
+  expect(ui(".trim-range b").textContent).toContain("100");
+  run.mockResolvedValueOnce({success:true,message:"",data:{count:1,name:"Shot"}});
+  await act(async()=>ui(".app-dialog__button--primary").click());
+  expect(run).toHaveBeenLastCalledWith("composition.trimWorkArea",{composition:{op:"trim",token:"second"}});
+  expect(document.querySelector(".trim-dialog")).toBeNull();
+});
+
+it("previews only changed comps and never submits other mixed settings",async()=>{
+  const run=await render(false,false,true);
+  const options={motionBlur:false,frameBlending:false,bgColor:[0,0,0],shutterAngle:180,shutterPhase:-90,
+    preserveNestedFrameRate:false,preserveNestedResolution:true};
+  const row={id:1,name:"First",width:640,height:360,par:1,blocked:"",refs:0,frame:.04,seconds:10,layers:[],options};
+  const data={kind:"size",media:null,skipped:0,project:true,token:"123-1",rows:[row,
+    {...row,id:2,name:"Second",options:{...options,motionBlur:true,shutterAngle:90}}]};
+  run.mockResolvedValueOnce({success:true,message:"",data});
+  await act(async()=>ui("[data-home-tool=compOptions]").click());
+  const apply=ui(".co-dialog .app-dialog__button--primary") as HTMLButtonElement;
+  expect(apply.disabled).toBe(true);
+  expect(ui(".co-angles small").textContent).toBe("不同");
+  await act(async()=>ui("[data-option=motionBlur] button:nth-child(2)").click());
+  expect(ui(".co-impact").textContent).toContain("1 / 2");
+  expect(ui(".co-impact span").textContent).toBe("First");
+  await act(async()=>apply.click());
+  expect(run).toHaveBeenLastCalledWith("composition.compOptions",{composition:{op:"options",token:"123-1",changes:{motionBlur:true}}});
+});
+
+it("previews zeroing mixed start frames, validates every rate and sends only the requested frame",async()=>{
+  const run=await render(false,false,true);
+  const options={displayStartFrame:0,motionBlur:false,frameBlending:false,bgColor:[0,0,0],shutterAngle:180,shutterPhase:-90,
+    preserveNestedFrameRate:false,preserveNestedResolution:true};
+  const row={id:1,name:"First",width:640,height:360,par:1,blocked:"",refs:0,frame:1/30,seconds:10,layers:[],options};
+  const data={kind:"size",media:null,skipped:0,project:true,token:"123-2",rows:[row,
+    {...row,id:2,name:"Second",frame:.04,options:{...options,displayStartFrame:1001}}]};
+  run.mockResolvedValueOnce({success:true,message:"",data});
+  await act(async()=>ui("[data-home-tool=compOptions]").click());
+  const apply=ui(".co-dialog .app-dialog__button--primary") as HTMLButtonElement;
+  const field=ui(".co-start input") as HTMLInputElement;
+  const fill=(v:string)=>act(async()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field,v);
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  expect(ui(".co-start .co-label small").textContent).toBe("不同");
+  await act(async()=>ui(".co-start button").click());
+  expect(field.value).toBe("0");
+  expect(ui(".co-impact span").textContent).toBe("Second");
+  await act(async()=>ui(".co-start button:last-child").click());
+  expect(apply.disabled).toBe(true);
+  for(const bad of ["1.2","1e5","-270001","2158476"]){
+    await fill(bad);
+    expect(apply.disabled).toBe(true);
+    expect(ui(".co-start [role=alert]").textContent).toContain("整数帧");
+  }
+  await fill("-12");
+  expect(ui(".co-impact").textContent).toContain("2 / 2");
+  await act(async()=>apply.click());
+  expect(run).toHaveBeenLastCalledWith("composition.compOptions",{composition:{op:"options",token:"123-2",changes:{displayStartFrame:-12}}});
+});
+
+it("matches a reviewed source to checked targets, resets fields on source change and previews overruns",async()=>{
+  const run=await render(false,false,true);
+  const options={displayStartFrame:0,motionBlur:false,frameBlending:false,bgColor:[0,0,0],shutterAngle:180,shutterPhase:-90,
+    preserveNestedFrameRate:false,preserveNestedResolution:true};
+  const row={id:1,name:"First",width:640,height:360,par:1,blocked:"",refs:0,frame:.04,seconds:4,layers:[],options};
+  const data={kind:"size",media:null,skipped:0,project:true,token:"123-3",rows:[row,
+    {...row,id:2,name:"Second",seconds:6,frame:1/30,layers:[{index:1,name:"End layer",end:5}],options:{...options,bgColor:[1,1,1]}},
+    {...row,id:3,name:"Second",frame:1/30}]};
+  run.mockResolvedValueOnce({success:true,message:"",data});
+  const click=(s:string)=>act(async()=>ui(s).click());
+  await click("[data-home-tool=compOptions]");await click("[data-match-tab]");
+  const apply=ui(".co-dialog .app-dialog__button--primary") as HTMLButtonElement;
+  expect(apply.disabled).toBe(true);
+  await click("[data-field=duration]");
+  expect(ui(".cm-targets").textContent).toContain("End layer");
+  await click('[data-source="2"]');
+  expect(apply.disabled).toBe(true);
+  await click('[data-source="1"]');await click("[data-field=rate]");await click("[data-field=bgColor]");
+  expect(ui(".cm-targets").textContent).toContain("30 FPS → 25 FPS");
+  await click('[data-target="3"]');
+  expect(apply.disabled).toBe(false);
+  await act(async()=>apply.click());
+  expect(run).toHaveBeenLastCalledWith("composition.compOptions",{composition:{op:"match",token:"123-3",source:1,targets:[2],fields:["rate","bgColor"]}});
 });

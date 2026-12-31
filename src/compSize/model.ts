@@ -1,6 +1,21 @@
 export type Size={width:number;height:number};
 export type Spec=Size&{label:string};
-export type SizeRow=Size & import('../actions/compositions').DurationRow & {id:number;name:string;par:number;refs:number;blocked:string};
+export type CompOptions={
+  displayStartFrame?:number;
+  bgColor:number[];motionBlur:boolean;frameBlending:boolean;shutterAngle:number;shutterPhase:number;
+  preserveNestedFrameRate:boolean;preserveNestedResolution:boolean;
+};
+export type MatchField="sizeTab"|"rate"|"duration"|keyof CompOptions;
+export type MatchRequest={op:"match";token:string;source:number;targets:number[];fields:MatchField[]};
+export type OptionsRequest=MatchRequest|{op:"options";token:string;changes:Partial<CompOptions>};
+export function validOptions(v:CompOptions){
+  return !!v && (v.displayStartFrame===undefined || Number.isSafeInteger(v.displayStartFrame)) &&
+    Array.isArray(v.bgColor) && v.bgColor.length===3 && v.bgColor.every(n=>Number.isFinite(n)&&n>=0&&n<=1) &&
+    Number.isInteger(v.shutterAngle) && v.shutterAngle>=0 && v.shutterAngle<=720 &&
+    Number.isInteger(v.shutterPhase) && v.shutterPhase>=-360 && v.shutterPhase<=360 &&
+    [v.motionBlur,v.frameBlending,v.preserveNestedFrameRate,v.preserveNestedResolution].every(b=>typeof b==="boolean");
+}
+export type SizeRow=Size & import('../actions/compositions').DurationRow & {id:number;name:string;par:number;refs:number;blocked:string;options?:CompOptions|null};
 export type SizeReview={selection?:string;kind:"size";rows:SizeRow[];project:boolean;skipped:number;token:string;media:Size|null};
 export type Mode="fit"|"fill"|"canvas";
 export type SizeRequest={op:"resize";token:string;sizes:Spec[];anchor:number;mode:Mode;original:boolean};
@@ -16,7 +31,7 @@ export function validSizeReview(r:SizeReview){
   return typeof r.token==="string" && /^\d+-\d+$/.test(r.token) && typeof r.project==="boolean" &&
     Number.isSafeInteger(r.skipped) && r.skipped>=0 && (r.media===null || validSize(r.media)) &&
     Array.isArray(r.rows) && r.rows.length>0 && r.rows.every(c=>validSize(c) && validTiming(c) && Number.isSafeInteger(c.id) && c.id>0 &&
-      typeof c.name==="string" && Number.isFinite(c.par) && c.par>0 && Number.isSafeInteger(c.refs) && c.refs>=0 && typeof c.blocked==="string");
+      typeof c.name==="string" && Number.isFinite(c.par) && c.par>0 && Number.isSafeInteger(c.refs) && c.refs>=0 && typeof c.blocked==="string" && (c.options==null || validOptions(c.options)));
 }
 export function placement(src:Size,dest:Size,mode:Mode,anchor:number){
   const scale=mode==="canvas"?1:Math[mode==="fit"?"min":"max"](dest.width/src.width,dest.height/src.height);

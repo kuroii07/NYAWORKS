@@ -41,15 +41,15 @@ export function CompositionsPage(){
       const Icon=compIcons[key];
       return <button key={key} type="button" className="layer-tile" data-home-tool={key} title={compHints[key][locale]}
         disabled={tools.pending} onMouseEnter={()=>inspect(key)} onMouseLeave={clear}
-        onClick={()=>{clear();void tools.run(key);}}><Icon aria-hidden="true"/><span>{label}</span></button>;
+        onClick={event=>{clear();if(key==="workFromKeys" && event.shiftKey)tools.openPadding();else void tools.run(key);}}><Icon aria-hidden="true"/><span>{label}</span></button>;
     })}</div>;
   }
   return <main className="layers-page compositions-page" aria-label={copy.navigation.compositions}>
     <LayerSections composition heading={<><h1>{copy.navigation.compositions}</h1>{context&&<span title={context}>{context}</span>}</>} sections={{
       compCreate:{title:compText.compCreate[locale],content:grid("precompose","unprecompose","duplicateComp","compExport")},
-      compCanvas:{title:compText.compCanvas[locale],content:grid("autoCrop","compSize","compFps","compGuides")},
-      compTiming:{title:compText.compTiming[locale],content:grid("workFromLayers","resetWorkArea","compDuration")},
-      compNavigation:{title:compText.compNavigation[locale],content:grid("childComp","parentComp","locateComp")}
+      compCanvas:{title:compText.compCanvas[locale],content:grid("autoCrop","compSize","compFps","compGuides","compOptions")},
+      compTiming:{title:compText.compTiming[locale],content:grid("workFromLayers","resetWorkArea","compDuration","workFromKeys","trimWorkArea","endToLayers")},
+      compNavigation:{title:compText.compNavigation[locale],content:grid("childComp","parentComp","locateComp","compUsage","sameSourceLayers")}
     }}/>
     {tools.dialog}
   </main>;

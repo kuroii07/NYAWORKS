@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYAWORKS · 动画预览</title>
 <style>*{box-sizing:border-box}body{background:#081117;color:#d8ecef;display:grid;place-items:center;min-height:100vh;margin:0;font:13px/1.6 "Microsoft YaHei",sans-serif}main{width:min(94vw,396px);padding:12px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:10px}small,footer{color:#92aeb8}iframe,section{width:100%;border:1px solid #22404b;border-radius:12px;background:#0d1e26}iframe{height:clamp(654px,calc(100vh - 272px),690px)}section{padding:14px;margin:6px 0 10px}.row{margin-top:12px}i{display:block;flex:1;background:repeating-linear-gradient(90deg,#233e49 0px,#233e49 1px,transparent 1px,transparent 8.333%);height:18px;position:relative}em{display:block;position:absolute;top:5px;background:linear-gradient(90deg,#236376,#5be1eb);height:8px;border-radius:3px}em:before,em:after{content:"";position:absolute;background:#c5fbfd;width:8px;height:8px;transform:rotate(45deg)}em:after{right:0}b{font-weight:500}button{background:none;border:none;color:#57e0e2;cursor:pointer}</style>
-<main><header><strong>NYAWORKS　0.3.5.2</strong><small>交互演示 · 模拟 AE 数据</small></header>
+<main><header><strong>NYAWORKS　0.3.10</strong><small>交互演示 · 模拟 AE 数据</small></header>
 <div id="samples"><button data-sample="mixed">混合</button><button data-sample="2d">仅 2D</button><button data-sample="3d">仅 3D</button></div>
 <nav id="librarySamples" style="display:none;margin:0 0 8px">
 <button data-target="empty">位置 · 0 键</button><button data-target="keys">位置 · 2 键</button><button data-target="layers">仅选两层</button><button data-target="none">取消选择</button>
@@ -78,10 +78,10 @@ function reset(){
     const bar=find("#librarySamples");
     bar.style.display="flex";
     bar.replaceChildren();
-    (params.has("guides")?["横版","竖版","方版","复选",null,null,"空选"]:["预合成层","混选两层","两个合成","多个父级","静态文字","片尾","空选"]).forEach((label,i)=>{
+    (params.has("options")?["片头",null,"两个合成",null,null,"片尾","空选"]:params.has("trim")?["片头","选两层","片尾","取消选层",null,null,"空选"]:params.has("usage")?["标题动画","片头选层","文字","复选",null,null,"空选"]:params.has("guides")?["横版","竖版","方版","复选",null,null,"空选"]:["预合成层","混选两层","两个合成","多个父级","静态文字","片尾","空选"]).forEach((label,i)=>{
       if(!label)return;
       const b=document.createElement("button");
-      b.textContent=label;b.classList.toggle("active",params.has("export")?i===2:!i);
+      b.textContent=label;b.classList.toggle("active",params.has("export")||params.has("options")?i===2:!i);
       b.onclick=()=>{
         find("iframe").contentWindow.selectCompositionSample(i);
         for(const other of bar.children)other.classList.toggle("active",other===b);
@@ -91,9 +91,21 @@ function reset(){
     find("#help").textContent="切换上方样例，合成工具自动跟随选区。";
     if(+params.get("width")===240){
       find("header small").textContent="模拟 AE 数据";
-      find("header strong").textContent="NYAWORKS 0.3.5.2";
+      find("header strong").textContent="NYAWORKS 0.3.10";
       find("header").style.gap="2px";
       find("header").style.fontSize="12px";
+    }
+    if(params.has("options")){
+      find("#help").textContent=params.has("match")?"模拟工程 · 选择片头作为源，勾选帧率和背景色，检查片尾的变化。刷新页面复原。":"模拟工程 · 修改参数后点应用，切换片头、片尾查看各自结果。刷新页面复原。";
+      find("iframe").style.height="clamp(530px,calc(100vh - 215px),780px)";
+    }
+    if(params.has("trim")){
+      find("#help").textContent="模拟工程 · 切换样例检查保留区间。点应用查看工作区与时长，刷新页面复原。";
+      find("iframe").style.height="clamp(530px,calc(100vh - 218px),800px)";
+    }
+    if(params.has("usage")){
+      find("#help").textContent="切换上方样例，点引用行跳转。选「片头选层」可试同源层和选键设工作区。";
+      find("iframe").style.height="clamp(580px,calc(100vh - 215px),800px)";
     }
     if(params.has("export")){
       find("#help").textContent="模拟导出，不写入磁盘。切换样例自动更新导出列表。";

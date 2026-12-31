@@ -7,6 +7,12 @@ type SearchLanguage = keyof LocalizedActionText;
 const LAYER_ALIASES: Record<string, string[]> = {
   "layer.precomposeSelected":["逐层预合成","裁切预合成","保留完整时长","打包"],
   "layer.unprecomposeSelected":["拆包","解除预合成"],
+  "composition.compUsage":["查找引用","被谁使用","引用位置","used in","find uses"],
+  "composition.sameSourceLayers":["同一预合成","选择实例","相同来源","same source"],
+  "composition.compOptions":["同步设置","同步合成设置","复制合成参数","匹配规格","同步設定","sync settings","設定を同期","설정 동기화","起始时间码","起始帧","时间尺归零","起始時間碼","開始タイムコード","시작 시간 코드","start timecode","start frame","合成设置","批量参数","背景色","快门角度","快门相位","运动模糊","帧混合","保留帧率","保留分辨率","motion blur","frame blending","shutter"],
+  "composition.trimWorkArea":["修剪合成","截取片段","只保留工作区","trim comp to work area"],
+  "composition.endToLayers":["时长匹配选层","去尾","裁到出点","match duration to layers"],
+  "composition.workFromKeys":["关键帧范围","预览动效","选关键帧设工作区","work area to keys"],
   "composition.compGuides":["中心线","九宫格","黄金分割","安全边距","等分线","3D透视","螺旋线","电影遮幅","guides","grid","safe","margins"],
   "composition.compExport":["合成转工程","导出合成","精简工程","收集素材","导出项目","AEP","collect files","export project","reduce project"],
   "composition.compFps":["FPS","帧速率","帧率","frame rate","framerate"],

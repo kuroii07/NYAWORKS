@@ -116,7 +116,7 @@
 /* Composition settings */
 .app-dialog.sz-dialog .app-dialog__header h2{margin-right:auto}
 .ct-tabs,.ct-pair,.ct-grid,.ct-delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.ct-tabs{margin-bottom:9px}
+.ct-tabs{margin-bottom:9px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .app-dialog.sz-dialog .ct-tabs button{gap:5px;padding:3px;min-height:32px}
 .sz-dialog .sz-source{flex-wrap:wrap;gap:3px}
 .sz-dialog .sz-source b{min-width:48px}
@@ -152,4 +152,61 @@
   .app-dialog.sz-dialog .ct-input button{padding:2px}
   .ct-safe{gap:3px;font-size:10px}
   .ct-content>*+*{margin-top:7px}
+}
+
+.app-dialog.sz-dialog.co-dialog{height:710px}
+.co-start-controls{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(25%,auto));gap:4px}
+.co-start .co-label{display:flex;font-variant-numeric:tabular-nums}
+.co-start .co-label small{color:var(--nw-accent)}
+.co-dialog .app-dialog__content{flex:1;overflow:auto;overflow-anchor:none}
+.co-options{display:grid;gap:7px;grid-template-columns:minmax(0,1fr);font-size:11px;overflow-wrap:anywhere}
+.co-head,.co-row,.co-label,.co-hex,.co-palette,.co-impact{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.co-head b,.co-label{color:var(--nw-text)}
+.co-options small,.co-impact span{font-size:11px;color:var(--nw-text-muted);line-height:1.4}
+.co-label{flex:1;min-width:0;flex-wrap:wrap;row-gap:0}
+.co-label small{font-variant-numeric:tabular-nums}
+.co-group{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:8px;border-radius:var(--nw-radius-control);border:1px solid var(--nw-border);background:var(--nw-surface)}
+.co-segments,.co-angles{display:grid;gap:3px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.co-segments,.co-hex{flex:0 0 45%}
+.co-angles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.app-dialog.sz-dialog .co-options input{width:100%;min-width:0;min-height:27px;height:27px;font-size:11px;padding:2px 5px;text-align:center}
+.co-angles input{margin-top:4px}
+.app-dialog.sz-dialog .co-options button{padding:2px 4px;min-height:26px}
+.co-hex i,.co-palette i{display:block;flex:none;border-radius:3px;width:18px;height:18px;border:1px solid var(--nw-border)}
+.co-palette{justify-content:flex-end;gap:4px}
+.co-impact{flex-wrap:wrap}
+.co-impact span{max-height:40px;overflow:auto}
+@media(max-width:370px){
+  .app-dialog.sz-dialog .ct-tabs svg{display:none}
+  .co-label{display:grid;gap:1px}
+  .co-segments,.co-hex{flex-basis:53%}
+  .co-group{padding:6px}
+  .co-palette{gap:2px;flex-wrap:wrap}
+  .app-dialog.sz-dialog .co-options button{padding:2px;min-height:25px;font-size:10px}
+  .app-dialog.sz-dialog.co-dialog{height:780px}
+}
+@media(max-width:285px){
+  .co-row:not(.co-color){display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+  .co-row:not(.co-color) .co-label{display:flex;gap:2px}
+  .co-hex{gap:2px}
+  .co-angles{gap:4px}
+  .app-dialog.sz-dialog .co-options input{font-size:10px;padding:1px}
+  .app-dialog.sz-dialog .ct-tabs button{font-size:10px;padding:1px}
+}
+
+.app-dialog.sz-dialog.cm-dialog{height:560px}
+@media(max-width:310px){.app-dialog.sz-dialog.cm-dialog{height:635px}}
+.cm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.co-match summary{cursor:pointer;color:var(--nw-text-muted);padding:4px 0}
+.co-match details[open] summary{margin-bottom:5px}
+.app-dialog.sz-dialog .co-match button[role=checkbox]{justify-content:flex-start;gap:6px;padding:7px;text-align:left;line-height:1.5;color:var(--nw-text-muted);white-space:normal}
+.app-dialog.sz-dialog .co-match [role=checkbox][aria-checked=true]{border-color:var(--nw-accent);color:var(--nw-accent);background:var(--nw-surface)}
+.co-match [role=checkbox] span,.co-match [role=checkbox] b{display:block;min-width:0}
+.co-match [role=checkbox] b{color:var(--nw-text);font-variant-numeric:tabular-nums}
+.cm-targets{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;max-height:200px;overflow:auto}
+@media(max-width:419px){.app-dialog.sz-dialog .ct-tabs button svg{display:none}}
+@media(max-width:310px){
+  .ct-tabs{gap:2px}
+  .app-dialog.sz-dialog .co-match button[role=checkbox]{padding:4px;gap:3px}
+  .app-dialog.sz-dialog .co-match .cm-fields button{flex-direction:column;align-items:flex-start}
 }

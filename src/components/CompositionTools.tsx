@@ -1,3 +1,5 @@
+import {TrimDialog} from "./TrimDialog";
+import {UsageDialog,PaddingDialog} from "./CompositionNavigation";
 import {GuideDialog} from "../guides/GuideDialog";
 import {ExportDialog} from "../compExport/ExportDialog";
 import {SizeDialog,type SizeSession} from "../compSize/SizeDialog";
@@ -15,10 +17,10 @@ import {useToast} from "../notifications/ToastProvider";
 import {AppDialog} from "./AppDialog";
 import "./compositionTools.css";
 
-function isSettings(key:CompKey):key is "compSize"|"compFps"|"compDuration"{
-  return key==="compSize" || key==="compFps" || key==="compDuration";
+function isSettings(key:CompKey):key is "compOptions"|"compSize"|"compFps"|"compDuration"{
+  return key==="compOptions" || key==="compSize" || key==="compFps" || key==="compDuration";
 }
-type Review=import("../guides/model").Review|import("../compExport/model").ExportReview|SizeSession|ParentReview|{kind:"openCrop"};
+type Review=import("../actions/compositions").TrimReview|import("../actions/compositions").UsageReview|{kind:"padding"}|import("../guides/model").Review|import("../compExport/model").ExportReview|SizeSession|ParentReview|{kind:"openCrop"};
 type Run=(key:CompKey,request?:CompRequest)=>Promise<void>;
 
 export function useCompositionTools(){
@@ -33,11 +35,11 @@ export function useCompositionTools(){
     const data=result.data as CompResult|undefined;
     if(!result.success || !data){
       const reason=result.error?.code;
-      if(reason==="stale" && !isSettings(key))setReview(null);
+      if(reason==="stale" && !isSettings(key) && key!=="compUsage" && key!=="trimWorkArea" && key!=="endToLayers")setReview(null);
       toast.warning(reason && Object.prototype.hasOwnProperty.call(compText,reason)?t(reason as keyof typeof compText):t("failed"));
       return;
     }
-    if(data.kind==="guides" || data.kind==="exportReview"){setReview(data);return;}
+    if(data.kind==="trim" || data.kind==="usage" || data.kind==="guides" || data.kind==="exportReview"){setReview(data);return;}
     if(data.kind==="size" && isSettings(key)){setReview({...data,entry:key});return;}
     if(data.kind==="size" || data.kind==="nested")return;
     if(data.kind==="openCrop" || data.kind==="parents"){setReview(data);return;}
@@ -48,6 +50,10 @@ export function useCompositionTools(){
         toast.info(compLabels[key][locale]+" · "+(data.name||data.count));
       }
       if(data.issues)toast.warning(t("reviewLinks")+" ("+data.issues+")");
+      return;
+    }
+    if(key==="compUsage"){
+      toast.info(data.name+(data.notice?" · "+t("lockedUse"):""));
       return;
     }
     setReview(null);
@@ -72,15 +78,18 @@ export function useCompositionTools(){
         return;
       }
       receive(key,result);
-      if(result.error?.code==="stale" && isSettings(key))receive(key,await service.run(compId(key)));
+      if(result.error?.code==="stale" && (isSettings(key) || key==="compUsage" || key==="trimWorkArea" || key==="endToLayers"))receive(key,await service.run(compId(key)));
     }catch{toast.warning(t("failed"));}
     finally{busy.current=false;setPending(false);}
   };
   const close=()=>{if(!busy.current)setReview(null);};
-  const dialog=review?.kind==="guides"?<GuideDialog initial={review} close={close}/>:review?.kind==="exportReview"?<ExportDialog initial={review} close={close}/>:review?.kind==="size"?<SizeDialog review={review} pending={pending} close={close} submit={(key,request)=>void run(key,request)} refresh={(key,selection)=>void run(key,undefined,selection)}/>:
+  const dialog=review?.kind==="trim"?<TrimDialog review={review} pending={pending} close={close} run={request=>void run(review.tool,request)}/>:
+    review?.kind==="usage"?<UsageDialog review={review} pending={pending} close={close} run={request=>void run("compUsage",request)}/>:
+    review?.kind==="padding"?<PaddingDialog pending={pending} close={close} apply={(before,after)=>void run("workFromKeys",{op:"padding",before,after})}/>:
+    review?.kind==="guides"?<GuideDialog initial={review} close={close}/>:review?.kind==="exportReview"?<ExportDialog initial={review} close={close}/>:review?.kind==="size"?<SizeDialog review={review} pending={pending} close={close} submit={(key,request)=>void run(key,request)} refresh={(key,selection)=>void run(key,undefined,selection)}/>:
     review?.kind==="openCrop"?<AutoCrop onClose={close}/>:
     review?.kind==="parents"?<ParentDialog review={review} run={run} close={close} pending={pending}/>:null;
-  return {pending,run,receive,dialog};
+  return {pending,run,receive,dialog,openPadding:()=>setReview({kind:"padding"})};
 }
 
 type Props<R>={review:R;pending:boolean;run:Run;close:()=>void};
