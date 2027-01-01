@@ -13,7 +13,18 @@ export interface HostCommandResult {
   reason?: "unavailable" | "host-error";
 }
 
+export interface CepApplicationEvent {
+  type: string;
+  scope: "APPLICATION";
+  appId: string;
+  extensionId: string;
+  data: string;
+}
+
 interface CepRuntime {
+  dispatchEvent?: (event: CepApplicationEvent) => void;
+  addEventListener?: (type: string, handler: (event: CepApplicationEvent) => void) => void;
+  removeEventListener?: (type: string, handler: (event: CepApplicationEvent) => void) => void;
   evalScript: (script: string, callback: (result: string) => void) => void;
   getSystemPath?: (pathType: string) => string;
 }
@@ -29,7 +40,7 @@ export const UNAVAILABLE_HOST_INFO: AfterEffectsHostInfo = {
   projectName: null
 };
 
-function resolveEnvironment(environment?: CepEnvironment): CepEnvironment {
+export function resolveEnvironment(environment?: CepEnvironment): CepEnvironment {
   if (environment) {
     return environment;
   }

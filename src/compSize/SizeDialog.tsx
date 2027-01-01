@@ -262,7 +262,8 @@ function Diagram({image,size,par,preview:p,guide,edges,zoom}:{guide:string;edges
   const src={x:left+x*factor,y:top+y*factor,width:sw*factor,height:sh*factor};
   function line([l,t,r,b]:number[],color:string,dash?:string){
     return <rect x={frame.x+frame.width*l/100} y={frame.y+frame.height*t/100} width={frame.width*(100-l-r)/100}
-      height={frame.height*(100-t-b)/100} fill="none" vectorEffect="non-scaling-stroke" stroke={color} strokeDasharray={dash}/>;
+      height={frame.height*(100-t-b)/100} fill="none" vectorEffect="non-scaling-stroke" stroke={color} strokeDasharray={dash}
+      className="sz-safe-guide"/>;
   }
   return <svg viewBox={zoom?[frame.x,frame.y,frame.width,frame.height].join(" "):"0 0 206 114"} aria-hidden="true">
     <defs><clipPath id="sz-frame"><rect {...frame}/></clipPath></defs>

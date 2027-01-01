@@ -54,7 +54,7 @@ import type {
   HomeLayout,
   HomeLayoutLabel
 } from "./types";
-import { HOME_GROUP_SLOT_COUNT } from "./types";
+import { BUILT_IN_CREATIVE_LAYOUT_ID, HOME_GROUP_SLOT_COUNT } from "./types";
 import {
   AdjustmentLayerIcon,
   CameraLayerIcon,
@@ -73,7 +73,7 @@ export interface HomeToolDefinition {
   icon: HomeToolIcon;
 }
 
-export const BUILT_IN_CREATIVE_LAYOUT_ID = "built-in:creative-general";
+export { BUILT_IN_CREATIVE_LAYOUT_ID };
 
 function layerShortcuts() {
   const entries = {} as Record<LayerShortcutId,HomeToolDefinition>;

@@ -4,9 +4,10 @@ import { extname, resolve, sep } from "node:path";
 
 // Keep the simulated CEP bridge outside the shipped extension.
 const read = file => readFileSync(file, "utf8");
-const page = () => read("scripts/animation-preview/index.html");
+const version = JSON.parse(read("package.json")).version;
+const page = file => read("scripts/animation-preview/" + file).replaceAll("{{version}}", version);
 const panel = () => read("dist/index.html").replace("</head>", '<script src="/demo.js"></script></head>');
-const demo = () => read("scripts/animation-preview/demo.js")
+const demo = () => page("demo.js")
   .replace("/* NYAWORKS_HOST */", () => read("dist/host/index.jsx"));
 const assets = resolve("dist/assets") + sep;
 const types = {
@@ -18,13 +19,24 @@ const port=Number(process.env.NYAWORKS_PREVIEW_PORT||49221);
 createServer((req, res) => {
   const route = req.url.split("?")[0];
   res.setHeader("Cache-Control", "no-store");
+  if (route === "/appearance" || route === "/text-layer-editor.html" || route === "/layer-rename-editor.html" || route === "/nya-pie-runtime.html") {
+    res.setHeader("Content-Type", "text/html;charset=utf-8");
+    if (route === "/appearance") return res.end(page("appearance.html"));
+    const html = read("dist" + route);
+    return res.end(req.url === "/text-layer-editor.html?sample"
+      ? html.replace("</head>", '<script src="/editor-sample.js"></script></head>') : html);
+  }
   if (route === "/" || route === "/panel") {
     res.setHeader("Content-Type", "text/html;charset=utf-8");
-    return res.end(route === "/" ? page() : panel());
+    return res.end(route === "/" ? page("index.html") : panel());
   }
   if(route==="/crop"){
     res.writeHead(302,{Location:"/?compositions&width=420"});
     return res.end();
+  }
+  if (route === "/editor-sample.js") {
+    res.setHeader("Content-Type", "application/javascript;charset=utf-8");
+    return res.end(read("scripts/animation-preview/editor-sample.js"));
   }
   if (route === "/demo.js") {
     res.setHeader("Content-Type", "application/javascript;charset=utf-8");

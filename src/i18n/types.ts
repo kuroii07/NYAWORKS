@@ -430,6 +430,8 @@ export interface UiCopy {
       showWhatsNew: string;
       confirmDangerousActions: string;
       appearanceSection: string;
+      appearanceMode: string;
+      appearanceOptions: Record<import("../theme/types").AppearanceMode, string>;
       currentTheme: string;
       currentLanguage: string;
       interfaceBrightness: string;

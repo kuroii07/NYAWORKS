@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYAWORKS · 动画预览</title>
 <style>*{box-sizing:border-box}body{background:#081117;color:#d8ecef;display:grid;place-items:center;min-height:100vh;margin:0;font:13px/1.6 "Microsoft YaHei",sans-serif}main{width:min(94vw,396px);padding:12px 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:10px}small,footer{color:#92aeb8}iframe,section{width:100%;border:1px solid #22404b;border-radius:12px;background:#0d1e26}iframe{height:clamp(654px,calc(100vh - 272px),690px)}section{padding:14px;margin:6px 0 10px}.row{margin-top:12px}i{display:block;flex:1;background:repeating-linear-gradient(90deg,#233e49 0px,#233e49 1px,transparent 1px,transparent 8.333%);height:18px;position:relative}em{display:block;position:absolute;top:5px;background:linear-gradient(90deg,#236376,#5be1eb);height:8px;border-radius:3px}em:before,em:after{content:"";position:absolute;background:#c5fbfd;width:8px;height:8px;transform:rotate(45deg)}em:after{right:0}b{font-weight:500}button{background:none;border:none;color:#57e0e2;cursor:pointer}</style>
-<main><header><strong>NYAWORKS　0.3.10</strong><small>交互演示 · 模拟 AE 数据</small></header>
+<main><header><strong>NYAWORKS　{{version}}</strong><small>交互演示 · 模拟 AE 数据</small></header>
 <div id="samples"><button data-sample="mixed">混合</button><button data-sample="2d">仅 2D</button><button data-sample="3d">仅 3D</button></div>
 <nav id="librarySamples" style="display:none;margin:0 0 8px">
 <button data-target="empty">位置 · 0 键</button><button data-target="keys">位置 · 2 键</button><button data-target="layers">仅选两层</button><button data-target="none">取消选择</button>
@@ -91,7 +91,7 @@ function reset(){
     find("#help").textContent="切换上方样例，合成工具自动跟随选区。";
     if(+params.get("width")===240){
       find("header small").textContent="模拟 AE 数据";
-      find("header strong").textContent="NYAWORKS 0.3.10";
+      find("header strong").textContent="NYAWORKS {{version}}";
       find("header").style.gap="2px";
       find("header").style.fontSize="12px";
     }

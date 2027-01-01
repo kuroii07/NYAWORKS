@@ -10,6 +10,8 @@ import {
   type NyaPieCepEnvironment
 } from "./cepLauncher";
 import { NyaPieP0Runtime } from "./NyaPieP0Runtime";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { WindowAppearance } from "../../theme/useWindowAppearance";
 import "./styles.css";
 
 const environment =
@@ -36,15 +38,18 @@ const context: ActionContextSnapshot = {
 
 ReactDOM.createRoot(document.getElementById("nya-pie-root")!).render(
   <React.StrictMode>
-    <NyaPieP0Runtime
-      runAction={(actionId) => runner.run(actionId, context)}
-      closeRuntime={() => {
-        launcher.closeRuntime();
-      }}
-      setWindowTitle={(title) => launcher.setWindowTitle(title)}
-      registerFocusedKeyInterest={(keys) =>
-        launcher.registerFocusedKeyInterest(keys)
-      }
-    />
+    <ThemeProvider>
+      <WindowAppearance />
+      <NyaPieP0Runtime
+        runAction={(actionId) => runner.run(actionId, context)}
+        closeRuntime={() => {
+          launcher.closeRuntime();
+        }}
+        setWindowTitle={(title) => launcher.setWindowTitle(title)}
+        registerFocusedKeyInterest={(keys) =>
+          launcher.registerFocusedKeyInterest(keys)
+        }
+      />
+    </ThemeProvider>
   </React.StrictMode>
 );

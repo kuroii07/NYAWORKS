@@ -1,76 +1,65 @@
 import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type PropsWithChildren
+  createContext, useContext, useLayoutEffect, useMemo, useState, type PropsWithChildren
 } from "react";
-import { DEFAULT_THEME_ID, THEMES_BY_ID } from "./themes";
-import { readStoredTheme, writeStoredTheme } from "./themeStorage";
-import type { ThemeDefinition, ThemeId } from "./types";
+import { readStoredGeneralSettings } from "../settings/generalSettingsStorage";
+import { DEFAULT_THEME_ID, themeFor } from "./themes";
+import { readStoredAppearance, readStoredTheme, themeStorage, writeStoredAppearance, writeStoredTheme } from "./themeStorage";
+import { DEFAULT_APPEARANCE, type AppearanceMode, type ThemeDefinition, type ThemeId } from "./types";
+import { applyTheme } from "./applyTheme";
+import "./appearance.css";
 
 interface ThemeContextValue {
   themeId: ThemeId;
   theme: ThemeDefinition;
+  appearance: AppearanceMode;
   setTheme: (themeId: ThemeId) => void;
+  setAppearance: (mode: AppearanceMode) => void;
+  setWindowBrightness: (value: number) => void;
   resetTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function getInitialTheme(): ThemeId {
-  if (typeof window === "undefined") {
-    return DEFAULT_THEME_ID;
-  }
-
-  return readStoredTheme(window.localStorage);
+interface ThemeProps {
+  // Only the main panel owns the stored preferences. Modeless windows receive
+  // live changes without writing their initial (possibly stale) snapshot back.
+  panelBrightness?: number;
 }
 
-export function ThemeProvider({ children }: PropsWithChildren) {
-  const [themeId, setThemeId] = useState<ThemeId>(getInitialTheme);
-  const theme = THEMES_BY_ID[themeId];
+export function ThemeProvider({ children, panelBrightness }: PropsWithChildren<ThemeProps>) {
+  const storage = themeStorage();
+  const [themeId, setTheme] = useState(() => readStoredTheme(storage));
+  const [appearance, setAppearance] = useState(() => readStoredAppearance(storage));
+  const [windowBrightness, setWindowBrightness] = useState(
+    () => panelBrightness ?? readStoredGeneralSettings(storage).interfaceBrightness
+  );
+  const theme = themeFor(themeId, appearance);
+  const brightness = panelBrightness ?? windowBrightness;
+  const isPanel = panelBrightness !== undefined;
 
   useLayoutEffect(() => {
-    const root = document.documentElement;
+    applyTheme(theme, appearance, brightness);
+  }, [theme, appearance, brightness]);
 
-    root.dataset.theme = themeId;
-    root.style.colorScheme = "dark";
+  useLayoutEffect(() => {
+    if (!isPanel) return;
+    writeStoredTheme(themeId, storage);
+    writeStoredAppearance(appearance, storage);
+  }, [isPanel, themeId, appearance, storage]);
 
-    for (const [token, value] of Object.entries(theme.tokens)) {
-      root.style.setProperty(token, value);
+  const value = useMemo<ThemeContextValue>(() => ({
+    themeId, theme, appearance, setTheme, setAppearance, setWindowBrightness,
+    resetTheme() {
+      setTheme(DEFAULT_THEME_ID);
+      setAppearance(DEFAULT_APPEARANCE);
     }
+  }), [themeId, theme, appearance]);
 
-    const metaThemeColor = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]'
-    );
-    metaThemeColor?.setAttribute("content", theme.tokens["--nw-bg"]);
-
-    writeStoredTheme(themeId, window.localStorage);
-  }, [theme, themeId]);
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      themeId,
-      theme,
-      setTheme: setThemeId,
-      resetTheme: () => setThemeId(DEFAULT_THEME_ID)
-    }),
-    [theme, themeId]
-  );
-
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
-
-  if (!context) {
-    throw new Error("useTheme must be used inside ThemeProvider.");
-  }
-
+  if (!context) throw new Error("useTheme must be used inside ThemeProvider.");
   return context;
 }
-

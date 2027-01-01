@@ -246,6 +246,26 @@ describe("TextLayerEditor", () => {
     expect(container?.textContent).toContain("已修改，尚未应用");
   });
 
+  it("retains a draft and selection when an open editor receives a new appearance", async () => {
+    const bridge: TextLayerEditorBridge = {
+      readSelectedTextLayer: vi.fn(async () => ({ ok: false as const, reason: "invalid-selection" as const })),
+      applyText: vi.fn(), createText: vi.fn()
+    };
+    let receive!: Parameters<NonNullable<TextEditorAppearanceBridge["subscribe"]>>[0];
+    await renderEditor(bridge, {
+      subscribe(fn) { receive = fn; return () => {}; },
+      readAppearance: async () => null, writeAppearance: async () => true
+    });
+    const textarea = await setEditorText("keep this draft");
+    textarea.setSelectionRange(5, 9);
+    await act(async () => receive({ themeId: "molten-amber", languageId: "en", appearance: "light", brightness: 90 }));
+    expect(document.documentElement.dataset.appearance).toBe("light");
+    expect(document.documentElement.style.getPropertyValue("--nw-bg")).toBe("rgb(230, 224, 215)");
+    expect(container?.querySelector("textarea")).toBe(textarea);
+    expect([textarea.value, textarea.selectionStart, textarea.selectionEnd]).toEqual(["keep this draft", 5, 9]);
+    expect(bridge.readSelectedTextLayer).toHaveBeenCalledTimes(1);
+  });
+
   it("recovers from a rejected Bridge request without staying busy", async () => {
     const bridge: TextLayerEditorBridge = {
       readSelectedTextLayer: vi.fn(async () => ({

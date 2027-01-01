@@ -1,6 +1,5 @@
 import type { StartupPageId } from "../types/navigation";
-import { BUILT_IN_CREATIVE_LAYOUT_ID } from "../homeLayouts/catalog";
-import type { HomeLayout } from "../homeLayouts/types";
+import { BUILT_IN_CREATIVE_LAYOUT_ID, type HomeLayout } from "../homeLayouts/types";
 export type {
   AiConnection,
   AiConnectionDraft,

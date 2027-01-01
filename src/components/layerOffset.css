@@ -1,11 +1,11 @@
 .app-dialog-layer.offset-shade {
-  padding:8px; background:rgba(0,4,7,.35);
+  padding:8px; background:var(--nw-offset-scrim);
 }
 .offset-popup {
   position:absolute; width:calc(100% - 16px); max-width:320px; padding:11px;
   color:var(--nw-text); background:var(--nw-bg-elevated);
   border:1px solid var(--nw-border-strong); border-radius:var(--nw-radius-card);
-  box-shadow:0 10px 32px rgba(0,0,0,.55),0 0 16px var(--nw-accent-soft);
+  box-shadow:0 10px 32px var(--nw-shadow),0 0 16px var(--nw-accent-soft);
 }
 .offset-popup .offset-fields,.offset-popup .offset-icons {
   display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr));

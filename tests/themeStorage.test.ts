@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_THEME_ID,
   getNextThemeId,
+  themesFor,
   THEMES
 } from "../src/theme/themes";
 import {
   isThemeId,
+  APPEARANCE_STORAGE_KEY,
+  readStoredAppearance,
+  writeStoredAppearance,
   readStoredTheme,
   THEME_STORAGE_KEY,
   writeStoredTheme
@@ -25,9 +29,20 @@ class MemoryStorage {
 }
 
 describe("theme definitions", () => {
-  it("contains exactly the five approved dark themes", () => {
+  it("preserves the five approved dark themes", () => {
     expect(THEMES.map((theme) => theme.id)).toEqual(THEME_IDS);
     expect(THEMES).toHaveLength(5);
+  });
+
+  it("provides both appearances in the same order with full theme tokens", () => {
+    for (const mode of ["light", "dark"] as const) {
+      expect(themesFor(mode).map(t => t.id)).toEqual(THEME_IDS);
+      for (const [i, theme] of themesFor(mode).entries()) {
+        expect(Object.keys(theme.tokens).sort()).toEqual(Object.keys(THEMES[i].tokens).sort());
+        expect(theme.swatches[0]).toBe(theme.tokens["--nw-bg"]);
+        if (mode === "light") expect(theme.tokens["--nw-bg"]).not.toBe(THEMES[i].tokens["--nw-bg"]);
+      }
+    }
   });
 
   it("uses Obsidian Cyan as the default", () => {
@@ -55,6 +70,19 @@ describe("theme definitions", () => {
 describe("theme preference storage", () => {
   it("falls back to the default when no preference exists", () => {
     expect(readStoredTheme(new MemoryStorage())).toBe(DEFAULT_THEME_ID);
+  });
+
+  it("upgrades an old palette without resetting it when appearance changes", () => {
+    const storage = new MemoryStorage();
+    writeStoredTheme("molten-amber", storage);
+    expect(readStoredAppearance(storage)).toBe("dark");
+    writeStoredAppearance("light", storage);
+    expect(readStoredTheme(storage)).toBe("molten-amber");
+    writeStoredTheme("nebula-violet", storage);
+    expect(readStoredAppearance(storage)).toBe("light");
+    storage.setItem(APPEARANCE_STORAGE_KEY, "invalid");
+    expect(readStoredAppearance(storage)).toBe("dark");
+    expect(readStoredTheme(storage)).toBe("nebula-violet");
   });
 
   it("ignores an unknown theme id", () => {

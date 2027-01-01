@@ -6,6 +6,10 @@ export const THEME_IDS = [
   "sakura-night-pink"
 ] as const;
 
+export const APPEARANCE_MODES = ["light", "dark"] as const;
+export type AppearanceMode = (typeof APPEARANCE_MODES)[number];
+export const DEFAULT_APPEARANCE: AppearanceMode = "dark";
+
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export type ThemeToken =

@@ -1,11 +1,20 @@
 import { DEFAULT_THEME_ID } from "./themes";
-import { THEME_IDS, type ThemeId } from "./types";
+import { DEFAULT_APPEARANCE, THEME_IDS, type AppearanceMode, type ThemeId } from "./types";
 
+export const APPEARANCE_STORAGE_KEY = "nyaworks.appearance.v1";
 export const THEME_STORAGE_KEY = "nyaworks.theme.v1";
 
 interface ThemeStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+}
+
+export function themeStorage(): Storage | undefined {
+  try {
+    return typeof window === "undefined" ? undefined : window.localStorage;
+  } catch {
+    return undefined;
+  }
 }
 
 export function isThemeId(value: unknown): value is ThemeId {
@@ -40,3 +49,18 @@ export function writeStoredTheme(
   }
 }
 
+export function readStoredAppearance(storage?: ThemeStorage): AppearanceMode {
+  try {
+    return storage?.getItem(APPEARANCE_STORAGE_KEY) === "light" ? "light" : DEFAULT_APPEARANCE;
+  } catch {
+    return DEFAULT_APPEARANCE;
+  }
+}
+
+export function writeStoredAppearance(mode: AppearanceMode, storage?: ThemeStorage): void {
+  try {
+    storage?.setItem(APPEARANCE_STORAGE_KEY, mode);
+  } catch {
+    // The current window can still switch appearance when storage is unavailable.
+  }
+}

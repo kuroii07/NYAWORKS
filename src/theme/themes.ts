@@ -1,4 +1,4 @@
-import type { ThemeDefinition, ThemeId } from "./types";
+import type { AppearanceMode, ThemeDefinition, ThemeId } from "./types";
 
 export const DEFAULT_THEME_ID: ThemeId = "obsidian-cyan";
 
@@ -144,4 +144,77 @@ export function getNextThemeId(themeId: ThemeId): ThemeId {
   const nextIndex = (currentIndex + 1) % THEMES.length;
 
   return THEMES[nextIndex].id;
+}
+
+// Keep the existing dark definitions and palette order. In light mode the
+// accent is also used as small text and as a background for white labels.
+const LIGHT_TOKENS: Record<ThemeId, ThemeDefinition["tokens"]> = {
+  "obsidian-cyan": {
+    "--nw-bg": "#f0f8fa", "--nw-bg-elevated": "#faffff",
+    "--nw-surface": "#f5fcfd", "--nw-surface-strong": "#e2f2f5", "--nw-surface-hover": "#d2eaee",
+    "--nw-border": "#b0cfd5", "--nw-border-strong": "#709fa9",
+    "--nw-text": "#102e38", "--nw-text-muted": "#435f69",
+    "--nw-accent": "#006d7a", "--nw-accent-bright": "#005f6c",
+    "--nw-accent-soft": "#c5f2f5", "--nw-accent-glow": "rgba(0, 138, 152, .17)",
+    "--nw-secondary": "#9f277f", "--nw-secondary-soft": "#f7e0f2",
+    "--nw-focus": "#004855", "--nw-danger": "#b52238"
+  },
+  "nebula-violet": {
+    "--nw-bg": "#f5f2fc", "--nw-bg-elevated": "#fdfbff",
+    "--nw-surface": "#f9f6ff", "--nw-surface-strong": "#eee8fb", "--nw-surface-hover": "#e7def8",
+    "--nw-border": "#ccc0df", "--nw-border-strong": "#9981bf",
+    "--nw-text": "#2d1d43", "--nw-text-muted": "#615275",
+    "--nw-accent": "#6733ad", "--nw-accent-bright": "#5923a2",
+    "--nw-accent-soft": "#e7d9ff", "--nw-accent-glow": "rgba(112, 63, 196, .16)",
+    "--nw-secondary": "#0a6789", "--nw-secondary-soft": "#d9effc",
+    "--nw-focus": "#461588", "--nw-danger": "#b02146"
+  },
+  "molten-amber": {
+    "--nw-bg": "#fff9ef", "--nw-bg-elevated": "#fffaf2",
+    "--nw-surface": "#faf1e3", "--nw-surface-strong": "#f6ecdc", "--nw-surface-hover": "#f3e2c8",
+    "--nw-border": "#d7bfa1", "--nw-border-strong": "#b18854",
+    "--nw-text": "#32200e", "--nw-text-muted": "#6a4e33",
+    "--nw-accent": "#954e04", "--nw-accent-bright": "#8d4903",
+    "--nw-accent-soft": "#ffeac6", "--nw-accent-glow": "rgba(186, 99, 8, .16)",
+    "--nw-secondary": "#ad3c11", "--nw-secondary-soft": "#ffe4d3",
+    "--nw-focus": "#733700", "--nw-danger": "#b11e2f"
+  },
+  "deep-emerald": {
+    "--nw-bg": "#eff9f5", "--nw-bg-elevated": "#fafffc",
+    "--nw-surface": "#f4fcf8", "--nw-surface-strong": "#e1f2eb", "--nw-surface-hover": "#ceeade",
+    "--nw-border": "#a8cebe", "--nw-border-strong": "#679e8a",
+    "--nw-text": "#12372e", "--nw-text-muted": "#435f55",
+    "--nw-accent": "#056c54", "--nw-accent-bright": "#005c46",
+    "--nw-accent-soft": "#c9f0df", "--nw-accent-glow": "rgba(0, 133, 88, .15)",
+    "--nw-secondary": "#11608d", "--nw-secondary-soft": "#d6effc",
+    "--nw-focus": "#004837", "--nw-danger": "#b4223a"
+  },
+  "sakura-night-pink": {
+    "--nw-bg": "#fff4f9", "--nw-bg-elevated": "#fffafd",
+    "--nw-surface": "#fff7fb", "--nw-surface-strong": "#f9e7f1", "--nw-surface-hover": "#f5dae8",
+    "--nw-border": "#e0b8cf", "--nw-border-strong": "#b57e9d",
+    "--nw-text": "#3e2036", "--nw-text-muted": "#704e65",
+    "--nw-accent": "#a62568", "--nw-accent-bright": "#961a59",
+    "--nw-accent-soft": "#ffdbed", "--nw-accent-glow": "rgba(188, 40, 105, .14)",
+    "--nw-secondary": "#7031ac", "--nw-secondary-soft": "#eddeff",
+    "--nw-focus": "#781245", "--nw-danger": "#b42712"
+  }
+};
+
+const LIGHT_THEMES = THEMES.map((theme): ThemeDefinition => {
+  const tokens = LIGHT_TOKENS[theme.id];
+  return { ...theme, tokens,
+    swatches: [tokens["--nw-bg"], tokens["--nw-accent"], tokens["--nw-secondary"]] };
+});
+
+const LIGHT_THEMES_BY_ID = Object.fromEntries(
+  LIGHT_THEMES.map((theme) => [theme.id, theme])
+) as Record<ThemeId, ThemeDefinition>;
+
+export function themesFor(mode: AppearanceMode) {
+  return mode === "light" ? LIGHT_THEMES : THEMES;
+}
+
+export function themeFor(id: ThemeId, mode: AppearanceMode): ThemeDefinition {
+  return mode === "dark" ? THEMES_BY_ID[id] : LIGHT_THEMES_BY_ID[id];
 }

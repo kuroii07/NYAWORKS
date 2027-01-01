@@ -10,6 +10,8 @@ import {
   House,
   Info,
   RocketLaunch,
+  Moon,
+  Sun,
   Sparkle
 } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -35,7 +37,8 @@ import {
   type TooltipDelayMs
 } from "../settings/types";
 import { useTheme } from "../theme/ThemeProvider";
-import { THEMES } from "../theme/themes";
+import { themesFor } from "../theme/themes";
+import { APPEARANCE_MODES } from "../theme/types";
 import {
   STARTUP_PAGE_IDS,
   type StartupPageId
@@ -162,7 +165,7 @@ function GeneralSettingsPanel({
     resetGeneralSettings,
     resetHomeSettings
   } = useSettings();
-  const { themeId, setTheme, resetTheme } = useTheme();
+  const { themeId, setTheme, resetTheme, appearance, setAppearance } = useTheme();
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const labels = copy.settings.general;
   const startupPageOptions: readonly SettingSelectOption<StartupPageId>[] =
@@ -315,8 +318,27 @@ function GeneralSettingsPanel({
       </div>
 
       <SettingsSection icon={Eye} title={labels.appearanceSection}>
+        <div className="appearance-options appearance-mode">
+          <SettingRow label={labels.appearanceMode}>
+            <div className="setting-segments" data-count="2" role="group" aria-label={labels.appearanceMode}>
+              {APPEARANCE_MODES.map((mode) => {
+                const Icon = mode === "light" ? Sun : Moon;
+                return (
+                  <button key={mode} type="button" data-mode={mode}
+                    data-active={appearance === mode || undefined}
+                    aria-pressed={appearance === mode}
+                    onClick={() => setAppearance(mode)}
+                  >
+                    <Icon aria-hidden="true" weight="regular" />
+                    {labels.appearanceOptions[mode]}
+                  </button>
+                );
+              })}
+            </div>
+          </SettingRow>
+        </div>
         <div className="theme-preview-grid" aria-label={labels.currentTheme}>
-          {THEMES.map((theme) => {
+          {themesFor(appearance).map((theme) => {
             const themeLabel =
               languageId === "zh-CN" || languageId === "zh-TW"
                 ? theme.name

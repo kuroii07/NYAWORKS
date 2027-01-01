@@ -191,7 +191,7 @@ export function GlobalTooltip() {
     }
   }, [tooltip]);
 
-  // #root has a brightness filter and therefore its own stacking context.
+  // Escape the isolated panel stacking context so popovers also get tooltips.
   return tooltip ? createPortal(
     <div
       className="global-tooltip"

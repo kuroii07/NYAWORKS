@@ -50,7 +50,7 @@
   const frames=l=>l.p.data.map(k=>Math.round(k.t*25));
   return {comp,host,call,layers,frames,undo,layer,app,CompItem};
 }
-localStorage.setItem("nyaworks.updates.lastSeenVersion.v1","0.3.10");
+localStorage.setItem("nyaworks.updates.lastSeenVersion.v1","{{version}}");
 function installArrowMock(comp,layer){
   const original=layer.property;
   const route={propertyType:1,name:"路径",matchName:"ADBE Vector Shape",propertyIndex:1,propertyDepth:1,
@@ -210,6 +210,7 @@ function compositionSample({host,app,CompItem}){
   };
   window.selectCompositionSample(optionsDemo?2:new URLSearchParams(parent.location.search).has("export")?2:0);
   window.__adobe_cep__={evalScript(s,cb){
+    if(s.startsWith("NYAWORKS.setTextEditorAppearance(")) return cb('{"ok":true}');
     if(s.startsWith("NYAWORKS.runComposition(")){
       const [key,encoded]=JSON.parse("["+s.slice(s.indexOf("(")+1,-1)+"]");
       if(key==="compExport" && JSON.parse(encoded).op==="writeExport"){
@@ -300,6 +301,7 @@ function compositionSample({host,app,CompItem}){
     }
     cb(JSON.stringify({ok:false,reason:"invalid-selection"}));
   }};
+  if (parent.location.pathname === "/appearance") return;
   window.addEventListener("load",()=>{
     const id=setInterval(()=>{
       const target=document.querySelectorAll(".nav-item")[3];

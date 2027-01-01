@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/LanguageProvider";
-import { useTheme } from "../theme/ThemeProvider";
+import { useWindowAppearance } from "../theme/useWindowAppearance";
 import {
   textLayerEditorBridge,
   type TextLayerEditorBridge,
@@ -11,7 +11,6 @@ import {
   type TextEditorAppearanceBridge
 } from "../host/textEditorAppearanceBridge";
 import { prepareTextLayerEditorKeyboard } from "./cepLauncher";
-import { startTextEditorAppearanceSubscriber } from "./appearanceSync";
 
 interface TextLayerEditorProps {
   bridge?: TextLayerEditorBridge;
@@ -27,7 +26,7 @@ export function TextLayerEditor({
   prepareKeyboard = prepareTextLayerEditorKeyboard
 }: TextLayerEditorProps) {
   const { copy, setLanguage } = useLanguage();
-  const { setTheme } = useTheme();
+  useWindowAppearance(setLanguage, appearanceBridge);
   const labels = copy.home.textLayerDialog;
   const [text, setText] = useState("");
   const [target, setTarget] = useState<{
@@ -46,14 +45,6 @@ export function TextLayerEditor({
     textAreaRef.current?.focus();
     void handleRead(true);
   }, [prepareKeyboard]);
-
-  useEffect(
-    () => startTextEditorAppearanceSubscriber(({ themeId, languageId }) => {
-      setTheme(themeId);
-      setLanguage(languageId);
-    }, appearanceBridge),
-    [appearanceBridge, setLanguage, setTheme]
-  );
 
   useEffect(() => {
     if (statusTone === "neutral") setStatus(labels.idleStatus);

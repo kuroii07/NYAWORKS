@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, CirclesThree } from "@phosphor-icons/react";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { useTheme } from "../theme/ThemeProvider";
-import { getNextThemeId, THEMES } from "../theme/themes";
+import { getNextThemeId, themesFor } from "../theme/themes";
 
 export function ThemeMenu() {
   const { copy } = useLanguage();
-  const { themeId, setTheme } = useTheme();
+  const { themeId, setTheme, appearance } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const menuId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,11 +65,11 @@ export function ThemeMenu() {
         <div className="theme-popover" id={menuId} role="menu">
           <div className="theme-popover__header">
             <span>{copy.topbar.themeHeading}</span>
-            <span>5 DARK THEMES</span>
+            <span>{copy.settings.general.appearanceOptions[appearance]}</span>
           </div>
 
           <div className="theme-options">
-            {THEMES.map((theme) => {
+            {themesFor(appearance).map((theme) => {
               const isSelected = theme.id === themeId;
 
               return (

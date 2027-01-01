@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="./assets/brand/nyaworks-cat.png">
+<title>NYAWORKS · {{version}} 外观预览</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#17191c;color:#f7f8fa;font:13px/1.5 "Microsoft YaHei UI",sans-serif}
+main {margin:auto;width:min(100%,calc(var(--width,420px) + 410px));padding:14px}
+header,nav {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header {justify-content:space-between;margin-bottom:10px}
+header b {letter-spacing:.5px}
+small,p {color:#b6bdc7;font-size:12px}
+nav {margin:0 0 12px}
+button,select {font:inherit;border-radius:6px;padding:5px 10px;border:1px solid #494e57;background:#262a30;color:inherit;cursor:pointer}
+button:hover,button:focus-visible,select:focus-visible {background:#353c46;border-color:#98adba}
+select {margin-left:auto}
+section {display:flex;gap:22px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+iframe {display:block;border:0;border-radius:9px;max-width:100%}
+#panel {width:var(--width,420px);height:clamp(640px,calc(100vh - 116px),1060px)}
+aside {width:360px;max-width:100%}
+aside iframe {width:100%;height:310px}
+p {margin:0 0 10px}
+@media(max-width:840px){main {width:min(100%,calc(var(--width,420px) + 28px))}aside{width:100%}}
+</style>
+<main>
+  <header><b>NYAWORKS　{{version}}</b><small>交互预览 · 模拟 AE 数据和操作</small></header>
+  <nav aria-label="预览工具">
+    <button id="settings">外观与主题</button><button id="guides">参考线</button><button id="export">合成转项目</button>
+    <select id="width" aria-label="面板宽度"><option>240 px</option><option>320 px</option><option>380 px</option><option selected>420 px</option><option>520 px</option></select>
+  </nav>
+  <section>
+    <iframe id="panel" title="NYAWORKS 主面板"></iframe>
+    <aside><p>文字编辑器 · 输入文字，再切换外观，检查内容与选区。</p>
+      <iframe id="editor" title="文字编辑器"></iframe>
+    </aside>
+  </section>
+  <div hidden><span id="state"></span><span id="span"></span><span id="rows"></span></div>
+</main>
+<script>
+const panel = document.querySelector("#panel");
+const width = document.querySelector("#width");
+const prefs = localStorage;
+if (!prefs.getItem("nyaworks.theme.v1")) {
+  prefs.setItem("nyaworks.theme.v1","molten-amber");
+  prefs.setItem("nyaworks.appearance.v1","light");
+}
+const key="nyaworks.settings.general.v1";
+prefs.setItem(key,JSON.stringify({...JSON.parse(prefs.getItem(key)||"{}"),autoCheckUpdates:false}));
+prefs.setItem("nyaworks.navigation.lastPage.v1","settings");
+width.onchange=()=>document.documentElement.style.setProperty("--width",parseInt(width.value)+"px");
+function when(selector,callback,attempt=0){
+  const target=panel.contentDocument.querySelector(selector);
+  if(target)callback(target);
+  else if(attempt<120)requestAnimationFrame(()=>when(selector,callback,attempt+1));
+}
+function showSettings(){
+  when(".topbar-actions>button:last-child",el=>el.click());
+  when(".appearance-mode",el=>{
+    const scroller=el.closest(".settings-workspace");
+    const card=el.closest("section");
+    scroller.scrollTop=0;
+    if(card.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom-8)
+      card.scrollIntoView({block:"center"});
+  });
+}
+function showTool(tool){
+  const doc=panel.contentDocument;
+  doc.querySelectorAll(".nav-item")[3]?.click();
+  when("[data-home-tool="+tool+"]",el=>el.click());
+  if(tool==="compGuides"){
+    when("[data-guide=thirds]",el=>el.click());
+    when(".gd-key button",el=>el.click());
+  }
+}
+function openPreview(action){
+  const doc=panel.contentDocument;
+  // Reopen the panel when a modal is active to discard only the sample edits.
+  if(doc.querySelector(".app-dialog-layer")){
+    panel.addEventListener("load",()=>when(".nav-item",action),{once:true});
+    panel.contentWindow.location.reload();
+  }else action();
+}
+document.querySelector("#settings").onclick=()=>openPreview(showSettings);
+document.querySelector("#guides").onclick=()=>openPreview(()=>showTool("compGuides"));
+document.querySelector("#export").onclick=()=>openPreview(()=>showTool("compExport"));
+panel.addEventListener("load",showSettings,{once:true});
+document.querySelector("#editor").src="/text-layer-editor.html?sample";
+panel.src="/panel?compositions";
+</script>
+</html>

@@ -31,7 +31,7 @@ import {
 
 export default function App() {
   const { copy, languageId } = useLanguage();
-  const { themeId } = useTheme();
+  const { themeId, appearance } = useTheme();
   const { generalSettings } = useSettings();
   const {
     isWhatsNewOpen,
@@ -62,8 +62,10 @@ export default function App() {
   }, []);
 
   useEffect(
-    () => startTextEditorAppearancePublisher({ themeId, languageId }),
-    [languageId, themeId]
+    () => startTextEditorAppearancePublisher({
+      themeId, languageId, appearance, brightness: generalSettings.interfaceBrightness
+    }),
+    [languageId, themeId, appearance, generalSettings.interfaceBrightness]
   );
 
   function handlePageChange(pageId: PageId) {

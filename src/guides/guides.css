@@ -11,12 +11,13 @@
 .gd-dialog button svg,.gd-list svg {display:block;flex:none;width:16px;height:16px;color:var(--nw-accent)}
 .app-dialog.gd-dialog .app-dialog__content button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:29px;font-size:11px;overflow-wrap:anywhere}
 .gd-dialog button:disabled {cursor:default;opacity:.48}
-.gd-stage {position:relative;background:var(--nw-surface);border:1px solid var(--nw-border);border-radius:var(--nw-radius-control);overflow:hidden}
+.gd-stage {position:relative;background:var(--nw-preview-matte);border:1px solid var(--nw-border);border-radius:var(--nw-radius-control);overflow:hidden}
 .gd-stage>svg {width:100%;display:block}
 .gd-stage button {position:absolute;right:5px;bottom:5px;min-width:29px}
 .gd-dialog .gd-key button {padding:3px 7px}
 .gd-key i {display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--gd-draft)}
 .gd-key i+i {background:var(--gd-existing)}
+[data-appearance="light"] .gd-key i {box-shadow:inset 0 0 0 1px var(--nw-border-strong)}
 .gd-tools,.gd-presets,.gd-options,.gd-fields {display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .gd-tools {grid-template-columns:repeat(5,minmax(0,1fr))}
 .gd-options {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}

@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { DensityProvider } from "./density/DensityProvider";
 import { LanguageProvider } from "./i18n/LanguageProvider";
-import { SettingsProvider } from "./settings/SettingsProvider";
+import { SettingsProvider, useSettings } from "./settings/SettingsProvider";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { UpdatesProvider } from "./updates/UpdatesProvider";
 import { createDevelopmentReleaseFetcher } from "./updates/githubReleaseService";
@@ -30,11 +30,16 @@ const globalSearchBridge = import.meta.env.DEV
   ? createDevelopmentGlobalSearchService()
   : undefined;
 
+function PanelTheme({ children }: React.PropsWithChildren) {
+  const { generalSettings } = useSettings();
+  return <ThemeProvider panelBrightness={generalSettings.interfaceBrightness}>{children}</ThemeProvider>;
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ThemeProvider>
+    <SettingsProvider>
       <LanguageProvider>
-        <SettingsProvider>
+        <PanelTheme>
           <ResourceProvider bridge={resourceBridge}>
             <ActionServiceProvider>
               <GlobalSearchProvider bridge={globalSearchBridge}>
@@ -46,8 +51,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               </GlobalSearchProvider>
             </ActionServiceProvider>
           </ResourceProvider>
-        </SettingsProvider>
+        </PanelTheme>
       </LanguageProvider>
-    </ThemeProvider>
+    </SettingsProvider>
   </React.StrictMode>
 );

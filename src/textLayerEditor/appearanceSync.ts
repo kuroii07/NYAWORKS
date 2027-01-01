@@ -24,6 +24,7 @@ export function startTextEditorAppearancePublisher(
     }, PUBLISH_RETRY_INTERVAL_MS);
   };
 
+  bridge.broadcast?.(appearance);
   void publish();
   return () => {
     active = false;
@@ -37,15 +38,19 @@ export function startTextEditorAppearanceSubscriber(
 ): () => void {
   let active = true;
 
-  const read = async () => {
-    const appearance = await bridge.readAppearance();
-    if (!active || !appearance) return;
-    onAppearance(appearance);
-  };
-
-  void read();
+  // Subscribe first. A slow Host snapshot must not undo a newer user choice.
+  let liveUpdate = false;
+  const stop = bridge.subscribe?.((value) => {
+    if (!active) return;
+    liveUpdate = true;
+    onAppearance(value);
+  });
+  void bridge.readAppearance().then((value) => {
+    if (active && !liveUpdate && value) onAppearance(value);
+  });
 
   return () => {
     active = false;
+    stop?.();
   };
 }

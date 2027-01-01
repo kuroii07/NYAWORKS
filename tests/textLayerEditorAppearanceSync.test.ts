@@ -1,3 +1,5 @@
+import { createTextEditorAppearanceBridge, type TextEditorAppearance } from "../src/host/textEditorAppearanceBridge";
+import type { CepApplicationEvent } from "../src/host/cepBridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   startTextEditorAppearancePublisher,
@@ -60,6 +62,27 @@ describe("text layer editor appearance sync", () => {
       languageId: "en"
     });
     stop();
+  });
+
+  it("applies validated CEP events immediately and ignores a late initial read", async () => {
+    const sent = { themeId: "molten-amber", languageId: "zh-CN", appearance: "light", brightness: 93 } as const;
+    const callbacks = new Set<(event: CepApplicationEvent) => void>();
+    const bridge = createTextEditorAppearanceBridge({ __adobe_cep__: {
+      evalScript: (_, callback) => callback(JSON.stringify({
+        ok: true, appearance: { ...sent, appearance: "dark" }
+      })),
+      addEventListener: (_, fn) => { callbacks.add(fn); },
+      removeEventListener: (_, fn) => { callbacks.delete(fn); },
+      dispatchEvent: event => callbacks.forEach(fn => fn(event))
+    }});
+    const received: TextEditorAppearance[] = [];
+    const stop = startTextEditorAppearanceSubscriber(value => received.push(value), bridge);
+    bridge.broadcast?.(sent);
+    bridge.broadcast?.({ ...sent, brightness: 4 });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(received).toEqual([sent]);
+    stop();
+    expect(callbacks.size).toBe(0);
   });
 
   it("reads the shared host appearance once without keeping a Host poll alive", async () => {

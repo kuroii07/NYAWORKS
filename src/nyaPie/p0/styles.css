@@ -1,5 +1,5 @@
 :root {
-  color: #f3f8fa;
+  color: var(--nw-text);
   background: transparent;
   font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
@@ -29,9 +29,9 @@ button {
   min-width: 220px;
   min-height: 220px;
   overflow: hidden;
-  color: #f3f8fa;
-  background: #071016;
-  border: 1px solid #1d5962;
+  color: var(--nw-text);
+  background: var(--nw-bg);
+  border: 1px solid var(--nw-border);
   border-radius: 18px;
 }
 
@@ -44,11 +44,11 @@ button {
   justify-content: space-between;
   align-items: baseline;
   font-size: 9px;
-  color: #84a4aa;
+  color: var(--nw-text-muted);
 }
 
 .nya-pie-p0__diagnostic strong {
-  color: #16d9e8;
+  color: var(--nw-accent);
   font-size: 11px;
 }
 
@@ -57,18 +57,18 @@ button {
   width: 42px;
   height: 42px;
   padding: 0;
-  color: #071016;
-  background: #e8f0f2;
-  border: 1px solid #ffffff;
+  color: var(--nw-text);
+  background: var(--nw-surface-strong);
+  border: 1px solid var(--nw-border-strong);
   border-radius: 50%;
   font-weight: 700;
   cursor: default;
 }
 
 .nya-pie-p0__slot[data-active="true"] {
-  color: #ffffff;
-  background: #16d9e8;
-  border-color: #8ff7ff;
+  color: var(--nw-bg);
+  background: var(--nw-accent);
+  border-color: var(--nw-focus);
 }
 
 .nya-pie-p0__slot[data-direction="top"] {
@@ -97,8 +97,8 @@ button {
   left: calc(50% - 8px);
   width: 16px;
   height: 16px;
-  background: #071016;
-  border: 2px solid #16d9e8;
+  background: var(--nw-bg);
+  border: 2px solid var(--nw-accent);
   border-radius: 50%;
 }
 
@@ -108,7 +108,7 @@ button {
   bottom: 8px;
   left: 10px;
   overflow: hidden;
-  color: #84a4aa;
+  color: var(--nw-text-muted);
   font-size: 9px;
   text-align: center;
   text-overflow: ellipsis;

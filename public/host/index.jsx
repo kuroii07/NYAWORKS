@@ -498,10 +498,20 @@
       !isSupportedTextEditorLanguage(value.languageId)) {
       return null;
     }
-    return {
+    var result = {
       themeId: String(value.themeId),
       languageId: String(value.languageId)
     };
+    if (value.appearance !== undefined) {
+      if (value.appearance !== "light" && value.appearance !== "dark") return null;
+      result.appearance = value.appearance;
+    }
+    if (value.brightness !== undefined) {
+      if (typeof value.brightness !== "number" || value.brightness < 90 ||
+          value.brightness > 110 || Math.round(value.brightness) !== value.brightness) return null;
+      result.brightness = value.brightness;
+    }
+    return result;
   }
 
   function setTextEditorAppearance(encodedPayload) {
@@ -10927,7 +10937,7 @@
   }
 
   $.global.NYAWORKS = {
-    version: "0.3.10",
+    version: "0.3.11",
     getHostInfo: getHostInfo,
     openDataDirectory: openDataDirectory,
     getCurrentResourceSources: getCurrentResourceSources,

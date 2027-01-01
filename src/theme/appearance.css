@@ -1,0 +1,6 @@
+/* A polarity change should be atomic even when hover motion is enabled. */
+:root[data-switching-appearance] *,
+:root[data-switching-appearance] *::before,
+:root[data-switching-appearance] *::after {
+  transition: none !important;
+}

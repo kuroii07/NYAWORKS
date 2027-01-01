@@ -82,6 +82,17 @@ describe("text editor appearance host storage", () => {
     });
   });
 
+  it("shares mode and brightness and rejects invalid updates without losing the last good values", async () => {
+    const host = await loadHostWithSettings();
+    const snapshot = { themeId: "molten-amber", languageId: "ja", appearance: "light", brightness: 96 };
+    const save = value => JSON.parse(host.setTextEditorAppearance(encodeURIComponent(JSON.stringify(value))));
+    expect(save(snapshot)).toEqual({ ok: true });
+    for (const invalid of [{appearance:"auto"}, {brightness:111}, {brightness:89}, {brightness:99.5}, {brightness:"95"}]) {
+      expect(save({...snapshot, ...invalid})).toEqual({ok:false, reason:"invalid-appearance"});
+    }
+    expect(JSON.parse(host.getTextEditorAppearance())).toEqual({ok:true, appearance:snapshot});
+  });
+
   it("rejects unsupported appearance values instead of corrupting shared state", async () => {
     const host = await loadHostWithSettings();
     const encoded = encodeURIComponent(JSON.stringify({

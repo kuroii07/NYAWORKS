@@ -6,13 +6,17 @@
 
 <p align="center">Adobe After Effects 的 CEP 工具面板，用于批量处理合成与图层、编辑关键帧和缓动曲线、传递变换属性和调用本地资源。</p>
 
-> 当前版本：`0.3.10` · Windows 开发预览 · 暂未提供正式安装包
+> 当前版本：`0.3.11` · Windows 开发预览 · 暂未提供正式安装包
 
 [合成页开发规划](planning/10-composition-tools.md) · [合成转项目测试清单](docs/testing/compositions-0.3.4.md) · [动画测试清单](docs/testing/animation-0.2.1-0.2.2.md) · [动画页规划](planning/08-animation-tools.md) · [图层工具](planning/07-layer-tools.md) · [版本记录](src/updates/releases.json) · [CEP 开发配置](docs/testing/cep-development-mode.md) · [开发路线](planning/02-roadmap.md)
 
 ## 下一步
 
-**合成页已开发到 0.3.10。接下来先做 0.3.11 浅色与深色模式切换，验收后再启动 0.4.0「项目」页。** 当前版本有五套深色配色，亮度滑块只调节当前配色的亮度。
+**0.3.11 浅色与深色切换已通过初步试用。** 在「设置 → 常规 → 外观与主题」切换外观，五套配色和 90%–110% 的界面亮度分别保存。旧设置默认沿用深色，保留已有配色和亮度。后续按使用反馈优化，下一阶段为 0.4.0「项目」页。
+
+![熔金琥珀浅色与深色设置对照](docs/screenshots/appearance-0.3.11/amber.png)
+
+[浏览器验证与 AE 验收步骤](docs/testing/appearance-0.3.11.md) · [交互演示](http://127.0.0.1:49221/appearance)（先运行 `npm.cmd run preview:animation`，使用模拟 AE 数据）。
 
 [0.3.11 开发方案与两张原始截图](planning/11-appearance-modes.md)涵盖设置入口、外观与配色的独立保存、跨窗口同步，以及五套配色在浅色和深色下的验收清单。
 
@@ -156,7 +160,7 @@ npm.cmd run dev:cep
 
 如果电脑上也装了 pnpm，开发脚本默认会优先调用它，可能重新安装依赖。上面的环境变量让脚本沿用 npm，仅在当前 PowerShell 窗口生效。以后新开窗口启动面板时，重跑最后两行即可。
 
-本次面板、宿主、npm 包及 CEP 清单均为 0.3.10。等待首次构建完成，保持终端运行，启动或重启 AE，从「窗口 → 扩展 → NYAWORKS」进入「合成」。首次加载未签名开发版需为对应 CEP 版本开启调试模式。开发命令会自动配置扩展目录链接，若链接指向其他工作树，会切换到当前项目。详见 [CEP 配置](docs/testing/cep-development-mode.md)。
+本次面板、宿主、npm 包及 CEP 清单均为 0.3.11。等待首次构建完成，保持终端运行，启动或重启 AE，从「窗口 → 扩展 → NYAWORKS」打开面板。首次加载未签名开发版需为对应 CEP 版本开启调试模式。开发命令会自动配置扩展目录链接，若链接指向其他工作树，会切换到当前项目。详见 [CEP 配置](docs/testing/cep-development-mode.md)。
 
 **只看交互预览**　安装依赖后运行 `npm.cmd run preview:animation`，打开[同步设置演示](http://127.0.0.1:49221/?compositions&options&match&width=420)或[本机动画演示](http://127.0.0.1:49221/?narrow#motion)。也可打开[参考线选区演示](http://127.0.0.1:49221/?compositions&guides&width=420)或[合成转项目演示](http://127.0.0.1:49221/?compositions&export&width=420)。动画演示可切换批量改值、帧交错、帧曲线和粘贴演示并重置样例。演示使用模拟的图层和选区，不写入 AE。按 `Ctrl+C` 停止。下方截图可直接在 GitHub 查看。
 

@@ -95,10 +95,6 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     document.documentElement.dataset.tooltips = generalSettings.tooltipsEnabled
       ? "enabled"
       : "disabled";
-    document.documentElement.style.setProperty(
-      "--nw-interface-brightness",
-      String(generalSettings.interfaceBrightness / 100)
-    );
     writeStoredGeneralSettings(generalSettings, window.localStorage);
   }, [generalSettings]);
 

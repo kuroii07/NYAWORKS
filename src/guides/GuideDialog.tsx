@@ -162,7 +162,7 @@ export function GuideDialog({initial,close}:{initial:Review;close:()=>void}){
       </div>}
       <div className="gd-stage">
         <svg viewBox={"0 0 "+w+" "+h} role="img" aria-label={t("preview")}>
-          <rect width={w} height={h} fill="var(--nw-surface-strong)"/>
+          <rect width={w} height={h} fill="var(--nw-preview-placeholder)"/>
           {image?<image href={image} width={w} height={h} preserveAspectRatio="none"/>:
             <g fill="var(--nw-text-dim)" opacity=".3">{Array.from({length:45},(_,i)=><circle key={i} cx={w*(i%9+1)/10} cy={h*(Math.floor(i/9)+1)/6} r={Math.min(w,h)/220}/>)}</g>}
           <g fill="none" strokeWidth={Math.max(w,h)/(zoom?520:310)}>

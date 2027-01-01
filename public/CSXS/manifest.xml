@@ -2,13 +2,13 @@
 <ExtensionManifest
   Version="7.0"
   ExtensionBundleId="com.kuroii.nyaworks"
-  ExtensionBundleVersion="0.3.10"
+  ExtensionBundleVersion="0.3.11"
   ExtensionBundleName="NYAWORKS">
   <ExtensionList>
-    <Extension Id="com.kuroii.nyaworks.panel" Version="0.3.10" />
-    <Extension Id="com.kuroii.nyaworks.nyapie.p0" Version="0.3.10" />
-    <Extension Id="com.kuroii.nyaworks.text-editor" Version="0.3.10" />
-    <Extension Id="com.kuroii.nyaworks.layer-rename-editor" Version="0.3.10" />
+    <Extension Id="com.kuroii.nyaworks.panel" Version="0.3.11" />
+    <Extension Id="com.kuroii.nyaworks.nyapie.p0" Version="0.3.11" />
+    <Extension Id="com.kuroii.nyaworks.text-editor" Version="0.3.11" />
+    <Extension Id="com.kuroii.nyaworks.layer-rename-editor" Version="0.3.11" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
